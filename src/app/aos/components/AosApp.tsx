@@ -275,22 +275,22 @@ export default function AosApp() {
       const updated: AosData = { ...current };
 
       if (kind === "clients") {
-        const client: Client = { ...base, name: values.name.trim(), contact: values.contact.trim(), email: values.email.trim(), phone: values.phone.trim(), country: values.country.trim(), notes: values.notes.trim() };
+        const client: Client = { ...base, name: (values.name ?? "").trim(), contact: (values.contact ?? "").trim(), email: (values.email ?? "").trim(), phone: (values.phone ?? "").trim(), country: (values.country ?? "").trim(), notes: (values.notes ?? "").trim() };
         updated.clients = upsert(current.clients, client);
       } else if (kind === "projects") {
         const prior = existing as Project | undefined;
-        const project: Project = { ...base, name: values.name.trim(), clientId: values.clientId, service: values.service.trim(), status: prior?.status ?? "Planning", startDate: values.startDate, dueDate: values.dueDate };
+        const project: Project = { ...base, name: (values.name ?? "").trim(), clientId: values.clientId, service: (values.service ?? "").trim(), status: prior?.status ?? "Planning", startDate: values.startDate ?? "", dueDate: values.dueDate ?? "" };
         updated.projects = upsert(current.projects, project);
       } else if (kind === "milestones") {
         const prior = existing as Milestone | undefined;
         const approvedProposal = current.proposals.find((proposal) => proposal.milestoneId === id && proposal.status === "Approved");
-        const milestone: Milestone = { ...base, name: values.name.trim(), projectId: values.projectId, amount: (approvedProposal?.amount ?? values.amount) || "0", dueDate: values.dueDate, deliveryStatus: (values.deliveryStatus || prior?.deliveryStatus || "Planned") as Milestone["deliveryStatus"] };
+        const milestone: Milestone = { ...base, name: (values.name ?? "").trim(), projectId: values.projectId, amount: (approvedProposal?.amount ?? values.amount) || "0", dueDate: values.dueDate ?? "", deliveryStatus: (values.deliveryStatus || prior?.deliveryStatus || "Planned") as Milestone["deliveryStatus"] };
         updated.milestones = upsert(current.milestones, milestone);
         updated.projects = syncProjectStatus(updated.projects, updated.milestones, prior?.projectId, milestone.projectId);
       } else if (kind === "proposals") {
         const prior = existing as Proposal | undefined;
         const revise = prior?.status === "Sent";
-        const proposal: Proposal = { ...base, title: values.title.trim(), clientId: values.clientId, version: (prior?.version ?? 0) + (revise ? 1 : 0), projectId: "", milestoneId: "", amount: values.amount || "0", scope: values.scope.trim(), terms: values.terms.trim(), validUntil: values.validUntil, dueDate: values.dueDate, status: revise ? "Draft" : (values.status || "Draft") as Proposal["status"] };
+        const proposal: Proposal = { ...base, title: (values.title ?? "").trim(), clientId: values.clientId, version: (prior?.version ?? 0) + (revise ? 1 : 0), projectId: "", milestoneId: "", amount: values.amount || "0", scope: (values.scope ?? "").trim(), terms: (values.terms ?? "").trim(), validUntil: values.validUntil ?? "", dueDate: values.dueDate ?? "", status: revise ? "Draft" : (values.status || "Draft") as Proposal["status"] };
         updated.proposals = upsert(current.proposals, proposal);
         if (proposal.status === "Approved") updated.invoices = ensureInvoice(updated.invoices, proposal, current.invoices.length);
       } else if (kind === "invoices") {
@@ -300,14 +300,14 @@ export default function AosApp() {
         if (!proposal || proposal.status !== "Approved" || !project) return current;
         const invoice: Invoice = {
           ...base,
-          number: values.number.trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`,
+          number: (values.number ?? "").trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`,
           proposalId: proposal.id, projectId: project.id, milestoneId: milestone?.id ?? "", clientId: project.clientId,
-          amount: values.amount || proposal.amount, issueDate: values.issueDate || today(), dueDate: values.dueDate,
+          amount: values.amount || proposal.amount, issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "",
           status: (values.status || "Draft") as Invoice["status"], paidDate: "", invoiceSentAt: "", receiptSentAt: "",
         };
         updated.invoices = upsert(current.invoices, invoice);
       } else {
-        const expense: Expense = { ...base, name: values.name.trim(), category: values.category.trim(), amount: values.amount || "0", date: values.date || today(), notes: values.notes.trim() };
+        const expense: Expense = { ...base, name: (values.name ?? "").trim(), category: (values.category ?? "").trim(), amount: values.amount || "0", date: values.date || today(), notes: (values.notes ?? "").trim() };
         updated.expenses = upsert(current.expenses, expense);
       }
       return updated;
