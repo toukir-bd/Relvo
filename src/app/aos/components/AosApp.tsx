@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleDollarSign, Download, Eye,
   Ellipsis, FileText, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
@@ -538,27 +539,52 @@ function EmptyState({ title, detail, action }: { title: string; detail: string; 
 
 function RowActionMenu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    const updatePosition = () => {
+      const anchor = triggerRef.current?.getBoundingClientRect();
+      const menu = menuRef.current;
+      if (!anchor || !menu) return;
+      const left = Math.max(12, Math.min(window.innerWidth - menu.offsetWidth - 12, anchor.right - menu.offsetWidth));
+      const below = anchor.bottom + 8;
+      const top = below + menu.offsetHeight <= window.innerHeight - 12
+        ? below
+        : Math.max(12, anchor.top - menu.offsetHeight - 8);
+      setPosition({ top, left });
+    };
     const dismissOutside = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) setOpen(false);
     };
     const dismissOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
     document.addEventListener("pointerdown", dismissOutside);
     document.addEventListener("keydown", dismissOnEscape);
     return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("keydown", dismissOnEscape);
     };
   }, [open]);
 
-  return <div ref={menuRef} className="relative inline-flex justify-end">
-    <button type="button" aria-label={`Actions for ${label}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((current) => !current)} className="grid size-9 cursor-pointer place-items-center rounded-lg text-white/55 transition-colors hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
-    {open && <div role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} className="absolute right-0 top-full z-50 mt-2 min-w-[210px] rounded-xl border border-white/10 bg-[#101b16] p-1.5 text-left shadow-xl shadow-black/40">{children}</div>}
+  return <div className="relative inline-flex justify-end">
+    <button ref={triggerRef} type="button" aria-label={`Actions for ${label}`} aria-haspopup="menu" aria-expanded={open} onClick={() => {
+      if (!open) {
+        const anchor = triggerRef.current?.getBoundingClientRect();
+        if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
+      }
+      setOpen((current) => !current);
+    }} className="grid size-9 cursor-pointer place-items-center rounded-lg text-white/55 transition-colors hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
+    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="min-w-[230px] rounded-xl border border-white/10 bg-[#101b16] p-1.5 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
   </div>;
 }
 
