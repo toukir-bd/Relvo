@@ -210,7 +210,6 @@ export default function AosApp() {
     return () => window.clearTimeout(timer);
   }, [authenticated, dataReady, data]);
 
-  const activeStep = WORKFLOW_PAGES.findIndex((page) => page.id === activePage);
   const collected = total(data.invoices.filter((invoice) => invoice.status === "Paid"));
   const outstanding = total(data.invoices.filter((invoice) => invoice.status !== "Paid"));
   const totalCosts = total(data.expenses);
@@ -496,9 +495,9 @@ export default function AosApp() {
           </div>
           <p className="mb-2 px-3 text-base font-semibold uppercase tracking-[.2em] text-white/55">Workflow</p>
           <nav className="flex-1 space-y-1 overflow-y-auto">
-            {WORKFLOW_PAGES.map((page, index) => {
+            {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
-              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><span className="grid size-7 place-items-center rounded-lg bg-white/[.04] text-sm font-semibold">0{index + 1}</span><Icon size={16} strokeWidth={1.8} /><span>{page.label}</span></button>;
+              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} /><span>{page.label}</span></button>;
             })}
           </nav>
           <div className="mt-5 border-t border-white/[.08] pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
@@ -511,11 +510,10 @@ export default function AosApp() {
           </header>
 
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.22em] text-[#bbff00]/90">Step {String(activeStep + 1).padStart(2, "0")} / {String(WORKFLOW_PAGES.length).padStart(2, "0")}</p><h1 className="mt-2 text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1><p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p></div><label className="flex h-10 min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden"><Users size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" /></label></div>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1><p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p></div><label className="flex h-10 min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden"><Users size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" /></label></div>
 
             {storageError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200"><span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span><button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button></div>}
 
-            <WorkflowStepper activePage={activePage} onSelect={(page) => setActivePage(page)} />
             {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white"><X size={16} /></button></div>}
 
             {activePage === "clients" && <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />}
@@ -555,12 +553,6 @@ function canCreate(page: WorkflowPage, data: AosData) {
   if (page === "projects") return data.clients.length > 0;
   if (page === "proposals") return data.milestones.length > 0;
   return page === "clients";
-}
-
-function WorkflowStepper({ activePage, onSelect }: { activePage: WorkflowPage; onSelect: (page: WorkflowPage) => void }) {
-  return <nav aria-label="Agency workflow" className="mb-7 flex gap-2 overflow-x-auto pb-2">
-    {WORKFLOW_PAGES.map((page, index) => <button key={page.id} onClick={() => onSelect(page.id)} aria-current={activePage === page.id ? "step" : undefined} className={`flex min-w-[132px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition sm:min-w-0 sm:flex-1 ${activePage === page.id ? "border-[#bbff00]/25 bg-[#bbff00]/[.07] text-[#bbff00]" : "border-white/[.07] bg-white/[.02] text-white/45 hover:text-white/75"}`}><span className="text-sm font-semibold tracking-wider">0{index + 1}</span><span className="truncate text-base font-semibold">{page.label}</span></button>)}
-  </nav>;
 }
 
 function Login({ configured, username, password, error, busy, setUsername, setPassword, onSubmit }: { configured: boolean; username: string; password: string; error: string; busy: boolean; setUsername: (value: string) => void; setPassword: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
