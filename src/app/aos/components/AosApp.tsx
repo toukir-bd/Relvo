@@ -583,11 +583,11 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
           <code>src/app/aos/README.md</code>.
         </div> : 
         <form onSubmit={onSubmit} className="mt-7 space-y-4">
-          <label className="block text-base font-semibold text-white/65">
+          <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Username
             <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
           </label>
-          <label className="block text-base font-semibold text-white/65">
+          <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Password
             <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
           </label>
