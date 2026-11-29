@@ -482,10 +482,10 @@ export default function AosApp() {
     reader.readAsText(file);
   }
 
-  if (checkingSession) return <div className="grid min-h-screen place-items-center bg-[#07100d] text-base font-semibold text-white/60">Opening private workspace…</div>;
+  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-white/75">Opening private workspace…</h4>;
   if (!authenticated) return <Login configured={configured} username={username} password={password} error={loginError} busy={loginBusy} setUsername={setUsername} setPassword={setPassword} onSubmit={signIn} />;
   if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => { setStorageError(""); void loadWorkspaceData().then((savedData) => { setData(savedData); setDataReady(true); }).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not open hosted storage.")); }} className="cursor-pointer rounded-xl bg-[#bbff00] px-4 py-3 text-sm font-semibold text-[#07100d]">Retry connection</button><button onClick={() => void signOut()} className="cursor-pointer rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/70">Sign out</button></div></div></main>;
-  if (!dataReady) return <div className="grid min-h-screen place-items-center bg-[#07100d] text-base font-semibold text-white/60">Loading private workspace…</div>;
+  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-white/75">Loading private workspace…</h4>;
 
   const filtered = filteredRecords;
 
@@ -571,7 +571,7 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
         />
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
-      <p className="mt-2 text-[16px] font-[500] text-white/85 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
+      <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
       {!configured ? 
         <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
           Configure 
@@ -582,7 +582,7 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
           in the deployment environment to enable sign-in. See 
           <code>src/app/aos/README.md</code>.
         </div> : 
-        <form onSubmit={onSubmit} className="mt-7 space-y-2">
+        <form onSubmit={onSubmit} className="mt-5 space-y-2">
           <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Username
             <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
@@ -591,8 +591,8 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
             Password
             <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
           </label>
-          {error && <p role="alert" className="text-base font-semibold text-red-300">{error}</p>}
-          <button disabled={busy} className="mt-3 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[500] text-secondary disabled:opacity-60">
+          {error && <p role="alert" className="text-[18px] font-semibold text-red-300">{error}</p>}
+          <button disabled={busy} className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[600] text-secondary disabled:opacity-60">
             {busy ? "Signing in…" : "Enter workspace"}
             <ArrowUpRight size={17} />
           </button>
