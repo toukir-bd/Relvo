@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import {
   ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleDollarSign, Download, Eye,
   Ellipsis, FileText, Flag, FolderKanban, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
+  Search,
+  Pencil,
 } from "lucide-react";
 import {
   emptyAosData, normalizeAosData, WORKFLOW_PAGES,
@@ -177,6 +179,12 @@ export default function AosApp() {
   const [emailBusyId, setEmailBusyId] = useState("");
   const [query, setQuery] = useState("");
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(""), 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
 
   useEffect(() => {
     let active = true;
@@ -482,10 +490,10 @@ export default function AosApp() {
     reader.readAsText(file);
   }
 
-  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-primary/95">Opening private workspace…</h4>;
+  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[600] text-primary/95 tracking-wider">Opening private workspace…</h4>;
   if (!authenticated) return <Login configured={configured} username={username} password={password} error={loginError} busy={loginBusy} setUsername={setUsername} setPassword={setPassword} onSubmit={signIn} />;
   if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => { setStorageError(""); void loadWorkspaceData().then((savedData) => { setData(savedData); setDataReady(true); }).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not open hosted storage.")); }} className="cursor-pointer rounded-xl bg-[#bbff00] px-4 py-3 text-sm font-semibold text-[#07100d]">Retry connection</button><button onClick={() => void signOut()} className="cursor-pointer rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/70">Sign out</button></div></div></main>;
-  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-primary/95">Loading private workspace…</h4>;
+  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[600] text-primary/95 tracking-wider">Loading private workspace…</h4>;
 
   const filtered = filteredRecords;
 
@@ -494,10 +502,15 @@ export default function AosApp() {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 25%) .6px, transparent 1px)", backgroundSize: "3px 3px" }} />
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col border-r border-white/[.08] bg-[#09130f] px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-secondary px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
-            <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-[#bbff00]/10 font-semibold text-[#bbff00]">R</span><div><p className="text-base font-semibold tracking-[.16em]">RELVO</p><p className="mt-1 text-sm font-semibold uppercase tracking-[.16em] text-white/40">Agency OS</p></div></div>
-            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden" aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
+            <div className="flex items-center justify-center gap-3">
+              <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
+              style={{ width: "auto", height: "auto", maxWidth: "min(42vw, 150px)" }}/>
+            </div>
+            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden" 
+              aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} />
+            </button>
           </div>
           <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
@@ -505,27 +518,102 @@ export default function AosApp() {
               return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} /><span>{page.label}</span></button>;
             })}
           </nav>
-          <div className="mt-5 border-t border-white/[.08] pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
+          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
         </aside>
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-white/[.08] bg-[#07100d]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-10">
-            <div className="flex min-w-0 items-center gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button><div className="min-w-0"><p className="truncate text-base font-semibold">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.label}</p><p className="mt-1 hidden truncate text-sm font-semibold text-white/60 sm:block">Relvo · Private workspace</p></div></div>
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3"><label className="hidden h-11 w-[min(42vw,420px)] items-center gap-3 rounded-xl border border-white/10 px-4 text-white/45 transition focus-within:border-[#bbff00]/35 md:flex"><Users size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything in your workspace" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/40" /></label></div>
+          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between bg-primary/5 px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
+              <div className="min-w-0">
+                <p className="truncate text-[18px] font-[500] tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.label}</p>
+                <p className="hidden truncate text-sm font-[600] tracking-[.35px] text-white/60 sm:block">Relvo · Private workspace</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-xl border border-white/0 px-3.5 text-white/75 transition focus-within:border-[#bbff00]/35 md:flex bg-secondary">
+                <Search size={20}/>
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here....." className="w-full text-base font-[500] text-white outline-none tracking-wide placeholder:text-primary/50" />
+              </label>
+            </div>
           </header>
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1><p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p></div><div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto"><label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]"><Users size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" /></label>{activePage === "invoices" ? <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto"><label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3"><select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none"><option value="" className="bg-[#101b16]">All projects</option>{data.projects.map((project) => <option key={project.id} value={project.id} className="bg-[#101b16]">{project.name}</option>)}</select></label><AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>Create invoice</AddButton></div> : <>{activePage === "clients" && <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>Add client</AddButton>}{activePage === "projects" && <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>New project</AddButton>}{activePage === "proposals" && <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>Create proposal</AddButton>}{activePage === "account" && <AddButton onClick={() => openEditor("expenses")}>Add expense</AddButton>}</>}</div></div>
-            {storageError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200"><span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span><button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button></div>}
-            {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white"><X size={16} /></button></div>}
-            {activePage === "clients" && <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />}
-            {activePage === "projects" && <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />}
-            {activePage === "proposals" && <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />}
-            {activePage === "invoices" && <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />}
-            {activePage === "account" && <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />}
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1>
+                <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
+              </div>
+              <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
+                <label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]">
+                  <Users size={15} />
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
+                </label>
+                {activePage === "invoices" ? 
+                  <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto">
+                    <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3">
+                      <select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none">
+                        <option value="" className="bg-[#101b16]">All projects</option>
+                        {data.projects.map((project) => 
+                        <option key={project.id} value={project.id} className="bg-[#101b16]">
+                          {project.name}
+                        </option>)}
+                      </select>
+                    </label>
+                    <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
+                      Create invoice
+                    </AddButton>
+                  </div> : <>{activePage === "clients" && 
+                  <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
+                    Add client
+                  </AddButton>}{activePage === "projects" && 
+                  <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
+                    New project
+                  </AddButton>}{activePage === "proposals" && 
+                  <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
+                    Create proposal
+                  </AddButton>}{activePage === "account" && 
+                  <AddButton onClick={() => openEditor("expenses")}>
+                    Add expense
+                  </AddButton>}</>
+                }
+              </div>
+            </div>
+            {storageError && 
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200">
+                <span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
+                <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button>
+              </div>
+            }
+            {notice && 
+              <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75">
+                <span>{notice}</span>
+                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white">
+                  <X size={16} />
+                </button>
+              </div>}
+            {activePage === "clients" && 
+              <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
+            }
+            {activePage === "projects" && 
+              <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
+            }
+            {activePage === "proposals" && 
+              <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
+            }
+            {activePage === "invoices" && 
+              <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
+            }
+            {activePage === "account" && 
+              <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />
+            }
           </div>
         </div>
       </div>
-      {editor && <RecordEditor key={`${editor.kind}-${editor.id ?? "new"}`} kind={editor.kind} id={editor.id} prefill={editor.prefill} data={data} onClose={() => setEditor(null)} onSave={(values) => saveRecord(editor.kind, editor.id, values)} />}
-      {milestoneProjectId && <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />}
+      {editor && 
+        <RecordEditor key={`${editor.kind}-${editor.id ?? "new"}`} kind={editor.kind} id={editor.id} prefill={editor.prefill} data={data} onClose={() => setEditor(null)} onSave={(values) => saveRecord(editor.kind, editor.id, values)} />
+      }
+      {milestoneProjectId && 
+        <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />
+      }
     </main>
   );
 }
@@ -567,8 +655,8 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
     <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
       <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}
-        />
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" 
+        style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}/>
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
       <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
@@ -604,15 +692,44 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
 }
 
 function Panel({ title, subtitle, action, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
-  return <section id={id} className="min-w-0">{showHeading && <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className={titleClassName ?? "text-lg font-semibold"}>{title}</h2>{subtitle && <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>}</div>{action}</div>}{children}</section>;
+  return(
+    <section id={id} className="min-w-0">
+      {showHeading && 
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className={titleClassName ?? "text-xl font-semibold"}>{title}</h1>
+            {subtitle && 
+              <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>
+            }
+          </div>
+          {action}
+        </div>
+      }{children}
+    </section>
+  )
 }
 
 function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button disabled={disabled} onClick={onClick} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-3 text-base font-semibold text-[#07100d] transition hover:bg-[#d2ff59] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-base font-semibold"><Plus size={16} />{children}</button>;
+  return (
+    <button disabled={disabled} onClick={onClick} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-3 text-base font-semibold text-[#07100d] transition hover:bg-[#d2ff59] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-base font-semibold">
+      <Plus size={16} />
+      {children}
+    </button>
+  )
 }
 
 function EmptyState({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
-  return <div className="grid min-h-36 place-items-center py-8 text-center"><div><p className="text-base font-semibold text-white/85">{title}</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">{detail}</p>{action && <div className="mt-4 flex justify-center">{action}</div>}</div></div>;
+  return (
+    <div className="grid min-h-36 place-items-center py-8 text-center">
+      <div>
+        <p className="text-base font-semibold text-white/85">{title}</p>
+        <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">{detail}</p>
+        {action && 
+          <h4 className="mt-4 flex justify-center">{action}</h4>
+        }
+      </div>
+    </div>
+  )
 }
 
 function RowActionMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -661,8 +778,8 @@ function RowActionMenu({ label, children }: { label: string; children: ReactNode
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="grid size-9 cursor-pointer place-items-center rounded-lg text-white/55 transition-colors hover:bg-white/[.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
-    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="min-w-[230px] rounded-xl border border-white/10 bg-[#101b16] p-1.5 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
+    }} className="grid size-9 cursor-pointer place-items-center rounded-lg text-primary/75 transition-colors bg-primary/10 hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
+    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="min-w-[230px] rounded-xl bg-secondary border border-primary/7 p-1.5 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
   </div>;
 }
 
@@ -678,14 +795,53 @@ function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "defa
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
   return <Panel title="Clients" subtitle="Add the client after your first conversation, then create their project." showHeading={false}>
-    {clients.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[720px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Client</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Phone</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{clients.map((client) => <tr key={client.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{client.name}</p><p className="mt-1 text-sm font-semibold text-white/45">{client.country || "Client"}</p></td><td className="px-4 py-4 text-white/65">{client.contact || "—"}</td><td className="px-4 py-4 text-white/65">{client.email || "—"}</td><td className="px-4 py-4 text-white/65">{client.phone || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`client ${client.name}`}><MenuAction tone="success" onClick={() => onAddProject(client.id)}><Plus size={15} />Create project</MenuAction><MenuAction onClick={() => onEdit(client.id)}>Edit client</MenuAction><MenuAction tone="danger" onClick={() => onDelete(client.id)}><Trash2 size={15} />Delete client</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Start with your first client" detail="Add their name and email address. Then create their first project." />}
+    {clients.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3">
+      <table className="w-full min-w-[720px] text-left text-base">
+        <thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white">
+          <tr>
+            <th className="px-4 py-3">Client</th>
+            <th className="px-4 py-3">Contact</th>
+            <th className="px-4 py-3">Email</th>
+            <th className="px-4 py-3">Phone</th>
+            <th className="w-20 px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/[.07]">
+          {clients.map((client) => 
+            <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
+              <td className="px-4 py-4">
+                <p className="font-semibold text-white">
+                  {client.name}, <span className="mt-1 text-sm font-semibold text-white/50 tracking-wide">{client.country || "Client"}</span>
+                </p>
+              </td>
+              <td className="px-4 py-4 text-white/75">{client.contact || "—"}</td>
+              <td className="px-4 py-4 text-white/75">{client.email || "—"}</td>
+              <td className="px-4 py-4 text-white/75">{client.phone || "—"}</td>
+              <td className="px-4 py-3 text-right">
+                <RowActionMenu label={`client ${client.name}`}>
+                  <MenuAction tone="success" onClick={() => onAddProject(client.id)}>
+                    <Plus size={15} />Create project
+                  </MenuAction>
+                  <MenuAction onClick={() => onEdit(client.id)}>
+                    <Pencil size={15} />Edit client
+                  </MenuAction>
+                  <MenuAction tone="danger" onClick={() => onDelete(client.id)}>
+                    <Trash2 size={15} />Delete client
+                  </MenuAction>
+                </RowActionMenu>
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div> : <EmptyState title="Start with your first client" detail="Add their name and email address. Then create their first project." />}
     {clients.length > 0 && <NextStep text="Next step: create a project for a client." onClick={onNext} />}
   </Panel>;
 }
 
 function ProjectsPage({ rows, clientName, milestoneCount, onEdit, onDelete, onManageMilestones, onAddProposal, onNext }: { rows: Project[]; clientName: (id: string) => string; milestoneCount: (id: string) => number; onEdit: (id: string) => void; onDelete: (id: string) => void; onManageMilestones: (project: Project) => void; onAddProposal: (project: Project) => void; onNext: () => void }) {
   return <Panel title="Projects" subtitle="Create a project for a client, then add its milestones and proposal." showHeading={false}>
-    {rows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[850px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/45"><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((project) => <tr key={project.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p><p className="mt-1 text-sm font-semibold text-white/55">{project.service || "Project"}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={project.status === "Done" ? "green" : project.status === "On hold" ? "amber" : "lime"}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="success" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="info" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction onClick={() => onEdit(project.id)}>Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
+    {rows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[850px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((project) => <tr key={project.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={project.status === "Done" ? "green" : project.status === "On hold" ? "amber" : "lime"}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="success" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="info" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction onClick={() => onEdit(project.id)}>Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
     {rows.length > 0 && <NextStep text="Next step: add milestones to a project." onClick={onNext} />}
   </Panel>;
 }
@@ -739,7 +895,7 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
 function ProposalsPage({ data, rows, clientName, busyId, onSend, onPreview, onDownload, onEdit, onDelete, onStatus }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void }) {
   const projectsWithMilestones = data.projects.filter((project) => data.milestones.some((milestone) => milestone.projectId === project.id));
   return <Panel title="Proposals" subtitle="Prepare one proposal with the complete milestone schedule for a project. Revise it when needed, then email the latest version." showHeading={false}>
-    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[820px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((proposal) => { const project = data.projects.find((item) => item.id === proposal.projectId); const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{proposal.title}</p><p className="mt-1 text-sm font-semibold text-white/55">{project?.name ?? "Project"} · Version {proposal.version || 1}</p></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}>Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
+    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[820px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((proposal) => { const project = data.projects.find((item) => item.id === proposal.projectId); const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{proposal.title}</p><p className="mt-1 text-sm font-semibold text-white/55">{project?.name ?? "Project"} · Version {proposal.version || 1}</p></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}>Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
   </Panel>;
 }
 
@@ -763,26 +919,25 @@ function InvoicesPage({ rows, projectFilter, milestones, proposals, invoiceFor, 
     return <section key={projectId} className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#0c1713]"><header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] bg-white/[.025] px-4 py-4 sm:px-5"><div><h3 className="text-base font-bold text-white">{projectName(projectId)}</h3><p className="mt-1 text-sm font-semibold text-white/50">{clientName(approvedProposal?.clientId ?? "")}</p></div><div className="flex items-center gap-3"><Tag tone="green">Proposal approved</Tag><span className="text-sm font-bold text-white/70">{projectMilestones.length} milestone{projectMilestones.length === 1 ? "" : "s"}</span></div></header><div className="divide-y divide-white/[.08] px-4 sm:px-5">{projectMilestones.map((milestone) => <div key={milestone.id} className="flex flex-wrap items-center justify-between gap-4 py-4"><div className="min-w-[220px] flex-1"><p className="text-base font-bold text-white">{milestone.name}</p><p className="mt-1 text-sm font-semibold text-white/50">Due {milestone.dueDate || "Not set"}</p></div><p className="text-base font-bold text-white">{currency.format(Number(milestone.amount) || 0)}</p><button type="button" onClick={() => onCreateInvoice(milestone)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-4 text-base font-bold text-[#07100d] transition hover:bg-[#d2ff59]"><ReceiptText size={16} />Create invoice</button></div>)}</div></section>;
   })}</div></Panel>}
     <Panel title="Invoices" subtitle="Send each milestone invoice, track due dates, and record payments." showHeading={false}>
-      {visibleRows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[960px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Project</th><th className="px-4 py-3">Milestone</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Status</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead>{invoicesByProject.map(([projectId, projectInvoices]) => <tbody key={projectId} className="divide-y divide-white/[.07]"><tr className="bg-[#bbff00]/[.045]"><th colSpan={8} className="px-4 py-3 text-left"><div className="flex flex-wrap items-center justify-between gap-2"><div><span className="text-base font-bold text-white">{projectName(projectId)}</span><span className="ml-3 text-sm font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span></div><span className="text-sm font-bold text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span></div></th></tr>{projectInvoices.map((invoice) => <InvoiceTableRow key={invoice.id} invoice={invoice} milestoneName={milestoneName} clientName={clientName} projectName={projectName} busyId={busyId} onSend={onSend} onMarkPaid={onMarkPaid} onDelete={onDelete} onPreview={onPreview} onDownload={onDownload} />)}</tbody>)}</table></div> : <EmptyState title={projectFilter ? "No invoices for this project" : readyMilestones.length ? "Create your first milestone invoice" : "No invoices yet"} detail={projectFilter && !readyMilestones.length ? "No invoices or approved milestones are recorded for this project yet." : readyMilestones.length ? "Start with the approved milestones above. Each one gets its own invoice." : "When a proposal is approved, its milestones will appear here for individual invoicing."} />}
+      {visibleRows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[900px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Milestone</th><th className="px-4 py-3">Issue date</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead>{invoicesByProject.map(([projectId, projectInvoices]) => <tbody key={projectId} className="divide-y divide-white/[.07]"><tr className="bg-[#bbff00]/[.045]"><th colSpan={7} className="px-4 py-3 text-left"><div className="flex flex-wrap items-center justify-between gap-2"><div><span className="text-base font-bold text-white">{projectName(projectId)}</span><span className="ml-3 text-sm font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span></div><span className="text-sm font-bold text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span></div></th></tr>{projectInvoices.map((invoice) => <InvoiceTableRow key={invoice.id} invoice={invoice} milestoneName={milestoneName} busyId={busyId} onSend={onSend} onMarkPaid={onMarkPaid} onDelete={onDelete} onPreview={onPreview} onDownload={onDownload} />)}</tbody>)}</table></div> : <EmptyState title={projectFilter ? "No invoices for this project" : readyMilestones.length ? "Create your first milestone invoice" : "No invoices yet"} detail={projectFilter && !readyMilestones.length ? "No invoices or approved milestones are recorded for this project yet." : readyMilestones.length ? "Start with the approved milestones above. Each one gets its own invoice." : "When a proposal is approved, its milestones will appear here for individual invoicing."} />}
     </Panel></div>;
 }
 
-function InvoiceTableRow({ invoice, milestoneName, clientName, projectName, busyId, onSend, onMarkPaid, onDelete, onPreview, onDownload }: { invoice: Invoice; milestoneName: (id: string) => string; clientName: (id: string) => string; projectName: (id: string) => string; busyId: string; onSend: (invoice: Invoice, action: "invoice" | "receipt") => void; onMarkPaid: (invoice: Invoice) => void; onDelete: (id: string) => void; onPreview: (invoice: Invoice) => void; onDownload: (invoice: Invoice) => void }) {
+function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, onDelete, onPreview, onDownload }: { invoice: Invoice; milestoneName: (id: string) => string; busyId: string; onSend: (invoice: Invoice, action: "invoice" | "receipt") => void; onMarkPaid: (invoice: Invoice) => void; onDelete: (id: string) => void; onPreview: (invoice: Invoice) => void; onDownload: (invoice: Invoice) => void }) {
   const late = invoice.status !== "Paid" && Boolean(invoice.dueDate) && invoice.dueDate < today();
-  return <tr className="transition-colors hover:bg-white/[.025]">
-    <td className="px-4 py-4"><p className="font-semibold text-white">{invoice.number}</p><p className="mt-1 text-sm font-semibold text-white/45">Issued {invoice.issueDate || "—"}</p></td>
-    <td className="px-4 py-4 text-white/65">{clientName(invoice.clientId)}</td>
-    <td className="px-4 py-4 text-white/65">{projectName(invoice.projectId)}</td>
+  return <tr className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
+    <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
     <td className="px-4 py-4 text-white/65">{milestoneName(invoice.milestoneId)}</td>
-    <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
+    <td className="px-4 py-4 text-white/55">{invoice.issueDate || "—"}</td>
     <td className="px-4 py-4 text-white/55">{invoice.dueDate || "—"}</td>
-    <td className="px-4 py-4"><Tag tone={invoice.status === "Paid" ? "green" : late ? "amber" : invoice.status === "Sent" ? "lime" : "default"}>{late ? "Overdue" : invoice.status}</Tag>{invoice.status === "Paid" && <p className="mt-1 text-sm font-semibold text-white/45">Paid {invoice.paidDate || "—"}</p>}</td>
+    <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
+    <td className="px-4 py-4"><div className="flex items-center gap-2"><Tag tone={invoice.status === "Paid" ? "green" : late ? "amber" : invoice.status === "Sent" ? "lime" : "default"}>{late ? "Overdue" : invoice.status}</Tag>{invoice.status === "Paid" && <span className="text-sm font-semibold text-white/45">{invoice.paidDate || "—"}</span>}</div></td>
     <td className="px-4 py-3 text-right"><RowActionMenu label={`invoice ${invoice.number}`}><MenuAction onClick={() => onPreview(invoice)}><Eye size={15} />View invoice</MenuAction><MenuAction onClick={() => onDownload(invoice)}><Download size={15} />Download PDF</MenuAction>{invoice.status === "Draft" && <MenuAction tone="info" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "invoice")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Email invoice"}</MenuAction>}{invoice.status === "Sent" && <MenuAction tone="success" disabled={busyId === invoice.id} onClick={() => onMarkPaid(invoice)}><Check size={15} />{busyId === invoice.id ? "Sending receipt…" : "Mark paid & email receipt"}</MenuAction>}{invoice.status === "Paid" && <MenuAction tone="info" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "receipt")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Resend receipt"}</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(invoice.id)}><Trash2 size={15} />Delete invoice</MenuAction></RowActionMenu></td>
   </tr>;
 }
 
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void }) {
-  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid invoices" /><AccountMetric title="Awaiting payment" amount={outstanding} note="Draft + sent invoices" /><AccountMetric title="Recorded costs" amount={costs} note="Operating expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className="overflow-x-auto rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5">{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className="text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-white/[.07]">{data.expenses.map((expense) => <tr key={expense.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold text-white">{expense.name}</td><td className="px-4 py-3 text-white/55">{expense.category || "General"}</td><td className="px-4 py-3 text-white/55">{expense.date || "—"}</td><td className="px-4 py-3 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-4 text-base font-semibold text-white/75 hover:border-[#bbff00]/30 hover:text-[#bbff00]"><ArrowDownToLine size={16} />Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-4 text-base font-semibold text-white/75 hover:border-[#bbff00]/30 hover:text-[#bbff00]"><ArrowUpRight size={16} />Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
+  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid invoices" /><AccountMetric title="Awaiting payment" amount={outstanding} note="Draft + sent invoices" /><AccountMetric title="Recorded costs" amount={costs} note="Operating expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className="overflow-x-auto rounded-2xl bg-primary/3">{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-white/[.07]">{data.expenses.map((expense) => <tr key={expense.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold text-white">{expense.name}</td><td className="px-4 py-3 text-white/55">{expense.category || "General"}</td><td className="px-4 py-3 text-white/55">{expense.date || "—"}</td><td className="px-4 py-3 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-4 text-base font-semibold text-white/75 hover:border-[#bbff00]/30 hover:text-[#bbff00]"><ArrowDownToLine size={16} />Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-4 text-base font-semibold text-white/75 hover:border-[#bbff00]/30 hover:text-[#bbff00]"><ArrowUpRight size={16} />Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
 }
 
 function AccountMetric({ title, amount, note }: { title: string; amount: number; note: string }) {
@@ -827,11 +982,11 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
   if (kind === "clients") {
     fields.push(input("name", "Client / company name", { required: true }), input("contact", "Contact person"), input("email", "Email", { type: "email" }), input("phone", "Phone"), input("country", "Country"), area("notes", "Client notes"));
   } else if (kind === "projects") {
-    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), input("name", "Project name", { required: true }), input("service", "Service / scope"), input("startDate", "Start date", { type: "date" }), input("dueDate", "Due date", { type: "date" }));
+    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), input("name", "Project name", { required: true }), input("startDate", "Start date", { type: "date" }), input("dueDate", "Due date", { type: "date" }));
   } else if (kind === "proposals") {
     const projectOptions = data.projects.filter((project) => !values.clientId || project.clientId === values.clientId).map((project) => ({ value: project.id, label: `${project.name} · ${data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"}` }));
     const sum = projectMilestones.reduce((amount, milestone) => amount + (Number(values[`milestoneAmount:${milestone.id}`] ?? milestone.amount) || 0), 0);
-    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), input("title", "Proposal title", { required: true }), <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2"><div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-bold text-white">Included project milestones</h3><span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span></div>{projectMilestones.length ? <div className="space-y-3">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 rounded-xl border border-white/[.08] p-3 sm:grid-cols-[28px_minmax(0,1fr)_160px]"><span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span><div><p className="text-base font-semibold text-white">{milestone.name}</p><p className="mt-1 text-sm font-semibold text-white/45">Due {milestone.dueDate || "To be agreed"}</p></div><TextField label="Agreed amount (USD)" type="number" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(value) => set(`milestoneAmount:${milestone.id}`, value)} /></div>)}</div> : <p className="text-base font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}<div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-base font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div></div>, area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
+    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), input("title", "Proposal title", { required: true }), <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2"><div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3"><h3 className="text-base font-bold text-white">Included project milestones</h3><span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span></div>{projectMilestones.length ? <div className="divide-y divide-white/[.08]">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[28px_minmax(0,1fr)_200px]"><span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span><p className="pt-2 text-base font-semibold text-white">{milestone.name}</p><label className="flex min-w-0 items-center gap-2"><span className="text-sm font-bold uppercase tracking-wide text-white/50">USD</span><input aria-label={`Agreed amount in USD for ${milestone.name}`} type="number" min="0" step="0.01" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(event) => set(`milestoneAmount:${milestone.id}`, event.target.value)} className="h-11 min-w-0 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label></div>)}</div> : <p className="text-base font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}<div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-base font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div></div>, area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
   } else if (kind === "invoices") {
     fields.push(select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))), <p key="invoice-help" className="rounded-xl border border-[#bbff00]/10 bg-[#bbff00]/[.035] p-3 text-sm font-semibold leading-relaxed text-white/65 sm:col-span-2">{selectedMilestone ? `This invoice is for ${selectedMilestone.name}. Milestone amount: ${currency.format(Number(selectedMilestone.amount) || 0)}.` : "Select one project milestone to create its separate invoice."}</p>, input("number", "Invoice number", { required: true }), input("amount", "Invoice amount (USD)", { type: "number", required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }));
   } else {
