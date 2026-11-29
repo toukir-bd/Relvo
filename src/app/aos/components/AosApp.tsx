@@ -559,13 +559,15 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
   <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
       style={{ 
-        backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 13%) .7px, transparent 1px)", 
+        backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
         backgroundSize: "3px 3px"
       }} 
     />
-    <section className="relative w-full max-w-[440px] rounded-[28px] bg-[#0c1713]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
+    <div aria-hidden="true" className="pointer-events-none absolute z-1 right-1/2 top-0 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
+    <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
+    <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
       <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} className="h-auto w-[min(70vw,250px)]"
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" style={{ height: "auto" }} className="w-[min(70vw,250px)]"
         />
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
