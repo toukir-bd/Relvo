@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import {
   ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleDollarSign, Download, Eye,
   Ellipsis, FileText, Flag, FolderKanban, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
@@ -491,7 +490,7 @@ export default function AosApp() {
 
   return (
     <main className="min-h-screen bg-[#07100d] text-white selection:bg-[#bbff00] selection:text-[#07100d]">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 25%) .6px, transparent 1px)", backgroundSize: "5px 5px" }} />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 25%) .6px, transparent 1px)", backgroundSize: "3px 3px" }} />
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
         <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col border-r border-white/[.08] bg-[#09130f] px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
@@ -499,15 +498,12 @@ export default function AosApp() {
             <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-[#bbff00]/10 font-semibold text-[#bbff00]">R</span><div><p className="text-base font-semibold tracking-[.16em]">RELVO</p><p className="mt-1 text-sm font-semibold uppercase tracking-[.16em] text-white/40">Agency OS</p></div></div>
             <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden" aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
           </div>
-          <nav className="space-y-1 overflow-y-auto">
+          <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
               return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} /><span>{page.label}</span></button>;
             })}
           </nav>
-          <div className="flex flex-1 items-center justify-center overflow-hidden px-2 py-8" aria-hidden="true">
-            <Image src="/img/elements/logo.webp" alt="" width={4356} height={1215} sizes="190px" className="h-auto w-full max-w-[190px] opacity-75" />
-          </div>
           <div className="mt-5 border-t border-white/[.08] pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
         </aside>
 
@@ -564,7 +560,53 @@ function canCreate(page: WorkflowPage, data: AosData) {
 }
 
 function Login({ configured, username, password, error, busy, setUsername, setPassword, onSubmit }: { configured: boolean; username: string; password: string; error: string; busy: boolean; setUsername: (value: string) => void; setPassword: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white"><div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 13%) .7px, transparent 1px)", backgroundSize: "4px 4px" }} /><section className="relative w-full max-w-[440px] rounded-[28px] border border-white/10 bg-[#0c1713]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-10"><div className="mb-8 flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-[#bbff00]/10 font-semibold text-[#bbff00]">R</span><div><p className="text-base font-semibold uppercase tracking-[.2em] text-[#bbff00]">RELVO / PRIVATE</p><p className="mt-1 text-base font-semibold text-white/45">Agency Operating System</p></div></div><h1 className="text-3xl font-medium tracking-tight">Sign in</h1><p className="mt-2 text-base font-semibold text-white/55">A private workspace for the Relvo team.</p>{!configured ? <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">Configure <code>AOS_ADMIN_USERNAME</code>, <code>AOS_ADMIN_PASSWORD</code>, and a 32+ character <code>AOS_SESSION_SECRET</code> in the deployment environment to enable sign-in. See <code>src/app/aos/README.md</code>.</div> : <form onSubmit={onSubmit} className="mt-7 space-y-4"><label className="block text-base font-semibold text-white/65">Username<input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" /></label><label className="block text-base font-semibold text-white/65">Password<input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" /></label>{error && <p role="alert" className="text-base font-semibold text-red-300">{error}</p>}<button disabled={busy} className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#bbff00] px-4 font-semibold text-[#07100d] disabled:opacity-60">{busy ? "Signing in…" : "Enter workspace"}<ArrowUpRight size={17} /></button></form>}</section></main>;
+  return(
+  <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
+      style={{ 
+        backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 13%) .7px, transparent 1px)", 
+        backgroundSize: "3px 3px"
+      }} 
+    />
+    <section className="relative w-full max-w-[440px] rounded-[28px] bg-[#0c1713]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
+      <div className="mb-8 flex items-center gap-3">
+        <span className="grid size-12 place-items-center rounded-2xl bg-[#bbff00]/10 font-semibold text-[#bbff00]">R</span>
+        <div>
+          <p className="text-base font-semibold uppercase tracking-[.2em] text-[#bbff00]">RELVO / PRIVATE</p>
+          <p className="mt-1 text-base font-semibold text-white/45">Agency Operating System</p>
+        </div>
+      </div>
+      <h1 className="text-3xl font-medium tracking-tight">Sign in</h1>
+      <p className="mt-2 text-base font-semibold text-white/55">A private workspace for the Relvo team.</p>
+      {!configured ? 
+        <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
+          Configure 
+          <code>AOS_ADMIN_USERNAME</code>,
+          <code>AOS_ADMIN_PASSWORD</code>, 
+          and a 32+ character 
+          <code>AOS_SESSION_SECRET</code> 
+          in the deployment environment to enable sign-in. See 
+          <code>src/app/aos/README.md</code>.
+        </div> : 
+        <form onSubmit={onSubmit} className="mt-7 space-y-4">
+          <label className="block text-base font-semibold text-white/65">
+            Username
+            <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+          </label>
+          <label className="block text-base font-semibold text-white/65">
+            Password
+            <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+          </label>
+          {error && <p role="alert" className="text-base font-semibold text-red-300">{error}</p>}
+          <button disabled={busy} className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#bbff00] px-4 font-semibold text-[#07100d] disabled:opacity-60">
+            {busy ? "Signing in…" : "Enter workspace"}
+            <ArrowUpRight size={17} />
+          </button>
+        </form>
+      }
+    </section>
+  </main>
+  )
 }
 
 function Panel({ title, subtitle, action, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
