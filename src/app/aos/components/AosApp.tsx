@@ -339,17 +339,22 @@ export default function AosApp() {
       const updatedIds = new Set(updatedRows.map((item) => item.id));
       const otherProjects = current.milestones.filter((item) => item.projectId !== projectId);
       const milestones = [...otherProjects, ...updatedRows, ...retainedLinked.filter((item) => !updatedIds.has(item.id))];
-      return { ...current, milestones, projects: syncProjectStatus(current.projects, milestones, projectId) };
+      return { ...current, milestones, projects: syncProjectPaymentStatus(current.projects, milestones, current.invoices, projectId) };
     });
     setNotice("Project milestones saved. Create the project proposal with the full schedule, then invoice each milestone separately.");
   }
 
   function approveProposal(proposal: Proposal) {
-    setData((current) => ({
-      ...current,
-      proposals: current.proposals.map((item) => item.id === proposal.id ? { ...item, status: "Approved" } : item),
-      milestones: current.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone),
-    }));
+    setData((current) => {
+      const milestones = current.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone);
+      const acceptedProjects = current.projects.map((project) => project.id === proposal.projectId ? { ...project, status: "In progress" as const } : project);
+      return {
+        ...current,
+        proposals: current.proposals.map((item) => item.id === proposal.id ? { ...item, status: "Approved" } : item),
+        milestones,
+        projects: syncProjectPaymentStatus(acceptedProjects, milestones, current.invoices, proposal.projectId),
+      };
+    });
     setNotice("Proposal approved. The agreed amounts are now reflected on every included milestone. Create and send invoices per milestone.");
     setActivePage("invoices");
   }
@@ -419,7 +424,10 @@ export default function AosApp() {
 
   function markInvoicePaid(invoice: Invoice) {
     const paidDate = today();
-    setData((current) => ({ ...current, invoices: current.invoices.map((item) => item.id === invoice.id ? { ...item, status: "Paid", paidDate } : item) }));
+    setData((current) => {
+      const invoices = current.invoices.map((item) => item.id === invoice.id ? { ...item, status: "Paid" as const, paidDate } : item);
+      return { ...current, invoices, projects: syncProjectPaymentStatus(current.projects, current.milestones, invoices, invoice.projectId) };
+    });
     setNotice("Payment recorded. Sending the receipt email…");
     void sendInvoiceEmail({ ...invoice, status: "Paid", paidDate }, "receipt");
   }
@@ -434,7 +442,14 @@ export default function AosApp() {
       return;
     }
     if (!window.confirm(`Delete this ${singular[kind].toLowerCase()}? This cannot be undone.`)) return;
-    setData((current) => ({ ...current, [kind]: current[kind].filter((item) => item.id !== id) }));
+    setData((current) => {
+      const next = { ...current, [kind]: current[kind].filter((item) => item.id !== id) };
+      if (kind === "invoices") {
+        const deletedInvoice = current.invoices.find((invoice) => invoice.id === id);
+        if (deletedInvoice) next.projects = syncProjectPaymentStatus(current.projects, current.milestones, next.invoices, deletedInvoice.projectId);
+      }
+      return next;
+    });
   }
 
   function downloadBackup() {
@@ -525,12 +540,13 @@ function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
 }
 
-function syncProjectStatus(projects: Project[], milestones: Milestone[], ...projectIds: (string | undefined)[]): Project[] {
+function syncProjectPaymentStatus(projects: Project[], milestones: Milestone[], invoices: Invoice[], ...projectIds: (string | undefined)[]): Project[] {
   const affected = new Set(projectIds.filter(Boolean));
   return projects.map((project) => {
     if (!affected.has(project.id)) return project;
     const children = milestones.filter((milestone) => milestone.projectId === project.id);
-    if (children.length && children.every((milestone) => milestone.deliveryStatus === "Done")) return { ...project, status: "Done" };
+    const fullyPaid = children.length > 0 && children.every((milestone) => invoices.some((invoice) => invoice.milestoneId === milestone.id && invoice.status === "Paid"));
+    if (fullyPaid) return { ...project, status: "Done" };
     return project.status === "Done" ? { ...project, status: "In progress" } : project;
   });
 }

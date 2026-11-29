@@ -154,5 +154,12 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
     ...base(item, index), name: String(item.name ?? ""), category: String(item.category ?? ""),
     amount: String(item.amount ?? "0"), date: String(item.date ?? ""), notes: String(item.notes ?? ""),
   }));
-  return { clients, projects, milestones, proposals, invoices, expenses };
+  const syncedProjects = projects.map((project) => {
+    const projectMilestones = milestones.filter((milestone) => milestone.projectId === project.id);
+    const fullyPaid = projectMilestones.length > 0 && projectMilestones.every((milestone) => invoices.some((invoice) => invoice.milestoneId === milestone.id && invoice.status === "Paid"));
+    const proposalApproved = proposals.some((proposal) => proposal.projectId === project.id && proposal.status === "Approved");
+    const status: ProjectStatus = fullyPaid ? "Done" : proposalApproved || project.status === "Done" ? "In progress" : project.status;
+    return { ...project, status };
+  });
+  return { clients, projects: syncedProjects, milestones, proposals, invoices, expenses };
 }
