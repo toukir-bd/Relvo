@@ -593,8 +593,8 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
           </label>
           {error && <p role="alert" className="text-[18px] font-semibold text-red-300">{error}</p>}
           <button disabled={busy} className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[600] text-secondary disabled:opacity-60">
-            {busy ? "Signing in…" : "Enter workspace"}
-            <ArrowUpRight size={17} />
+            {busy ? "Signing In…" : "Enter Workspace"}
+            <ArrowUpRight size={18} />
           </button>
         </form>
       }
