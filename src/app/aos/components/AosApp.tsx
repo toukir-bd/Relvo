@@ -567,7 +567,7 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
     <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
       <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" style={{ height: "auto" }} className="w-[min(70vw,250px)]"
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}
         />
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
@@ -582,17 +582,17 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
           in the deployment environment to enable sign-in. See 
           <code>src/app/aos/README.md</code>.
         </div> : 
-        <form onSubmit={onSubmit} className="mt-7 space-y-4">
+        <form onSubmit={onSubmit} className="mt-7 space-y-2">
           <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Username
-            <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+            <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
           </label>
           <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Password
-            <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+            <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
           </label>
           {error && <p role="alert" className="text-base font-semibold text-red-300">{error}</p>}
-          <button disabled={busy} className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#bbff00] px-4 font-semibold text-[#07100d] disabled:opacity-60">
+          <button disabled={busy} className="mt-3 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[500] text-secondary disabled:opacity-60">
             {busy ? "Signing in…" : "Enter workspace"}
             <ArrowUpRight size={17} />
           </button>
