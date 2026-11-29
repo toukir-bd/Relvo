@@ -79,14 +79,13 @@ export type AosData = {
   expenses: Expense[];
 };
 
-export type WorkflowPage = "clients" | "projects" | "milestones" | "proposals" | "invoices" | "account";
+export type WorkflowPage = "clients" | "projects" | "proposals" | "invoices" | "account";
 
 export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: string }[] = [
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
-  { id: "milestones", label: "Milestones", description: "Break projects into deliverables, dates, and amounts." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send one proposal with the full project milestone schedule." },
-  { id: "invoices", label: "Invoices", description: "Invoice each milestone and track due dates and payments." },
+  { id: "invoices", label: "Invoices", description: "Create a separate invoice for each milestone after the project proposal is approved." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
 ];
 
