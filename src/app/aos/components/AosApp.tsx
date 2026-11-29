@@ -482,10 +482,10 @@ export default function AosApp() {
     reader.readAsText(file);
   }
 
-  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-white/75">Opening private workspace…</h4>;
+  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-primary/95">Opening private workspace…</h4>;
   if (!authenticated) return <Login configured={configured} username={username} password={password} error={loginError} busy={loginBusy} setUsername={setUsername} setPassword={setPassword} onSubmit={signIn} />;
   if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => { setStorageError(""); void loadWorkspaceData().then((savedData) => { setData(savedData); setDataReady(true); }).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not open hosted storage.")); }} className="cursor-pointer rounded-xl bg-[#bbff00] px-4 py-3 text-sm font-semibold text-[#07100d]">Retry connection</button><button onClick={() => void signOut()} className="cursor-pointer rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/70">Sign out</button></div></div></main>;
-  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-white/75">Loading private workspace…</h4>;
+  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[500] text-primary/95">Loading private workspace…</h4>;
 
   const filtered = filteredRecords;
 
