@@ -34,7 +34,10 @@ export type Proposal = RecordBase & {
   clientId: string;
   version: number;
   projectId: string;
+  /** @deprecated Kept for reading older workspace records. */
   milestoneId: string;
+  milestoneIds: string[];
+  milestoneAmounts: Record<string, string>;
   amount: string;
   scope: string;
   terms: string;
@@ -82,7 +85,7 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
   { id: "milestones", label: "Milestones", description: "Break projects into deliverables, dates, and amounts." },
-  { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposals for project milestones." },
+  { id: "proposals", label: "Proposals", description: "Write, revise, download, and send one proposal with the full project milestone schedule." },
   { id: "invoices", label: "Invoices", description: "Invoice each milestone and track due dates and payments." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
 ];
@@ -125,6 +128,12 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
       clientId: String(item.clientId ?? projects.find((project) => project.id === projectId)?.clientId ?? clients[0]?.id ?? ""),
       version: Math.max(1, Number(item.version) || 1), projectId,
       milestoneId: String(item.milestoneId ?? milestones.find((milestone) => milestone.projectId === projectId && milestone.name === item.milestone)?.id ?? ""),
+      milestoneIds: Array.isArray(item.milestoneIds)
+        ? item.milestoneIds.filter((id): id is string => typeof id === "string")
+        : milestones.filter((milestone) => milestone.projectId === projectId).map((milestone) => milestone.id),
+      milestoneAmounts: item.milestoneAmounts && typeof item.milestoneAmounts === "object" && !Array.isArray(item.milestoneAmounts)
+        ? Object.fromEntries(Object.entries(item.milestoneAmounts as Record<string, unknown>).map(([id, amount]) => [id, String(amount ?? "0")]))
+        : Object.fromEntries(milestones.filter((milestone) => milestone.projectId === projectId).map((milestone) => [milestone.id, milestone.id === String(item.milestoneId ?? "") ? String(item.amount ?? milestone.amount) : milestone.amount])),
       amount: String(item.amount ?? item.value ?? "0"), scope: String(item.scope ?? item.description ?? ""),
       terms: String(item.terms ?? ""), validUntil: String(item.validUntil ?? ""), dueDate: String(item.dueDate ?? ""),
       status: (item.status === "Accepted" ? "Approved" : String(item.status ?? "Draft")) as ProposalStatus,

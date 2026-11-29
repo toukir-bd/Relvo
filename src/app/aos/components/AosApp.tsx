@@ -77,8 +77,9 @@ function total(rows: { amount: string }[]) {
   return rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
 }
 
-function proposalPdfLines(proposal: Proposal, client?: Client) {
-  return ["RELVO · SERVICE PROPOSAL", "", `Prepared for: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Proposal: ${proposal.title}`, `Version: ${proposal.version || 1}`, `Commitment: ${currency.format(Number(proposal.amount) || 0)}`, `Invoice due date: ${proposal.dueDate || "—"}`, `Valid until: ${proposal.validUntil || "—"}`, "", "SCOPE", proposal.scope || "No scope added.", "", "PAYMENT TERMS", proposal.terms || "As agreed with the client.", "", "To accept, reply to this email. Thank you for considering Relvo."];
+function proposalPdfLines(proposal: Proposal, client: Client | undefined, milestones: Milestone[]) {
+  const included = proposal.milestoneIds.map((id) => milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item));
+  return ["RELVO · SERVICE PROPOSAL", "", `Prepared for: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Proposal: ${proposal.title}`, `Version: ${proposal.version || 1}`, "", "PROJECT MILESTONES", ...included.flatMap((milestone, index) => [`${index + 1}. ${milestone.name}`, `   Due: ${milestone.dueDate || "To be agreed"} · Amount: ${currency.format(Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0)}`]), `Total project commitment: ${currency.format(Number(proposal.amount) || 0)}`, "", `Valid until: ${proposal.validUntil || "—"}`, "", "SCOPE", proposal.scope || "No scope added.", "", "PAYMENT TERMS", proposal.terms || "Invoices are issued separately for each milestone.", "", "To accept, reply to this email. Thank you for considering Relvo."];
 }
 
 function invoicePdfLines(invoice: Invoice, client?: Client, projectName?: string, milestoneName?: string, proposalTitle?: string) {
@@ -168,6 +169,7 @@ export default function AosApp() {
   const [storageError, setStorageError] = useState("");
   const [data, setData] = useState<AosData>(emptyAosData);
   const [activePage, setActivePage] = useState<WorkflowPage>("clients");
+  const [selectedMilestoneProjectId, setSelectedMilestoneProjectId] = useState("");
   const [editor, setEditor] = useState<EditorState>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -294,25 +296,25 @@ export default function AosApp() {
         const prior = existing as Proposal | undefined;
         const revise = prior?.status === "Sent";
         const project = current.projects.find((item) => item.id === values.projectId);
-        const milestone = current.milestones.find((item) => item.id === values.milestoneId);
-        if (!project || project.clientId !== values.clientId || (milestone && milestone.projectId !== project.id)) return current;
-        const proposal: Proposal = { ...base, title: (values.title ?? "").trim(), clientId: project.clientId, version: (prior?.version ?? 0) + (revise ? 1 : 0), projectId: project.id, milestoneId: milestone?.id ?? "", amount: values.amount || milestone?.amount || "0", scope: (values.scope ?? "").trim(), terms: (values.terms ?? "").trim(), validUntil: values.validUntil ?? "", dueDate: values.dueDate ?? "", status: revise ? "Draft" : (values.status || "Draft") as Proposal["status"] };
+        const projectMilestones = current.milestones.filter((milestone) => milestone.projectId === project?.id);
+        if (!project || project.clientId !== values.clientId || !projectMilestones.length) return current;
+        const milestoneAmounts = Object.fromEntries(projectMilestones.map((milestone) => [milestone.id, values[`milestoneAmount:${milestone.id}`] || milestone.amount || "0"]));
+        const proposal: Proposal = { ...base, title: (values.title ?? "").trim(), clientId: project.clientId, version: (prior?.version ?? 0) + (revise ? 1 : 0), projectId: project.id, milestoneId: "", milestoneIds: projectMilestones.map((milestone) => milestone.id), milestoneAmounts, amount: String(Object.values(milestoneAmounts).reduce((sum, amount) => sum + (Number(amount) || 0), 0)), scope: (values.scope ?? "").trim(), terms: (values.terms ?? "").trim(), validUntil: values.validUntil ?? "", dueDate: "", status: revise ? "Draft" : (values.status || "Draft") as Proposal["status"] };
         updated.proposals = upsert(current.proposals, proposal);
         if (proposal.status === "Approved") {
-          if (milestone) updated.milestones = upsert(updated.milestones, { ...milestone, amount: proposal.amount });
-          updated.invoices = ensureInvoice(updated.invoices, proposal, current.invoices.length);
+          updated.milestones = updated.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone);
         }
       } else if (kind === "invoices") {
-        const proposal = current.proposals.find((item) => item.id === values.proposalId && item.status === "Approved");
-        const milestone = current.milestones.find((item) => item.id === values.milestoneId) ?? (proposal ? current.milestones.find((item) => item.id === proposal.milestoneId) : undefined);
-        const project = current.projects.find((item) => item.id === milestone?.projectId) ?? (proposal ? current.projects.find((item) => item.id === proposal.projectId) : undefined);
-        if ((!proposal && !milestone) || !project || !current.clients.some((client) => client.id === project.clientId)) return current;
+        const milestone = current.milestones.find((item) => item.id === values.milestoneId);
+        const project = current.projects.find((item) => item.id === milestone?.projectId);
+        const approvedProposal = milestone && current.proposals.find((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id));
+        if (!milestone || !project || !approvedProposal || !current.clients.some((client) => client.id === project.clientId)) return current;
         if (milestone && current.invoices.some((item) => item.milestoneId === milestone.id)) return current;
         const invoice: Invoice = {
           ...base,
           number: (values.number ?? "").trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`,
-          proposalId: proposal?.id ?? "", projectId: project.id, milestoneId: milestone?.id ?? "", clientId: project.clientId,
-          amount: values.amount || milestone?.amount || proposal?.amount || "0", issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "",
+          proposalId: "", projectId: project.id, milestoneId: milestone.id, clientId: project.clientId,
+          amount: values.amount || milestone.amount || "0", issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "",
           status: (values.status || "Draft") as Invoice["status"], paidDate: "", invoiceSentAt: "", receiptSentAt: "",
         };
         updated.invoices = upsert(current.invoices, invoice);
@@ -326,15 +328,34 @@ export default function AosApp() {
     setNotice(kind === "proposals" ? "Proposal saved. Preview it, download the PDF, or send it to your client." : kind === "invoices" ? "Milestone invoice saved. Preview the PDF or send it to your client." : `${kind === "expenses" ? "Expense" : singular[kind]} saved.`);
   }
 
+  function saveProjectMilestones(projectId: string, rows: { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] }[]) {
+    setData((current) => {
+      const project = current.projects.find((item) => item.id === projectId);
+      if (!project) return current;
+      const existing = current.milestones.filter((item) => item.projectId === projectId);
+      const invoices = current.invoices;
+      const submittedIds = new Set(rows.flatMap((row) => row.id ? [row.id] : []));
+      const retainedLinked = existing.filter((item) => (invoices.some((invoice) => invoice.milestoneId === item.id) || current.proposals.some((proposal) => proposal.milestoneIds.includes(item.id) || proposal.milestoneId === item.id)) && !submittedIds.has(item.id));
+      const updatedRows = rows.map((row) => {
+        const prior = existing.find((item) => item.id === row.id);
+        const linked = prior && (invoices.some((invoice) => invoice.milestoneId === prior.id) || current.proposals.some((proposal) => proposal.milestoneIds.includes(prior.id) || proposal.milestoneId === prior.id));
+        return { ...recordBase(prior), projectId, name: row.name.trim(), dueDate: linked ? prior.dueDate : row.dueDate, amount: linked ? prior.amount : row.amount || "0", deliveryStatus: row.deliveryStatus || prior?.deliveryStatus || "Planned" } satisfies Milestone;
+      }).filter((row) => row.name);
+      const updatedIds = new Set(updatedRows.map((item) => item.id));
+      const otherProjects = current.milestones.filter((item) => item.projectId !== projectId);
+      const milestones = [...otherProjects, ...updatedRows, ...retainedLinked.filter((item) => !updatedIds.has(item.id))];
+      return { ...current, milestones, projects: syncProjectStatus(current.projects, milestones, projectId) };
+    });
+    setNotice("Project milestones saved. Create the project proposal with the full schedule, then invoice each milestone separately.");
+  }
+
   function approveProposal(proposal: Proposal) {
-    const milestone = data.milestones.find((item) => item.id === proposal.milestoneId);
     setData((current) => ({
       ...current,
       proposals: current.proposals.map((item) => item.id === proposal.id ? { ...item, status: "Approved" } : item),
-      milestones: milestone ? upsert(current.milestones, { ...milestone, amount: proposal.amount }) : current.milestones,
-      invoices: ensureInvoice(current.invoices, proposal, current.invoices.length),
+      milestones: current.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone),
     }));
-    setNotice(`Approved. The ${data.milestones.find((item) => item.id === proposal.milestoneId)?.name ?? "milestone"} invoice is ready to send.`);
+    setNotice("Proposal approved. The agreed amounts are now reflected on every included milestone. Create and send invoices per milestone.");
   }
 
   function updateProposalStatus(proposal: Proposal, status: Proposal["status"]) {
@@ -350,7 +371,7 @@ export default function AosApp() {
     try {
       const response = await fetch("/aos/api/invoices/email", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, dueDate: proposal.dueDate, attachment: await makePdfAttachment(`Proposal-${proposal.title}`, proposalPdfLines(proposal, client)) }),
+        body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, attachment: await makePdfAttachment(`Proposal-${proposal.title}`, proposalPdfLines(proposal, client, data.milestones)) }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Proposal email could not be sent.");
@@ -410,7 +431,7 @@ export default function AosApp() {
   function deleteRecord(kind: EditorKind, id: string) {
     const protectedByChild = kind === "clients" ? data.projects.some((item) => item.clientId === id) || data.proposals.some((item) => item.clientId === id)
       : kind === "projects" ? data.milestones.some((item) => item.projectId === id)
-        : kind === "milestones" ? data.proposals.some((item) => item.milestoneId === id) || data.invoices.some((item) => item.milestoneId === id)
+        : kind === "milestones" ? data.proposals.some((item) => item.milestoneIds.includes(id) || item.milestoneId === id) || data.invoices.some((item) => item.milestoneId === id)
           : kind === "proposals" ? data.invoices.some((item) => item.proposalId === id)
             : false;
     if (protectedByChild) {
@@ -488,9 +509,9 @@ export default function AosApp() {
             {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white"><X size={16} /></button></div>}
 
             {activePage === "clients" && <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />}
-            {activePage === "projects" && <ProjectsPage rows={filtered?.projects ?? data.projects} data={data} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onAdd={() => openEditor("projects")} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onAddMilestone={(project) => { setActivePage("milestones"); openEditor("milestones", undefined, { projectId: project.id }); }} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => setActivePage("milestones")} />}
-            {activePage === "milestones" && <MilestonesPage rows={filtered?.milestones ?? data.milestones} data={data} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Unknown project"} clientName={(projectId) => { const project = data.projects.find((item) => item.id === projectId); return currentClient(project?.clientId ?? "")?.name ?? "Unknown client"; }} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} onAdd={() => openEditor("milestones")} onEdit={(id) => openEditor("milestones", id)} onDelete={(id) => deleteRecord("milestones", id)} onAddProposal={(milestone) => { const project = data.projects.find((item) => item.id === milestone.projectId); if (!project) return; setActivePage("proposals"); openEditor("proposals", undefined, { projectId: project.id, milestoneId: milestone.id, clientId: project.clientId, title: `${project.name} · ${milestone.name}`, amount: milestone.amount }); }} onCreateInvoice={(milestone) => { setActivePage("invoices"); openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) }); }} />}
-            {activePage === "proposals" && <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} invoiceFor={(id) => data.invoices.find((invoice) => invoice.proposalId === id)} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId)))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId)))} onAdd={() => openEditor("proposals")} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} onInvoicePage={() => setActivePage("invoices")} />}
+            {activePage === "projects" && <ProjectsPage rows={filtered?.projects ?? data.projects} data={data} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onAdd={() => openEditor("projects")} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onAddMilestone={(project) => { setActivePage("milestones"); setSelectedMilestoneProjectId(project.id); }} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => setActivePage("milestones")} />}
+            {activePage === "milestones" && <MilestonesPage data={data} selectedProjectId={selectedMilestoneProjectId} onProjectChange={setSelectedMilestoneProjectId} onSave={saveProjectMilestones} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} onCreateInvoice={(milestone) => { setActivePage("invoices"); openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) }); }} onViewInvoice={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name))} />}
+      {activePage === "proposals" && <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onAdd={() => openEditor("proposals")} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />}
             {activePage === "invoices" && <InvoicesPage rows={filtered?.invoices ?? data.invoices} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />}
             {activePage === "account" && <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onAddExpense={() => openEditor("expenses")} onDownload={downloadBackup} onImport={importBackup} />}
           </div>
@@ -504,12 +525,6 @@ export default function AosApp() {
 
 const singular: Record<EditorKind, string> = { clients: "Client", projects: "Project", milestones: "Milestone", proposals: "Proposal", invoices: "Invoice", expenses: "Expense" };
 const pageTitle: Record<WorkflowPage, string> = { clients: "Your clients", projects: "Projects", milestones: "Project milestones", proposals: "Proposals & revisions", invoices: "Invoices & payments", account: "Account & cash flow" };
-
-function ensureInvoice(invoices: Invoice[], proposal: Proposal, index: number): Invoice[] {
-  if (invoices.some((invoice) => invoice.proposalId === proposal.id || (proposal.milestoneId && invoice.milestoneId === proposal.milestoneId))) return invoices;
-  const issueDate = today();
-  return [{ id: makeId(), createdAt: new Date().toISOString(), number: `REL-${new Date().getFullYear()}-${String(index + 1).padStart(4, "0")}`, proposalId: proposal.id, projectId: proposal.projectId, milestoneId: proposal.milestoneId, clientId: proposal.clientId, amount: proposal.amount, issueDate, dueDate: proposal.dueDate || plusDays(14), status: "Draft", paidDate: "", invoiceSentAt: "", receiptSentAt: "" }, ...invoices];
-}
 
 function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
@@ -629,15 +644,58 @@ function ProjectsPage({ rows, data, clientName, milestoneCount, onAdd, onEdit, o
   </Panel>;
 }
 
-function MilestonesPage({ rows, data, projectName, clientName, invoiceFor, onAdd, onEdit, onDelete, onAddProposal, onCreateInvoice }: { rows: Milestone[]; data: AosData; projectName: (id: string) => string; clientName: (projectId: string) => string; invoiceFor: (id: string) => Invoice | undefined; onAdd: () => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onAddProposal: (milestone: Milestone) => void; onCreateInvoice: (milestone: Milestone) => void }) {
-  return <Panel title="Milestones" subtitle="Set the amount and due date for every project deliverable. Create a separate invoice for each milestone." action={<AddButton disabled={!data.projects.length} onClick={onAdd}>Add milestone</AddButton>}>
-    {rows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[950px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/45"><tr><th className="px-4 py-3">Milestone</th><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Delivery</th><th className="px-4 py-3">Invoice</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((milestone) => { const invoice = invoiceFor(milestone.id); return <tr key={milestone.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4 font-semibold text-white">{milestone.name}</td><td className="px-4 py-4 text-white/75">{projectName(milestone.projectId)}</td><td className="px-4 py-4 text-white/75">{clientName(milestone.projectId)}</td><td className="px-4 py-4 font-semibold">{currency.format(Number(milestone.amount) || 0)}</td><td className="px-4 py-4 text-white/70">{milestone.dueDate || "—"}</td><td className="px-4 py-4"><Tag tone={milestone.deliveryStatus === "Done" ? "green" : milestone.deliveryStatus === "In progress" ? "lime" : "default"}>{milestone.deliveryStatus}</Tag></td><td className="px-4 py-4">{invoice ? <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.number} · {invoice.status}</Tag> : <span className="text-white/50">Not invoiced</span>}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`milestone ${milestone.name}`}><MenuAction tone="info" onClick={() => onAddProposal(milestone)}><FileText size={15} />Create proposal</MenuAction><MenuAction tone="success" disabled={Boolean(invoice)} onClick={() => onCreateInvoice(milestone)}><ReceiptText size={15} />Create invoice</MenuAction><MenuAction onClick={() => onEdit(milestone.id)}>Edit milestone</MenuAction><MenuAction tone="danger" onClick={() => onDelete(milestone.id)}>Delete milestone</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Add a project milestone" detail="Select a project, define the deliverable, and set its invoice amount and due date." action={<AddButton disabled={!data.projects.length} onClick={onAdd}>Add milestone</AddButton>} />}
+type MilestoneDraft = { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] };
+
+function MilestonesPage({ data, selectedProjectId, onProjectChange, onSave, invoiceFor, onCreateInvoice, onViewInvoice }: { data: AosData; selectedProjectId: string; onProjectChange: (id: string) => void; onSave: (projectId: string, rows: MilestoneDraft[]) => void; invoiceFor: (id: string) => Invoice | undefined; onCreateInvoice: (milestone: Milestone) => void; onViewInvoice: (invoice: Invoice) => void }) {
+  const projectId = data.projects.some((project) => project.id === selectedProjectId) ? selectedProjectId : data.projects[0]?.id ?? "";
+  const [drafts, setDrafts] = useState<MilestoneDraft[]>([]);
+  useEffect(() => {
+    if (!projectId) { setDrafts([]); return; }
+    const saved = data.milestones.filter((milestone) => milestone.projectId === projectId);
+    setDrafts(saved.length ? saved.map(({ id, name, dueDate, amount, deliveryStatus }) => ({ id, name, dueDate, amount, deliveryStatus })) : [{ name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
+  }, [projectId, data.milestones]);
+  const project = data.projects.find((item) => item.id === projectId);
+  const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === projectId);
+  const projectTotal = drafts.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  const update = (index: number, key: keyof MilestoneDraft, value: string) => setDrafts((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row));
+  const addMilestone = () => setDrafts((current) => [...current, { name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
+  const save = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (projectId && drafts.some((row) => row.name.trim())) onSave(projectId, drafts); };
+
+  return <Panel title="Milestones" subtitle="Set up the full project schedule here. The proposal includes every milestone, and each milestone gets its own invoice." action={project ? <AddButton onClick={() => { onProjectChange(projectId); addMilestone(); }}>Add milestone</AddButton> : undefined}>
+    {!project ? <EmptyState title="Create a project first" detail="Milestones are organized under a project, so add a client project before setting its schedule." /> : <form onSubmit={save} className="rounded-2xl border border-white/[.08] bg-[#111b17] p-4 sm:p-6 lg:p-8">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <label className="block min-w-[240px] flex-1 text-base font-semibold text-white/80">Project<select value={projectId} onChange={(event) => onProjectChange(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-[#17201c] px-4 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55">{data.projects.map((item) => <option key={item.id} value={item.id}>{item.name} · {data.clients.find((client) => client.id === item.clientId)?.name ?? "Client"}</option>)}</select></label>
+        <p className="pb-1 text-base font-semibold text-white/60">{drafts.length} milestone{drafts.length === 1 ? "" : "s"} included · Project total {currency.format(projectTotal)}</p>
+      </div>
+      <h3 className="mb-4 text-base font-bold text-white">How many milestones do you want to include?</h3>
+      <div className="hidden grid-cols-[32px_minmax(180px,1.5fr)_minmax(150px,.8fr)_minmax(140px,.65fr)_80px] gap-4 px-2 pb-3 text-base font-bold text-white/80 md:grid"><span></span><span>Milestone name</span><span>Due date</span><span>Amount</span><span></span></div>
+      <div className="space-y-4">
+        {drafts.map((row, index) => {
+          const persisted = row.id ? projectMilestones.find((milestone) => milestone.id === row.id) : undefined;
+          const invoice = row.id ? invoiceFor(row.id) : undefined;
+          const proposal = row.id ? data.proposals.find((item) => item.milestoneIds.includes(row.id!) || item.milestoneId === row.id) : undefined;
+          const approvedProposal = proposal?.status === "Approved" ? proposal : undefined;
+          const locked = Boolean(invoice || proposal);
+          return <div key={row.id ?? `new-${index}`} className="grid gap-3 rounded-xl border border-white/[.08] bg-black/10 p-4 md:grid-cols-[32px_minmax(180px,1.5fr)_minmax(150px,.8fr)_minmax(140px,.65fr)_80px] md:items-end md:gap-4 md:border-0 md:bg-transparent md:p-0">
+            <span className="hidden pb-3 text-right text-base font-bold text-white/75 md:block">{String(index + 1).padStart(2, "0")}</span>
+            <label className="block text-base font-bold text-white/85">Milestone name<input required={!locked} disabled={locked} value={row.name} onChange={(event) => update(index, "name", event.target.value)} placeholder={`Milestone ${index + 1}`} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-4 text-base font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50 disabled:opacity-65" />{invoice && <button type="button" onClick={() => onViewInvoice(invoice)} className="mt-2 cursor-pointer text-sm font-semibold text-sky-200 hover:text-sky-100">View {invoice.number} · {invoice.status}</button>}{proposal && !invoice && <span className="mt-2 block text-sm font-semibold text-white/50">Included in proposal · {proposal.status}</span>}</label>
+            <label className="block text-base font-bold text-white/85">Due date<input type="date" disabled={locked} value={row.dueDate} onChange={(event) => update(index, "dueDate", event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-3 text-base font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
+            <label className="block text-base font-bold text-white/85">Amount<input type="number" min="0" step="0.01" disabled={locked} value={row.amount} onChange={(event) => update(index, "amount", event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-3 text-right text-base font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
+            <div className="flex items-center justify-between gap-2 md:justify-end md:pb-1"><span className="text-sm font-semibold text-white/45 md:hidden">{String(index + 1).padStart(2, "0")}{invoice ? ` · ${invoice.status}` : ""}</span>{persisted && !invoice && approvedProposal && <button type="button" onClick={() => onCreateInvoice(persisted)} className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm font-bold text-emerald-300 hover:bg-emerald-300/10"><ReceiptText size={15} />Invoice</button>}{persisted && !invoice && !approvedProposal && <span className="text-xs font-semibold text-white/40">Awaiting approval</span>}{!locked && <button type="button" aria-label={`Remove milestone ${index + 1}`} onClick={() => setDrafts((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="grid size-9 cursor-pointer place-items-center rounded-lg text-rose-200/80 hover:bg-rose-400/10 hover:text-rose-100"><X size={18} /></button>}</div>
+          </div>;
+        })}
+      </div>
+      <button type="button" onClick={addMilestone} className="mt-6 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-base font-bold text-emerald-300 transition hover:bg-emerald-300/10"><Plus size={17} />Add milestone</button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"><p className="text-base font-bold text-white/80">Total price of project <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span></p><button type="submit" className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-5 text-base font-bold text-[#09110c] transition hover:bg-[#d0ff52]"><Check size={17} />Save milestone plan</button></div>
+      <p className="mt-4 text-sm font-semibold leading-relaxed text-white/45">A proposal is prepared with this entire milestone plan. Each milestone can be invoiced individually after the proposal is approved.</p>
+    </form>}
   </Panel>;
 }
 
-function ProposalsPage({ data, rows, clientName, busyId, invoiceFor, onSend, onPreview, onDownload, onAdd, onEdit, onDelete, onStatus, onInvoicePage }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; invoiceFor: (id: string) => Invoice | undefined; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onAdd: () => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void; onInvoicePage: () => void }) {
-  return <Panel title="Proposals" subtitle="Prepare a proposal for a project milestone, revise it when the client asks, then email the latest version." action={<AddButton disabled={!data.milestones.length} onClick={onAdd}>Create proposal</AddButton>}>
-    {!data.milestones.length ? <EmptyState title="Create a milestone first" detail="Add a client project and milestone before preparing its proposal." /> : rows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[820px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((proposal) => { const invoice = invoiceFor(proposal.id); const project = data.projects.find((item) => item.id === proposal.projectId); const milestone = data.milestones.find((item) => item.id === proposal.milestoneId); return <tr key={proposal.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{proposal.title}</p><p className="mt-1 text-sm font-semibold text-white/55">{project?.name ?? "Project"}{milestone ? ` · ${milestone.name}` : ""} · Version {proposal.version || 1}</p></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag>{invoice && <p className="mt-1 text-sm font-semibold text-white/45">{invoice.number} · {invoice.status}</p>}</td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}>Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}{proposal.status === "Approved" && <MenuAction tone="success" onClick={onInvoicePage}><ReceiptText size={15} />View invoice</MenuAction>}<MenuAction tone="danger" disabled={Boolean(invoice)} onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project milestone, set your fee and terms, then email the PDF-ready proposal to your client." action={<AddButton onClick={onAdd}>Create proposal</AddButton>} />}
+function ProposalsPage({ data, rows, clientName, busyId, onSend, onPreview, onDownload, onAdd, onEdit, onDelete, onStatus }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onAdd: () => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void }) {
+  const projectsWithMilestones = data.projects.filter((project) => data.milestones.some((milestone) => milestone.projectId === project.id));
+  return <Panel title="Proposals" subtitle="Prepare one proposal with the complete milestone schedule for a project. Revise it when needed, then email the latest version." action={<AddButton disabled={!projectsWithMilestones.length} onClick={onAdd}>Create proposal</AddButton>}>
+    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className="overflow-x-auto rounded-2xl border border-white/[.08]"><table className="w-full min-w-[820px] text-left text-base"><thead className="bg-white/[.025] text-sm font-semibold uppercase tracking-[.12em] text-white/40"><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((proposal) => { const project = data.projects.find((item) => item.id === proposal.projectId); const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className="transition-colors hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{proposal.title}</p><p className="mt-1 text-sm font-semibold text-white/55">{project?.name ?? "Project"} · Version {proposal.version || 1}</p></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}>Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." action={<AddButton onClick={onAdd}>Create proposal</AddButton>} />}
   </Panel>;
 }
 
@@ -661,29 +719,31 @@ function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
 
 function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: EditorKind; id?: string; prefill?: Record<string, string>; data: AosData; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
   const existing = id ? (data[kind].find((item) => item.id === id) as unknown as Record<string, string> | undefined) : undefined;
-  const [values, setValues] = useState<Record<string, string>>(() => ({ ...editorDefaults(kind, data), ...existing, ...prefill }));
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const initial = { ...editorDefaults(kind, data), ...existing, ...prefill };
+    if (kind === "proposals") {
+      const project = data.projects.find((item) => item.id === initial.projectId);
+      const milestones = data.milestones.filter((item) => item.projectId === project?.id);
+      const savedAmounts = existing?.milestoneAmounts && typeof existing.milestoneAmounts === "object" ? existing.milestoneAmounts as Record<string, string> : {};
+      milestones.forEach((milestone) => { initial[`milestoneAmount:${milestone.id}`] = savedAmounts[milestone.id] ?? milestone.amount; });
+    }
+    return initial;
+  });
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
-  const availableProposals = data.proposals.filter((proposal) => proposal.status === "Approved" && !data.invoices.some((invoice) => invoice.proposalId === proposal.id));
-  const selectedProposal = data.proposals.find((proposal) => proposal.id === values.proposalId);
+  const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === values.projectId);
   const selectedMilestone = data.milestones.find((milestone) => milestone.id === values.milestoneId);
-  const availableMilestones = data.milestones.filter((milestone) => !data.invoices.some((invoice) => invoice.milestoneId === milestone.id));
+  const availableMilestones = data.milestones.filter((milestone) => !data.invoices.some((invoice) => invoice.milestoneId === milestone.id) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id)));
   const fields: ReactNode[] = [];
   const input = (key: string, label: string, options: { type?: string; required?: boolean; placeholder?: string; wide?: boolean } = {}) => <TextField key={key} label={label} type={options.type} required={options.required} placeholder={options.placeholder} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={options.wide} />;
   const select = (key: string, label: string, options: { value: string; label: string }[], required = true) => <SelectField key={key} label={label} value={values[key] ?? ""} options={options} required={required} onChange={(value) => {
     if (kind === "proposals" && key === "clientId") setValues((current) => ({ ...current, clientId: value, projectId: "", milestoneId: "" }));
     else if (kind === "proposals" && key === "projectId") {
       const project = data.projects.find((item) => item.id === value);
-      setValues((current) => ({ ...current, projectId: value, clientId: project?.clientId ?? "", milestoneId: "" }));
-    } else if (kind === "proposals" && key === "milestoneId") {
-      const milestone = data.milestones.find((item) => item.id === value);
-      const project = data.projects.find((item) => item.id === milestone?.projectId);
-      setValues((current) => ({ ...current, milestoneId: value, projectId: project?.id ?? current.projectId, clientId: project?.clientId ?? current.clientId, amount: milestone?.amount ?? current.amount }));
-    } else if (kind === "invoices" && key === "proposalId") {
-      const proposal = data.proposals.find((item) => item.id === value);
-      setValues((current) => ({ ...current, proposalId: value, milestoneId: proposal?.milestoneId ?? current.milestoneId, amount: proposal?.amount ?? current.amount }));
+      const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === value);
+      setValues((current) => ({ ...current, projectId: value, clientId: project?.clientId ?? "", ...Object.fromEntries(projectMilestones.map((milestone) => [`milestoneAmount:${milestone.id}`, current[`milestoneAmount:${milestone.id}`] ?? milestone.amount])) }));
     } else if (kind === "invoices" && key === "milestoneId") {
       const milestone = data.milestones.find((item) => item.id === value);
-      setValues((current) => ({ ...current, milestoneId: value, proposalId: "", amount: milestone?.amount ?? current.amount }));
+      setValues((current) => ({ ...current, milestoneId: value, amount: milestone?.amount ?? current.amount, dueDate: milestone?.dueDate || current.dueDate }));
     } else set(key, value);
   }} />;
   const area = (key: string, label: string, wide = true) => <TextArea key={key} label={label} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={wide} />;
@@ -696,10 +756,10 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     fields.push(select("projectId", "Project · client", data.projects.map((project) => ({ value: project.id, label: `${project.name} · ${data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"}` }))), input("name", "Milestone / deliverable", { required: true }), input("amount", "Expected amount (USD)", { type: "number", required: true }), input("dueDate", "Due date", { type: "date" }), select("deliveryStatus", "Delivery status", ["Planned", "In progress", "Done"].map((value) => ({ value, label: value }))));
   } else if (kind === "proposals") {
     const projectOptions = data.projects.filter((project) => !values.clientId || project.clientId === values.clientId).map((project) => ({ value: project.id, label: `${project.name} · ${data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"}` }));
-    const milestoneOptions = data.milestones.filter((milestone) => milestone.projectId === values.projectId).map((milestone) => ({ value: milestone.id, label: `${milestone.name} · ${currency.format(Number(milestone.amount) || 0)}` }));
-    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), select("milestoneId", "Project milestone", milestoneOptions), input("title", "Proposal title", { required: true }), input("amount", "Milestone commitment (USD)", { type: "number", required: true }), input("dueDate", "Invoice due date", { type: "date" }), area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
+    const sum = projectMilestones.reduce((amount, milestone) => amount + (Number(values[`milestoneAmount:${milestone.id}`] ?? milestone.amount) || 0), 0);
+    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), input("title", "Proposal title", { required: true }), <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2"><div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-bold text-white">Included project milestones</h3><span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span></div>{projectMilestones.length ? <div className="space-y-3">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 rounded-xl border border-white/[.08] p-3 sm:grid-cols-[28px_minmax(0,1fr)_160px]"><span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span><div><p className="text-base font-semibold text-white">{milestone.name}</p><p className="mt-1 text-sm font-semibold text-white/45">Due {milestone.dueDate || "To be agreed"}</p></div><TextField label="Agreed amount (USD)" type="number" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(value) => set(`milestoneAmount:${milestone.id}`, value)} /></div>)}</div> : <p className="text-base font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}<div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-base font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div></div>, area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
   } else if (kind === "invoices") {
-    fields.push(select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` })), false), select("proposalId", "Approved proposal (optional)", availableProposals.map((proposal) => ({ value: proposal.id, label: `${proposal.title} · ${data.clients.find((client) => client.id === proposal.clientId)?.name ?? "Client"}` })), false), <p key="invoice-help" className="rounded-xl border border-[#bbff00]/10 bg-[#bbff00]/[.035] p-3 text-sm font-semibold leading-relaxed text-white/65 sm:col-span-2">{selectedMilestone ? `Milestone amount: ${currency.format(Number(selectedMilestone.amount) || 0)}. You can adjust the invoice amount and due date.` : selectedProposal ? `Approved proposal amount: ${currency.format(Number(selectedProposal.amount) || 0)}.` : "Select a project milestone or an approved proposal to create the invoice."}</p>, input("number", "Invoice number", { required: true }), input("amount", "Invoice amount (USD)", { type: "number", required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }));
+    fields.push(select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))), <p key="invoice-help" className="rounded-xl border border-[#bbff00]/10 bg-[#bbff00]/[.035] p-3 text-sm font-semibold leading-relaxed text-white/65 sm:col-span-2">{selectedMilestone ? `This invoice is for ${selectedMilestone.name}. Milestone amount: ${currency.format(Number(selectedMilestone.amount) || 0)}.` : "Select one project milestone to create its separate invoice."}</p>, input("number", "Invoice number", { required: true }), input("amount", "Invoice amount (USD)", { type: "number", required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }));
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "number", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
   }
@@ -708,8 +768,8 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     event.preventDefault();
     if (kind === "projects" && !data.clients.some((client) => client.id === values.clientId)) return;
     if (kind === "milestones" && !data.projects.some((project) => project.id === values.projectId)) return;
-    if (kind === "proposals" && (!data.clients.some((client) => client.id === values.clientId) || !data.projects.some((project) => project.id === values.projectId) || !data.milestones.some((milestone) => milestone.id === values.milestoneId))) return;
-    if (kind === "invoices" && !selectedMilestone && (!selectedProposal || selectedProposal.status !== "Approved")) return;
+    if (kind === "proposals" && (!data.clients.some((client) => client.id === values.clientId) || !data.projects.some((project) => project.id === values.projectId) || !projectMilestones.length)) return;
+    if (kind === "invoices" && !selectedMilestone) return;
     onSave(values);
   }
 
@@ -720,9 +780,9 @@ function editorDefaults(kind: EditorKind, data: AosData): Record<string, string>
   if (kind === "projects") return { clientId: data.clients[0]?.id ?? "", startDate: today() };
   if (kind === "milestones") return { projectId: data.projects[0]?.id ?? "", deliveryStatus: "Planned", amount: "0" };
   if (kind === "proposals") {
-    const project = data.projects[0];
-    const milestone = data.milestones.find((item) => item.projectId === project?.id);
-    return { clientId: project?.clientId ?? data.clients[0]?.id ?? "", projectId: project?.id ?? "", milestoneId: milestone?.id ?? "", amount: milestone?.amount ?? "0", title: project?.name ?? "", status: "Draft", version: "1" };
+    const project = data.projects.find((item) => data.milestones.some((milestone) => milestone.projectId === item.id)) ?? data.projects[0];
+    const milestones = data.milestones.filter((item) => item.projectId === project?.id);
+    return { clientId: project?.clientId ?? data.clients[0]?.id ?? "", projectId: project?.id ?? "", ...Object.fromEntries(milestones.map((milestone) => [`milestoneAmount:${milestone.id}`, milestone.amount])), title: project?.name ?? "", status: "Draft", version: "1" };
   }
   if (kind === "invoices") return { proposalId: "", amount: "0", number: `REL-${new Date().getFullYear()}-${String(data.invoices.length + 1).padStart(4, "0")}`, issueDate: today(), dueDate: plusDays(14) };
   if (kind === "expenses") return { amount: "0", date: today() };
