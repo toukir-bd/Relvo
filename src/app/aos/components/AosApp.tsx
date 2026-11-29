@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -506,29 +507,23 @@ export default function AosApp() {
           </nav>
           <div className="mt-5 border-t border-white/[.08] pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
         </aside>
-
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-white/[.08] bg-[#07100d]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex min-w-0 items-center gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button><div className="min-w-0"><p className="truncate text-base font-semibold">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.label}</p><p className="mt-1 hidden truncate text-sm font-semibold text-white/60 sm:block">Relvo · Private workspace</p></div></div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3"><label className="hidden h-11 w-[min(42vw,420px)] items-center gap-3 rounded-xl border border-white/10 px-4 text-white/45 transition focus-within:border-[#bbff00]/35 md:flex"><Users size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything in your workspace" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/40" /></label></div>
           </header>
-
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1><p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p></div><div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto"><label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]"><Users size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" /></label>{activePage === "invoices" ? <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto"><label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3"><select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none"><option value="" className="bg-[#101b16]">All projects</option>{data.projects.map((project) => <option key={project.id} value={project.id} className="bg-[#101b16]">{project.name}</option>)}</select></label><AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>Create invoice</AddButton></div> : <>{activePage === "clients" && <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>Add client</AddButton>}{activePage === "projects" && <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>New project</AddButton>}{activePage === "proposals" && <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>Create proposal</AddButton>}{activePage === "account" && <AddButton onClick={() => openEditor("expenses")}>Add expense</AddButton>}</>}</div></div>
-
             {storageError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200"><span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span><button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button></div>}
-
             {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white"><X size={16} /></button></div>}
-
             {activePage === "clients" && <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />}
             {activePage === "projects" && <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />}
-      {activePage === "proposals" && <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />}
+            {activePage === "proposals" && <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />}
             {activePage === "invoices" && <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />}
             {activePage === "account" && <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />}
           </div>
         </div>
       </div>
-
       {editor && <RecordEditor key={`${editor.kind}-${editor.id ?? "new"}`} kind={editor.kind} id={editor.id} prefill={editor.prefill} data={data} onClose={() => setEditor(null)} onSave={(values) => saveRecord(editor.kind, editor.id, values)} />}
       {milestoneProjectId && <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />}
     </main>
@@ -569,15 +564,12 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
       }} 
     />
     <section className="relative w-full max-w-[440px] rounded-[28px] bg-[#0c1713]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-10">
-      <div className="mb-8 flex items-center gap-3">
-        <span className="grid size-12 place-items-center rounded-2xl bg-[#bbff00]/10 font-semibold text-[#bbff00]">R</span>
-        <div>
-          <p className="text-base font-semibold uppercase tracking-[.2em] text-[#bbff00]">RELVO / PRIVATE</p>
-          <p className="mt-1 text-base font-semibold text-white/45">Agency Operating System</p>
-        </div>
+      <div className="mb-3 mx-auto flex justify-center items-center gap-3">
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} className="h-auto w-[min(70vw,250px)]"
+        />
       </div>
-      <h1 className="text-3xl font-medium tracking-tight">Sign in</h1>
-      <p className="mt-2 text-base font-semibold text-white/55">A private workspace for the Relvo team.</p>
+      <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
+      <p className="mt-2 text-[16px] font-[500] text-white/85 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
       {!configured ? 
         <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
           Configure 
