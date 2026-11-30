@@ -514,10 +514,9 @@ export default function AosApp() {
 
   return (
     <main id="aos-workspace" className="min-h-screen bg-secondary text-white selection:bg-[#bbff00] selection:text-[#07100d]">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 25%) .6px, transparent 1px)", backgroundSize: "3px 3px" }} />
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-[#07100d] px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
               <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
@@ -530,13 +529,20 @@ export default function AosApp() {
           <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
-              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-[#bbff00]/15 text-[#bbff00]" : "bg-white/[.04] text-white/65"}`}><Icon size={24} strokeWidth={1.8} /></span><span>{page.label}</span></button>;
+              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} 
+              className={`flex min-h-14 w-full cursor-pointer items-center gap-2 px-1 text-left text-[16px] font-[500] tracking-[.65px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-12 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/15 text-primary" : "bg-white/[.04] text-white"}`}><Icon size={20} strokeWidth={1.7} /></span><span>{page.label}</span></button>;
             })}
           </nav>
           <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 bg-rose-400/[.08] px-3 text-base font-semibold text-rose-200 transition hover:bg-rose-400/[.15] hover:text-rose-100"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-rose-400/[.12] text-rose-200"><LogOut size={17} /></span>Sign out</button></div>
         </aside>
-        <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-white/[.06] bg-secondary px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
+        <div className="relative min-w-0 flex-1">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
+            style={{ 
+              backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
+              backgroundSize: "3px 3px"
+            }} 
+          />
+          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between bg-[#07110E] border-b border-primary/5 px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
               <div className="min-w-0">
@@ -552,10 +558,10 @@ export default function AosApp() {
             </div>
           </header>
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-tight">{pageTitle[activePage]}</h1>
-                <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-white/75">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
+                <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] tracking-tight">{pageTitle[activePage]}</h1>
+                <p className="max-w-3xl text-[18px] font-[500] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
                 <label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]">
@@ -727,8 +733,8 @@ function Panel({ title, subtitle, action, children, showHeading = true, id, titl
 
 function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-[#bbff00] px-2.5 text-base font-semibold text-[#07100d] transition hover:bg-[#d2ff59] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#07100d]/10"><Plus size={15} /></span>
+    <button disabled={disabled} onClick={onClick} className="flex min-h-14 cursor-pointer items-center gap-2 rounded-full bg-primary/10 ps-1 pe-6 text-[16px] font-[500] text-white transition hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10"><Plus size={22} /></span>
       {children}
     </button>
   )
