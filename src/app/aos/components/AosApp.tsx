@@ -536,7 +536,7 @@ export default function AosApp() {
           <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 bg-rose-400/[.08] px-3 text-base font-semibold text-rose-200 transition hover:bg-rose-400/[.15] hover:text-rose-100"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-rose-400/[.12] text-rose-200"><LogOut size={17} /></span>Sign out</button></div>
         </aside>
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between bg-primary/5 px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
+          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-white/[.06] bg-secondary px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
               <div className="min-w-0">
