@@ -530,10 +530,11 @@ export default function AosApp() {
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
               return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} 
-              className={`flex min-h-14 w-full cursor-pointer items-center gap-2 px-1 text-left text-[16px] font-[500] tracking-[.65px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-12 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/15 text-primary" : "bg-white/[.04] text-white"}`}><Icon size={20} strokeWidth={1.7} /></span><span>{page.label}</span></button>;
+              className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/85 bg-secondary hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
-          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 bg-rose-400/[.08] px-3 text-base font-semibold text-rose-200 transition hover:bg-rose-400/[.15] hover:text-rose-100"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-rose-400/[.12] text-rose-200"><LogOut size={17} /></span>Sign out</button></div>
+          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p>
+          <button onClick={signOut} className="mt-2 flex min-h-12 w-full cursor-pointer items-center gap-3 bg-red-400/[.08] px-1 text-base font-semibold text-rose-200 transition hover:bg-rose-400/[.15] hover:text-rose-100"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-rose-400/[.12] text-rose-200"><LogOut size={17} /></span>Sign out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
@@ -733,8 +734,8 @@ function Panel({ title, subtitle, action, children, showHeading = true, id, titl
 
 function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className="flex min-h-14 cursor-pointer items-center gap-2 rounded-full bg-primary/10 ps-1 pe-6 text-[16px] font-[500] text-white transition hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10"><Plus size={22} /></span>
+    <button disabled={disabled} onClick={onClick} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-primary/10 ps-1 pe-6 text-[16px] font-[500] text-white transition hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10"><Plus size={22} /></span>
       {children}
     </button>
   )
