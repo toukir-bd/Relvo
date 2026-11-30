@@ -42,6 +42,15 @@ export async function POST(request: NextRequest) {
   const validUntil = clean(body.validUntil, 40);
   const proposalDueDate = clean(body.dueDate, 40);
   const amount = Number(body.amount);
+  const serviceBreakdown = Array.isArray(body.serviceBreakdown)
+    ? body.serviceBreakdown.slice(0, 20).flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [];
+      const line = entry as Record<string, unknown>;
+      const category = clean(line.category, 120);
+      const lineAmount = Number(line.amount);
+      return category && Number.isFinite(lineAmount) && lineAmount >= 0 ? [{ category, amount: lineAmount }] : [];
+    })
+    : [];
   if (!action || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || (action === "proposal" ? !proposalTitle : !invoiceNumber) || !Number.isFinite(amount) || amount < 0) {
     return NextResponse.json({ error: "Check the document details and client email, then try again." }, { status: 400, headers: robotsHeaders });
   }
@@ -66,6 +75,8 @@ export async function POST(request: NextRequest) {
   const safeProposalScope = escapeHtml(proposalScope).replace(/\n/g, "<br>");
   const safeProposalTerms = escapeHtml(proposalTerms).replace(/\n/g, "<br>");
   const safeAmount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  const breakdownText = serviceBreakdown.map((line) => `- ${line.category}: ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(line.amount)}`).join("\n");
+  const breakdownRows = serviceBreakdown.map((line) => `<tr><td>${escapeHtml(line.category)}</td><td>${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(line.amount)}</td></tr>`).join("");
   const isProposal = action === "proposal";
   const isReceipt = action === "receipt";
   const subject = isProposal ? `Proposal · ${proposalTitle} (v${proposalVersion})` : isReceipt ? `Payment received · ${invoiceNumber}` : `Invoice ${invoiceNumber} · Relvo`;
@@ -73,12 +84,12 @@ export async function POST(request: NextRequest) {
     ? `Hi ${clientName},\n\nPlease find our proposal: ${proposalTitle} (version ${proposalVersion}).\n\nCommitment: ${safeAmount}\nInvoice due date: ${proposalDueDate || "—"}\nValid until: ${validUntil || "—"}\n\nScope:\n${proposalScope || "As discussed."}\n\nPayment terms:\n${proposalTerms || "As discussed."}\n\nPlease reply with any changes or to accept this proposal.\n\nRelvo`
     : isReceipt
     ? `Hi ${clientName},\n\nWe have recorded your payment of ${safeAmount} for invoice ${invoiceNumber}${paidDate ? ` on ${paidDate}` : ""}. Thank you for working with Relvo.\n\nProject: ${projectName}\nMilestone: ${milestoneName}\n\nRelvo Accounts`
-    : `Hi ${clientName},\n\nPlease find your invoice details below.\n\nInvoice: ${invoiceNumber}\nAmount: ${safeAmount}\nProject: ${projectName}\nMilestone: ${milestoneName}\nIssue date: ${issueDate || "—"}\nDue date: ${dueDate || "—"}\n\nIf you need payment instructions or have a question, reply to this email.\n\nRelvo Accounts`;
+    : `Hi ${clientName},\n\nPlease find your invoice details below.\n\nInvoice: ${invoiceNumber}\nAmount: ${safeAmount}\nProject: ${projectName}\nMilestone: ${milestoneName}${breakdownText ? `\nService breakdown:\n${breakdownText}` : ""}\nIssue date: ${issueDate || "—"}\nDue date: ${dueDate || "—"}\n\nIf you need payment instructions or have a question, reply to this email.\n\nRelvo Accounts`;
   const html = isProposal
     ? `<p>Hi ${safeName},</p><p>Please find our proposal <strong>${safeProposalTitle}</strong> (version ${proposalVersion}).</p><p><strong>Commitment:</strong> ${safeAmount}<br><strong>Invoice due date:</strong> ${escapeHtml(proposalDueDate || "—")}<br><strong>Valid until:</strong> ${escapeHtml(validUntil || "—")}</p><h3>Scope</h3><p>${safeProposalScope || "As discussed."}</p><h3>Payment terms</h3><p>${safeProposalTerms || "As discussed."}</p><p>Please reply with any changes or to accept this proposal.</p><p>Relvo</p>`
     : isReceipt
     ? `<p>Hi ${safeName},</p><p>We have recorded your payment of <strong>${safeAmount}</strong> for invoice <strong>${safeInvoice}</strong>${paidDate ? ` on ${escapeHtml(paidDate)}` : ""}. Thank you for working with Relvo.</p><p><strong>Project:</strong> ${safeProject}<br><strong>Milestone:</strong> ${safeMilestone}</p><p>Relvo Accounts</p>`
-    : `<p>Hi ${safeName},</p><p>Please find your invoice details below.</p><table><tr><td><strong>Invoice</strong></td><td>${safeInvoice}</td></tr><tr><td><strong>Amount</strong></td><td>${safeAmount}</td></tr><tr><td><strong>Project</strong></td><td>${safeProject}</td></tr><tr><td><strong>Milestone</strong></td><td>${safeMilestone}</td></tr><tr><td><strong>Issue date</strong></td><td>${escapeHtml(issueDate || "—")}</td></tr><tr><td><strong>Due date</strong></td><td>${escapeHtml(dueDate || "—")}</td></tr></table><p>If you need payment instructions or have a question, reply to this email.</p><p>Relvo Accounts</p>`;
+    : `<p>Hi ${safeName},</p><p>Please find your invoice details below.</p><table><tr><td><strong>Invoice</strong></td><td>${safeInvoice}</td></tr><tr><td><strong>Amount</strong></td><td>${safeAmount}</td></tr><tr><td><strong>Project</strong></td><td>${safeProject}</td></tr><tr><td><strong>Milestone</strong></td><td>${safeMilestone}</td></tr>${breakdownRows ? `<tr><td colspan="2"><strong>Service breakdown</strong></td></tr>${breakdownRows}` : ""}<tr><td><strong>Issue date</strong></td><td>${escapeHtml(issueDate || "—")}</td></tr><tr><td><strong>Due date</strong></td><td>${escapeHtml(dueDate || "—")}</td></tr></table><p>If you need payment instructions or have a question, reply to this email.</p><p>Relvo Accounts</p>`;
 
   try {
     const response = await fetch("https://api.resend.com/emails", {

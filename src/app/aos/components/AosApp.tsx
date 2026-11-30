@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import {
   emptyAosData, normalizeAosData, WORKFLOW_PAGES,
-  type AosData, type Client, type Expense, type Invoice, type Milestone, type Project, type Proposal, type WorkflowPage,
+  type AosData, type Client, type Expense, type Invoice, type InvoiceServiceLine, type Milestone, type Project, type Proposal, type WorkflowPage,
 } from "@/app/aos/lib/types";
+import { serviceOptions } from "@/data/services";
 
 const STORAGE_KEY = "relvo-aos-workspace-v1";
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -79,13 +80,25 @@ function total(rows: { amount: string }[]) {
   return rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
 }
 
+function parseInvoiceServiceBreakdown(value: string | undefined): InvoiceServiceLine[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((line): line is InvoiceServiceLine => Boolean(line) && typeof line === "object" && typeof line.category === "string" && typeof line.amount === "string");
+  } catch {
+    return [];
+  }
+}
+
 function proposalPdfLines(proposal: Proposal, client: Client | undefined, milestones: Milestone[]) {
   const included = proposal.milestoneIds.map((id) => milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item));
   return ["RELVO · SERVICE PROPOSAL", "", `Prepared for: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Proposal: ${proposal.title}`, `Version: ${proposal.version || 1}`, "", "PROJECT MILESTONES", ...included.flatMap((milestone, index) => [`${index + 1}. ${milestone.name}`, `   Due: ${milestone.dueDate || "To be agreed"} · Amount: ${currency.format(Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0)}`]), `Total project commitment: ${currency.format(Number(proposal.amount) || 0)}`, "", `Valid until: ${proposal.validUntil || "—"}`, "", "SCOPE", proposal.scope || "No scope added.", "", "PAYMENT TERMS", proposal.terms || "Invoices are issued separately for each milestone.", "", "To accept, reply to this email. Thank you for considering Relvo."];
 }
 
 function invoicePdfLines(invoice: Invoice, client?: Client, projectName?: string, milestoneName?: string, proposalTitle?: string) {
-  return ["RELVO · INVOICE", "", `Invoice: ${invoice.number}`, `Bill to: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Project: ${projectName || "Service"}`, `Milestone: ${milestoneName || "—"}`, ...(proposalTitle ? [`Proposal: ${proposalTitle}`] : []), `Issued: ${invoice.issueDate || "—"}`, `Due: ${invoice.dueDate || "—"}`, `Status: ${invoice.status}`, "", `AMOUNT DUE: ${currency.format(Number(invoice.amount) || 0)}`, "", "Please contact hello@relvodev.com if you have any questions about this invoice."];
+  const breakdown = invoice.serviceBreakdown ?? [];
+  return ["RELVO · INVOICE", "", `Invoice: ${invoice.number}`, `Bill to: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Project: ${projectName || "Service"}`, `Milestone: ${milestoneName || "—"}`, ...(proposalTitle ? [`Proposal: ${proposalTitle}`] : []), `Issued: ${invoice.issueDate || "—"}`, `Due: ${invoice.dueDate || "—"}`, `Status: ${invoice.status}`, ...(breakdown.length ? ["", "SERVICE BREAKDOWN", ...breakdown.map((line) => `${line.category}: ${currency.format(Number(line.amount) || 0)}`)] : []), "", `AMOUNT DUE: ${currency.format(Number(invoice.amount) || 0)}`, "", "Please contact hello@relvodev.com if you have any questions about this invoice."];
 }
 
 function buildPdf(contentLines: string[]) {
@@ -321,7 +334,7 @@ export default function AosApp() {
           ...base,
           number: (values.number ?? "").trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`,
           proposalId: "", projectId: project.id, milestoneId: milestone.id, clientId: project.clientId,
-          amount: values.amount || milestone.amount || "0", issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "",
+          amount: values.amount || milestone.amount || "0", serviceBreakdown: parseInvoiceServiceBreakdown(values.serviceBreakdown), issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "",
           status: (values.status || "Draft") as Invoice["status"], paidDate: "", invoiceSentAt: "", receiptSentAt: "",
         };
         updated.invoices = upsert(current.invoices, invoice);
@@ -415,6 +428,7 @@ export default function AosApp() {
           invoiceNumber: invoice.number, amount: invoice.amount,
           issueDate: invoice.issueDate, dueDate: invoice.dueDate, paidDate: invoice.paidDate || today(),
           projectName: project?.name ?? proposal?.title ?? "Service", milestoneName: milestone?.name ?? "Agreed scope",
+          serviceBreakdown: invoice.serviceBreakdown,
           attachment,
         }),
       });
@@ -927,7 +941,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
   const late = invoice.status !== "Paid" && Boolean(invoice.dueDate) && invoice.dueDate < today();
   return <tr className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
     <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
-    <td className="px-4 py-4 text-white/65">{milestoneName(invoice.milestoneId)}</td>
+    <td className="px-4 py-4 text-white/65"><p>{milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
     <td className="px-4 py-4 text-white/55">{invoice.issueDate || "—"}</td>
     <td className="px-4 py-4 text-white/55">{invoice.dueDate || "—"}</td>
     <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
@@ -960,9 +974,18 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     }
     return initial;
   });
+  const [invoiceLines, setInvoiceLines] = useState<InvoiceServiceLine[]>(() => {
+    if (kind !== "invoices") return [];
+    const saved = (existing as unknown as { serviceBreakdown?: InvoiceServiceLine[] } | undefined)?.serviceBreakdown;
+    if (Array.isArray(saved) && saved.length) return saved.map((line) => ({ category: line.category ?? "", amount: String(line.amount ?? "0") }));
+    return [{ category: "", amount: String(values.amount ?? "0") }];
+  });
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
   const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === values.projectId);
   const selectedMilestone = data.milestones.find((milestone) => milestone.id === values.milestoneId);
+  const invoiceLineTotal = invoiceLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
+  const invoiceLineMatchesMilestone = Boolean(selectedMilestone) && Math.round(invoiceLineTotal * 100) === Math.round(Number(selectedMilestone?.amount) * 100);
+  const invoiceCanSave = invoiceLineMatchesMilestone && invoiceLines.every((line) => line.category && Number.isFinite(Number(line.amount)) && Number(line.amount) >= 0);
   const availableMilestones = data.milestones.filter((milestone) => !data.invoices.some((invoice) => invoice.milestoneId === milestone.id) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id)));
   const fields: ReactNode[] = [];
   const input = (key: string, label: string, options: { type?: string; required?: boolean; placeholder?: string; wide?: boolean } = {}) => <TextField key={key} label={label} type={options.type} required={options.required} placeholder={options.placeholder} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={options.wide} />;
@@ -974,7 +997,10 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
       setValues((current) => ({ ...current, projectId: value, clientId: project?.clientId ?? "", ...Object.fromEntries(projectMilestones.map((milestone) => [`milestoneAmount:${milestone.id}`, current[`milestoneAmount:${milestone.id}`] ?? milestone.amount])) }));
     } else if (kind === "invoices" && key === "milestoneId") {
       const milestone = data.milestones.find((item) => item.id === value);
+      const project = data.projects.find((item) => item.id === milestone?.projectId);
+      const projectCategory = serviceOptions.find((service) => service.name === project?.service)?.name ?? "";
       setValues((current) => ({ ...current, milestoneId: value, amount: milestone?.amount ?? current.amount, dueDate: milestone?.dueDate || current.dueDate }));
+      setInvoiceLines([{ category: projectCategory, amount: milestone?.amount ?? "0" }]);
     } else set(key, value);
   }} />;
   const area = (key: string, label: string, wide = true) => <TextArea key={key} label={label} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={wide} />;
@@ -988,7 +1014,21 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     const sum = projectMilestones.reduce((amount, milestone) => amount + (Number(values[`milestoneAmount:${milestone.id}`] ?? milestone.amount) || 0), 0);
     fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), input("title", "Proposal title", { required: true }), <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2"><div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3"><h3 className="text-base font-bold text-white">Included project milestones</h3><span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span></div>{projectMilestones.length ? <div className="divide-y divide-white/[.08]">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[28px_minmax(0,1fr)_200px]"><span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span><p className="pt-2 text-base font-semibold text-white">{milestone.name}</p><label className="flex min-w-0 items-center gap-2"><span className="text-sm font-bold uppercase tracking-wide text-white/50">USD</span><input aria-label={`Agreed amount in USD for ${milestone.name}`} type="number" min="0" step="0.01" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(event) => set(`milestoneAmount:${milestone.id}`, event.target.value)} className="h-11 min-w-0 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label></div>)}</div> : <p className="text-base font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}<div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-base font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div></div>, area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
   } else if (kind === "invoices") {
-    fields.push(select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))), <p key="invoice-help" className="rounded-xl border border-[#bbff00]/10 bg-[#bbff00]/[.035] p-3 text-sm font-semibold leading-relaxed text-white/65 sm:col-span-2">{selectedMilestone ? `This invoice is for ${selectedMilestone.name}. Milestone amount: ${currency.format(Number(selectedMilestone.amount) || 0)}.` : "Select one project milestone to create its separate invoice."}</p>, input("number", "Invoice number", { required: true }), input("amount", "Invoice amount (USD)", { type: "number", required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }));
+    fields.push(
+      select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))),
+      <section key="invoice-breakdown" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-bold text-white">Service breakdown</h3><p className="mt-1 text-sm font-semibold text-white/55">Split this milestone invoice across service categories.</p></div>{selectedMilestone && <p className="text-sm font-semibold text-white/70">Milestone total <span className="ml-1 font-bold text-primary">{currency.format(Number(selectedMilestone.amount) || 0)}</span></p>}</div>
+        <div className="space-y-3">{invoiceLines.map((line, index) => <div key={`invoice-line-${index}`} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_40px] sm:items-end">
+          <label className="block text-sm font-semibold text-white/70">Service category<select required value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#101b16] px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55"><option value="" disabled>Select a category</option>{serviceOptions.map((service) => <option key={service.id} value={service.name}>{service.name}</option>)}</select></label>
+          <label className="block text-sm font-semibold text-white/70">Amount (USD)<input required type="number" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label>
+          <button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove service line ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="grid size-10 cursor-pointer place-items-center text-white/60 hover:bg-rose-400/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-30"><X size={17} /></button>
+        </div>)}</div>
+        <button type="button" onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])} className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-2 bg-transparent px-1 text-sm font-bold text-primary hover:text-white"><Plus size={16} />Add service category</button>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4"><p className="text-base font-bold text-white/75">Invoice total</p><p className="text-lg font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+        {selectedMilestone && <p aria-live="polite" className={`mt-2 text-sm font-semibold ${invoiceLineMatchesMilestone ? "text-emerald-200" : "text-amber-100"}`}>{invoiceLineMatchesMilestone ? "Breakdown matches the agreed milestone amount." : `Adjust the allocation by ${currency.format(Math.abs(Number(selectedMilestone.amount) - invoiceLineTotal))} to match the milestone amount.`}</p>}
+      </section>,
+      input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
+    );
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "number", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
   }
@@ -997,11 +1037,11 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     event.preventDefault();
     if (kind === "projects" && !data.clients.some((client) => client.id === values.clientId)) return;
     if (kind === "proposals" && (!data.clients.some((client) => client.id === values.clientId) || !data.projects.some((project) => project.id === values.projectId) || !projectMilestones.length)) return;
-    if (kind === "invoices" && !selectedMilestone) return;
-    onSave(values);
+    if (kind === "invoices" && (!selectedMilestone || !invoiceCanSave)) return;
+    onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
 }
 
 function editorDefaults(kind: EditorKind, data: AosData): Record<string, string> {

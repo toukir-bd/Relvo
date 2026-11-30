@@ -47,6 +47,7 @@ export type Proposal = RecordBase & {
 };
 
 export type InvoiceStatus = "Draft" | "Sent" | "Paid";
+export type InvoiceServiceLine = { category: string; amount: string };
 export type Invoice = RecordBase & {
   number: string;
   proposalId: string;
@@ -54,6 +55,7 @@ export type Invoice = RecordBase & {
   milestoneId: string;
   clientId: string;
   amount: string;
+  serviceBreakdown: InvoiceServiceLine[];
   issueDate: string;
   dueDate: string;
   status: InvoiceStatus;
@@ -146,6 +148,9 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
       projectId: String(item.projectId ?? projects.find((project) => project.name === item.project)?.id ?? ""),
       milestoneId: String(item.milestoneId ?? milestones.find((milestone) => milestone.name === item.milestone)?.id ?? ""),
       clientId, amount: String(item.amount ?? "0"), issueDate: String(item.issueDate ?? ""), dueDate: String(item.dueDate ?? ""),
+      serviceBreakdown: Array.isArray(item.serviceBreakdown)
+        ? item.serviceBreakdown.filter((line): line is Record<string, unknown> => Boolean(line) && typeof line === "object").map((line) => ({ category: String(line.category ?? ""), amount: String(line.amount ?? "0") }))
+        : [],
       status: (item.status === "Partially paid" ? "Sent" : String(item.status ?? "Draft")) as InvoiceStatus,
       paidDate: String(item.paidDate ?? ""), invoiceSentAt: String(item.invoiceSentAt ?? ""), receiptSentAt: String(item.receiptSentAt ?? ""),
     };
