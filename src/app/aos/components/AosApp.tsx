@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { createPortal } from "react-dom";
 import {
   ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleDollarSign, Download, Eye,
-  Ellipsis, FileText, Flag, FolderKanban, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
+  Ellipsis, FileText, Flag, FolderKanban, LayoutDashboard, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
   Search,
   Pencil,
 } from "lucide-react";
@@ -21,6 +21,7 @@ type EditorKind = "clients" | "projects" | "proposals" | "invoices" | "expenses"
 type EditorState = { kind: EditorKind; id?: string; prefill?: Record<string, string> } | null;
 
 const pageIcons = {
+  dashboard: LayoutDashboard,
   clients: Users,
   projects: FolderKanban,
   proposals: FileText,
@@ -183,7 +184,7 @@ export default function AosApp() {
   const [loginBusy, setLoginBusy] = useState(false);
   const [storageError, setStorageError] = useState("");
   const [data, setData] = useState<AosData>(emptyAosData);
-  const [activePage, setActivePage] = useState<WorkflowPage>("clients");
+  const [activePage, setActivePage] = useState<WorkflowPage>("dashboard");
   const [invoiceProjectFilter, setInvoiceProjectFilter] = useState("");
   const [milestoneProjectId, setMilestoneProjectId] = useState("");
   const [editor, setEditor] = useState<EditorState>(null);
@@ -291,7 +292,7 @@ export default function AosApp() {
     setDataReady(false);
     setStorageError("");
     setData(emptyAosData());
-    setActivePage("clients");
+    setActivePage("dashboard");
   }
 
   function openEditor(kind: EditorKind, id?: string, prefill?: Record<string, string>) {
@@ -604,6 +605,7 @@ export default function AosApp() {
                   <X size={16} />
                 </button>
               </div>}
+            {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} />}
             {activePage === "clients" && 
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
             }
@@ -633,7 +635,7 @@ export default function AosApp() {
 }
 
 const singular: Record<EditorKind, string> = { clients: "Client", projects: "Project", proposals: "Proposal", invoices: "Invoice", expenses: "Expense" };
-const pageTitle: Record<WorkflowPage, string> = { clients: "Your clients", projects: "Projects", proposals: "Proposals & revisions", invoices: "Invoices & payments", account: "Account & cash flow" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard overview", clients: "Your clients", projects: "Projects", proposals: "Proposals & revisions", invoices: "Invoices & payments", account: "Account & cash flow" };
 
 function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
@@ -958,6 +960,95 @@ function AccountMetric({ title, amount, note }: { title: string; amount: number;
   return <article className="rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5"><p className="text-base font-semibold text-white/50">{title}</p><p className="mt-4 text-2xl font-medium">{currency.format(amount)}</p><p className="mt-2 text-sm font-semibold text-white/35">{note}</p></article>;
 }
 
+type SalesMonth = { key: string; label: string; invoiced: number; collected: number };
+
+function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
+  const keys = new Set(months.map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`));
+  const totals = new Map(months.map((date) => [`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`, { invoiced: 0, collected: 0 }]));
+
+  invoices.forEach((invoice) => {
+    const issuedDate = invoice.issueDate || invoice.createdAt.slice(0, 10);
+    const issuedKey = issuedDate.slice(0, 7);
+    if (keys.has(issuedKey)) totals.get(issuedKey)!.invoiced += Number(invoice.amount) || 0;
+
+    if (invoice.status === "Paid") {
+      const collectedDate = invoice.paidDate || issuedDate;
+      const collectedKey = collectedDate.slice(0, 7);
+      if (keys.has(collectedKey)) totals.get(collectedKey)!.collected += Number(invoice.amount) || 0;
+    }
+  });
+
+  const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short" });
+  return months.map((date) => {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const label = `${monthLabel.format(date)}${date.getFullYear() !== now.getFullYear() ? ` '${String(date.getFullYear()).slice(-2)}` : ""}`;
+    return { key, label, ...totals.get(key)! };
+  });
+}
+
+function DashboardPage({ data, collected, outstanding, costs }: { data: AosData; collected: number; outstanding: number; costs: number }) {
+  const months = buildSalesMonths(data.invoices);
+  const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.collected]));
+  const rawStep = maxValue > 0 ? maxValue / 4 : 1;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const tickStep = Math.ceil(rawStep / magnitude) * magnitude;
+  const chartMax = tickStep * 4;
+  const chart = { left: 62, right: 790, top: 18, bottom: 220 };
+  const chartHeight = chart.bottom - chart.top;
+  const chartWidth = chart.right - chart.left;
+  const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
+  const inProgress = data.projects.filter((project) => project.status === "In progress").length;
+  const completed = data.projects.filter((project) => project.status === "Done").length;
+  const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
+  const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
+
+  const metrics = [
+    { title: "Clients", value: String(data.clients.length), note: "In your workspace", color: "text-white" },
+    { title: "Projects", value: String(data.projects.length), note: `${inProgress} ongoing · ${completed} completed`, color: "text-white" },
+    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, color: "text-white" },
+    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, color: "text-white" },
+    { title: "Account", value: currency.format(collected - costs), note: `${currency.format(collected)} collected · ${currency.format(outstanding)} due`, color: "text-primary" },
+  ];
+
+  return <div className="space-y-6">
+    <section aria-label="Workspace summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-white/55">{metric.title}</h2>
+        <p className={`mt-4 truncate text-2xl font-semibold tracking-tight sm:text-3xl ${metric.color}`}>{metric.value}</p>
+        <p className="mt-2 truncate text-sm font-semibold text-white/40">{metric.note}</p>
+      </article>)}
+    </section>
+
+    <section aria-labelledby="aos-sales-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
+      </div>
+      <div className="mt-6 w-full overflow-hidden">
+        <svg role="img" aria-label="Bar chart of monthly invoiced and collected sales for the past six months" viewBox="0 0 820 270" className="h-auto w-full min-w-[620px]">
+          {[0, 1, 2, 3, 4].map((tick) => {
+            const y = chart.bottom - (chartHeight * tick) / 4;
+            return <g key={tick}><line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 8%)" strokeDasharray={tick === 0 ? undefined : "3 6"} /><text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 42%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text></g>;
+          })}
+          {months.map((month, index) => {
+            const center = chart.left + (chartWidth * (index + 0.5)) / months.length;
+            const invoicedHeight = (month.invoiced / chartMax) * chartHeight;
+            const collectedHeight = (month.collected / chartMax) * chartHeight;
+            return <g key={month.key}>
+              <rect x={center - 27} y={chart.bottom - invoicedHeight} width="22" height={invoicedHeight} rx="7" fill="#bbff00"><title>{`${month.label}: Invoiced ${currency.format(month.invoiced)}`}</title></rect>
+              <rect x={center + 5} y={chart.bottom - collectedHeight} width="22" height={collectedHeight} rx="7" fill="#6ee7b7"><title>{`${month.label}: Collected ${currency.format(month.collected)}`}</title></rect>
+              <text x={center} y={chart.bottom + 28} textAnchor="middle" fill="rgb(255 255 255 / 55%)" fontSize="12">{month.label}</text>
+            </g>;
+          })}
+        </svg>
+      </div>
+      {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
+    </section>
+  </div>;
+}
+
 function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
   return <button onClick={onClick} className="mt-5 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#bbff00]/15 bg-[#bbff00]/[.035] px-4 text-left text-base font-semibold text-white/65 transition hover:border-[#bbff00]/30 hover:text-white"><span>{text}</span><ArrowRight size={16} className="shrink-0 text-[#bbff00]" /></button>;
 }
@@ -1041,7 +1132,7 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.filter((page) => page.id !== "dashboard").findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
 }
 
 function editorDefaults(kind: EditorKind, data: AosData): Record<string, string> {
