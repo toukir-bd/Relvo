@@ -516,7 +516,7 @@ export default function AosApp() {
     <main id="aos-workspace" className="min-h-screen bg-secondary text-white selection:bg-[#bbff00] selection:text-[#07100d]">
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
               <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
@@ -533,17 +533,17 @@ export default function AosApp() {
               className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/85 bg-secondary hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
-          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p>
-          <button onClick={signOut} className="mt-2 flex min-h-12 w-full cursor-pointer items-center gap-3 bg-red-400/[.08] px-1 text-base font-semibold text-rose-200 transition hover:bg-rose-400/[.15] hover:text-rose-100"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-rose-400/[.12] text-rose-200"><LogOut size={17} /></span>Sign out</button></div>
+          <div className="mt-5 pt-4"><p className="px-3 text-sm font-semibold text-white/30 text-center tracking-wide">Owner Workspace</p>
+          <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500"><LogOut size={17} /></span>Sign Out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
-            style={{ 
-              backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
-              backgroundSize: "3px 3px"
-            }} 
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
+            style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
+              backgroundSize: "3px 3px",
+            }}
           />
-          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between bg-[#07110E] border-b border-primary/5 px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
+          <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-0 h-[300px] w-[min(850px,120vw)] -translate-x-1/2 rounded-full bg-primary/5 blur-[100px] sm:h-[420px] sm:blur-[140px]"/>
+          <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-secondary/80 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
               <div className="min-w-0">
@@ -552,9 +552,9 @@ export default function AosApp() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-xl border border-white/0 px-3.5 text-white/75 transition focus-within:border-[#bbff00]/35 md:flex bg-secondary">
+              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/5 px-3.5 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
                 <Search size={20}/>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here....." className="w-full text-base font-[500] text-white outline-none tracking-wide placeholder:text-primary/50" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here....." className="w-full text-base font-[500] text-white outline-none tracking-wide placeholder:text-primary/30" />
               </label>
             </div>
           </header>
