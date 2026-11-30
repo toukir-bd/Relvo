@@ -498,11 +498,11 @@ export default function AosApp() {
   const filtered = filteredRecords;
 
   return (
-    <main className="min-h-screen bg-[#07100d] text-white selection:bg-[#bbff00] selection:text-[#07100d]">
+    <main id="aos-workspace" className="min-h-screen bg-secondary text-white selection:bg-[#bbff00] selection:text-[#07100d]">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 25%) .6px, transparent 1px)", backgroundSize: "3px 3px" }} />
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-secondary px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-[#07100d] px-4 py-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
               <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
@@ -515,10 +515,10 @@ export default function AosApp() {
           <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
-              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} /><span>{page.label}</span></button>;
+              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 text-left text-sm font-semibold transition ${activePage === page.id ? "bg-[#bbff00]/10 font-semibold text-[#bbff00]" : "text-white/75 hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-8 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-[#bbff00]/15 text-[#bbff00]" : "bg-white/[.04] text-white/65"}`}><Icon size={16} strokeWidth={1.8} /></span><span>{page.label}</span></button>;
             })}
           </nav>
-          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><LogOut size={18} />Sign out</button></div>
+          <div className="mt-5 pt-4"><p className="px-3 text-base font-semibold text-white/60">Owner workspace</p><button onClick={signOut} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3 px-3 text-base font-semibold text-white/75 hover:bg-white/[.04] hover:text-white"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[.04] text-white/65"><LogOut size={17} /></span>Sign out</button></div>
         </aside>
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between bg-primary/5 px-4 backdrop-blur-5xl sm:px-4 lg:px-4">
@@ -711,8 +711,8 @@ function Panel({ title, subtitle, action, children, showHeading = true, id, titl
 
 function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-3 text-base font-semibold text-[#07100d] transition hover:bg-[#d2ff59] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-base font-semibold">
-      <Plus size={16} />
+    <button disabled={disabled} onClick={onClick} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-[#bbff00] px-2.5 text-base font-semibold text-[#07100d] transition hover:bg-[#d2ff59] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#07100d]/10"><Plus size={15} /></span>
       {children}
     </button>
   )
@@ -778,7 +778,7 @@ function RowActionMenu({ label, children }: { label: string; children: ReactNode
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="grid size-9 cursor-pointer place-items-center rounded-lg text-primary/75 transition-colors bg-primary/10 hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
+    }} className="grid size-9 cursor-pointer place-items-center rounded-full text-primary/75 transition-colors bg-primary/10 hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
     {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="min-w-[230px] rounded-xl bg-secondary border border-primary/7 p-1.5 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
   </div>;
 }
