@@ -1038,8 +1038,25 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-  const recentClients = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1);
-  const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1);
+  const projectValue = (projectId: string) => {
+    const milestoneTotal = data.milestones
+      .filter((milestone) => milestone.projectId === projectId)
+      .reduce((total, milestone) => total + (Number(milestone.amount) || 0), 0);
+    if (milestoneTotal > 0) return milestoneTotal;
+    const latestProposal = data.proposals
+      .filter((proposal) => proposal.projectId === projectId)
+      .sort((a, b) => b.version - a.version || b.createdAt.localeCompare(a.createdAt))[0];
+    return Number(latestProposal?.amount) || 0;
+  };
+  const clientValue = (clientId: string) => data.projects
+    .filter((project) => project.clientId === clientId)
+    .reduce((total, project) => total + projectValue(project.id), 0);
+  const topClients = [...data.clients]
+    .sort((a, b) => clientValue(b.id) - clientValue(a.id) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 1);
+  const topProjects = [...data.projects]
+    .sort((a, b) => projectValue(b.id) - projectValue(a.id) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 1);
   const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
@@ -1085,9 +1102,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           <p className="mt-7 text-[52px] font-[600] text-white">{data.clients.length}</p>
-          {recentClients.length ?
+          {topClients.length ?
           <div className="divide-y divide-white/[.08]">
-            {recentClients.map((client) =>
+            {topClients.map((client) =>
             <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
                 <span className="truncate text-[15px] leading-[15px] font-[600] tracking-[.5px] text-white">
@@ -1095,7 +1112,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
                   {client.name}
                 </span>
               </div>
-              <span className="shrink-0 text-sm font-semibold text-white/70 bg-primary/5 rounded-full px-4 py-1">{data.projects.filter((project) => project.clientId === client.id).length} Projects</span>
+              <span className="shrink-0 text-sm font-semibold text-white/70 bg-primary/5 rounded-full px-4 py-1">{data.projects.filter((project) => project.clientId === client.id).length} Projects · {currency.format(clientValue(client.id))}</span>
             </article>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
@@ -1104,13 +1121,13 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
           <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
-          {recentProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
-            {recentProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+          {topProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
+            {topProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
                 <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
               </div>
-              <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
+              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
             </article>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
         </section>
