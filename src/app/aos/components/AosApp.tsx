@@ -1051,9 +1051,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
     { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
   ];
   const summaryCards = [
-    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, accent: "text-white", page: "proposals" as const },
-    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, accent: "text-white", page: "invoices" as const },
-    { title: "Available funds", value: currency.format(collected - costs), note: "Collected less costs", accent: "text-primary", page: "account" as const },
+    { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
+    { title: "Invoices", value: String(data.invoices.length), badge: "Awaiting", tone: "amber" as const, accent: "text-white", page: "invoices" as const },
+    { title: "Available funds", value: currency.format(collected - costs), badge: "Available", tone: "lime" as const, accent: "text-primary", page: "account" as const },
   ];
   const chartPoints = (key: "invoiced" | "target" | "collected") => months.map((month, index) => ({
     x: chart.left + (chartWidth * index) / Math.max(1, months.length - 1),
@@ -1133,14 +1133,14 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
       <div className="grid min-w-0 content-start gap-2">
 
         <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-          {summaryCards.map((card) => <article key={card.title} className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
             <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
             <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
-            <p className={`mt-3 truncate text-2xl font-semibold tracking-tight ${card.accent}`}>{card.value}</p>
-            <p className="mt-2 truncate text-sm font-semibold text-white/40">{card.note}</p>
+            <p className={`mt-6 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] text-emerald-200 ${card.accent}`}>{card.value}</p>
+            <div className="mt-auto flex justify-end pt-4"><Tag tone={card.tone}>{card.badge}</Tag></div>
           </article>)}
         </section>
-        
+
         <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
           <div>
