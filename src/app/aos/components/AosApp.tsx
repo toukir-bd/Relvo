@@ -1133,19 +1133,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
 
       <div className="grid min-w-0 content-start gap-2">
         <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[500] tracking-[.5px]">Sales preview</h4>
-              <p className="mt-1 text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60">
-              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Sales</span>
-              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-rose-400" />Approved proposals</span>
-              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-amber-400" />Collections</span>
-            </div>
-              <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
-            </div>
+          <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+          <div>
+            <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[500] tracking-[.5px]">Sales preview</h4>
           </div>
           <div className="mt-6 w-full">
             <svg role="img" aria-label="Monthly sales, approved proposal value, and collections for the past twelve months" viewBox="0 0 900 290" className="h-auto w-full overflow-visible">
@@ -1172,6 +1162,14 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
                 </g>;
               })}
             </svg>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60">
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Sales</span>
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-rose-400" />Approved proposals</span>
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-amber-400" />Collections</span>
+            </div>
           </div>
           {!data.invoices.length && !data.proposals.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in as proposals are approved and invoices are recorded.</p>}
         </section>
