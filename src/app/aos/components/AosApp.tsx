@@ -1006,35 +1006,68 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-  const inProgress = data.projects.filter((project) => project.status === "In progress").length;
-  const completed = data.projects.filter((project) => project.status === "Done").length;
+  const featuredClient = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
-
+  const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
+  const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
   const metrics = [
-    { title: "Clients", value: String(data.clients.length), note: "In your workspace", color: "text-white" },
-    { title: "Projects", value: String(data.projects.length), note: `${inProgress} ongoing · ${completed} completed`, color: "text-white" },
-    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, color: "text-white" },
-    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, color: "text-white" },
-    { title: "Account", value: currency.format(collected - costs), note: `${currency.format(collected)} collected · ${currency.format(outstanding)} due`, color: "text-primary" },
+    { title: "Collected", value: currency.format(collected), note: "Paid invoices", accent: "text-emerald-200" },
+    { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, accent: "text-primary" },
+    { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
+    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, accent: "text-white" },
+    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, accent: "text-white" },
+    { title: "Available funds", value: currency.format(collected - costs), note: "Collected less costs", accent: "text-primary" },
   ];
 
   return <div className="space-y-6">
-    <section aria-label="Workspace summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-white/55">{metric.title}</h2>
-        <p className={`mt-4 truncate text-2xl font-semibold tracking-tight sm:text-3xl ${metric.color}`}>{metric.value}</p>
-        <p className="mt-2 truncate text-sm font-semibold text-white/40">{metric.note}</p>
-      </article>)}
-    </section>
+    <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 gap-5 md:grid-cols-2 2xl:grid-cols-1">
+        <section aria-labelledby="aos-client-card-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3"><h2 id="aos-client-card-title" className="text-xl font-semibold">Clients</h2><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{data.clients.length}</span></div>
+          {featuredClient ? <div className="mt-6 text-center">
+            <div aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-full border border-primary/20 bg-primary/[.08] text-3xl font-semibold text-primary">{featuredClient.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div>
+            <h3 className="mt-4 truncate text-xl font-semibold text-white">{featuredClient.name}</h3>
+            <p className="mt-1 text-sm font-semibold text-white/50">{featuredClient.contact || featuredClient.country || "Client"}</p>
+            {featuredClient.email && <p className="mt-3 truncate text-sm font-medium text-white/65">{featuredClient.email}</p>}
+            <p className="mt-5 text-sm font-semibold text-white/45">{data.projects.filter((project) => project.clientId === featuredClient.id).length} projects in your workspace</p>
+          </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
+        </section>
 
-    <section aria-labelledby="aos-sales-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
+        <section aria-labelledby="aos-projects-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3"><h2 id="aos-projects-title" className="text-xl font-semibold">Projects</h2><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{data.projects.length}</span></div>
+          {recentProjects.length ? <div className="mt-4 divide-y divide-white/[.08]">
+            {recentProjects.map((project) => <article key={project.id} className="py-4 first:pt-1 last:pb-1">
+              <h3 className="truncate text-base font-semibold text-white">{project.name}</h3>
+              <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag><span className="text-sm font-semibold text-white/45">Due {project.dueDate || "not set"}</span></div>
+            </article>)}
+          </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
+        </section>
       </div>
-      <div className="mt-6 w-full overflow-hidden">
-        <svg role="img" aria-label="Bar chart of monthly invoiced and collected sales for the past six months" viewBox="0 0 820 270" className="h-auto w-full min-w-[620px]">
+
+      <div className="grid min-w-0 gap-5">
+        <section aria-labelledby="aos-account-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between"><div><h2 id="aos-account-title" className="text-xl font-semibold">Account</h2><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><CircleDollarSign aria-hidden="true" className="text-primary" size={22} /></div>
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-2xl border border-white/[.07] bg-[#0d1913] p-4 sm:p-5">
+              <h3 className="text-sm font-semibold text-white/55 sm:text-base">{metric.title}</h3>
+              <p className={`mt-3 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
+              <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
+            </article>)}
+          </div>
+        </section>
+
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
+          <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
+            </div>
+            <div className="mt-6 w-full">
+              <svg role="img" aria-label="Bar chart of monthly invoiced and collected sales for the past six months" viewBox="0 0 820 270" className="h-auto w-full">
           {[0, 1, 2, 3, 4].map((tick) => {
             const y = chart.bottom - (chartHeight * tick) / 4;
             return <g key={tick}><line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 8%)" strokeDasharray={tick === 0 ? undefined : "3 6"} /><text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 42%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text></g>;
@@ -1049,10 +1082,23 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
               <text x={center} y={chart.bottom + 28} textAnchor="middle" fill="rgb(255 255 255 / 55%)" fontSize="12">{month.label}</text>
             </g>;
           })}
-        </svg>
+              </svg>
+            </div>
+            {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
+          </section>
+
+          <section aria-labelledby="aos-activity-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3"><div><h2 id="aos-activity-title" className="text-xl font-semibold sm:text-2xl">Recent invoices</h2><p className="mt-1 text-sm font-semibold text-white/50">Latest client billing activity.</p></div><ReceiptText aria-hidden="true" className="shrink-0 text-primary" size={21} /></div>
+            {recentInvoices.length ? <div className="mt-5 space-y-3">
+              {recentInvoices.map((invoice) => <article key={invoice.id} className="rounded-2xl border border-white/[.07] bg-[#0d1913] p-4">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-semibold text-white">{projectName(invoice.projectId)}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"}</p></div><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
+                <div className="mt-4 flex items-end justify-between gap-2"><span className="truncate text-sm font-medium text-white/40">{invoice.number} · Due {invoice.dueDate || "not set"}</span><span className="shrink-0 text-base font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</span></div>
+              </article>)}
+            </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
+          </section>
+        </div>
       </div>
-      {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
-    </section>
+    </div>
   </div>;
 }
 
