@@ -1100,11 +1100,11 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
 
-        <section aria-labelledby="aos-projects-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+        <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
           <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
-          {recentProjects.length ? <div className="divide-y divide-white/[.08]">
+          {recentProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
             {recentProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Last Added: </span>{project.name}</p>
@@ -1136,8 +1136,10 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
             <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
             <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
-            <p className={`mt-6 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] text-emerald-200 ${card.accent}`}>{card.value}</p>
-            <div className="mt-auto flex justify-end pt-4"><Tag tone={card.tone}>{card.badge}</Tag></div>
+            <div className="mt-auto flex items-end justify-between gap-3 pt-6">
+              <p className={`truncate text-[52px] leading-none font-[600] tracking-tight ${card.accent}`}>{card.value}</p>
+              <Tag tone={card.tone}>{card.badge}</Tag>
+            </div>
           </article>)}
         </section>
 
