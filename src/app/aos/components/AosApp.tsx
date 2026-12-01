@@ -1063,9 +1063,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
   const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
   const metrics = [
-    { title: "Collected", value: currency.format(collected), note: "Paid invoices", accent: "text-emerald-200" },
-    { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, accent: "text-primary" },
-    { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
+    { title: "Collected", value: currency.format(collected), note: "Paid invoices", tone: "green" as const, accent: "text-emerald-200" },
+    { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, tone: "lime" as const, accent: "text-primary" },
+    { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", tone: "amber" as const, accent: "text-amber-100" },
   ];
   const summaryCards = [
     { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
@@ -1124,7 +1124,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {topProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
             {topProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
+                <p className="text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
                 <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
@@ -1208,8 +1208,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-10">
               <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
               <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
-              <p className={`mt-6 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
-              <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
+              <div className="mt-6 flex items-end justify-between gap-3"><p className={`truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p><Tag tone={metric.tone}>{metric.note}</Tag></div>
             </article>)}
           </div>
         </section>

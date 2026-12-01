@@ -54,12 +54,19 @@ export default function Focus({ lenis }: SplashProps) {
       if (progress >= VIDEO_PLAY_START && !playbackStartedRef.current) {
         if (!allowVideo) return;
         loadVideo();
-        videoWindow.classList.add("is-playing");
-        video.currentTime = 0;
-        playbackStartedRef.current = true;
-        void video.play().catch(() => {
-          playbackStartedRef.current = false;
-        });
+        // Wait until frame zero has been decoded before exposing playback.
+        // Starting play() while the source is still loading can show a black
+        // frame while the zoomed video window is already covering the page.
+        const startPlayback = () => {
+          video.currentTime = 0;
+          videoWindow.classList.add("is-playing");
+          playbackStartedRef.current = true;
+          void video.play().catch(() => {
+            playbackStartedRef.current = false;
+          });
+        };
+        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) startPlayback();
+        else video.addEventListener("loadeddata", startPlayback, { once: true });
       }
     };
 
@@ -109,7 +116,7 @@ export default function Focus({ lenis }: SplashProps) {
               muted
               playsInline
               loop
-              preload="none"
+              preload="auto"
               aria-label="Main video"
             />
           </span>
