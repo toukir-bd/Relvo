@@ -816,7 +816,7 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
 
 function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "green" }) {
   const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-sm font-semibold ${toneClass}`}>{children}</span>;
+  return <span className={`inline-flex rounded-full px-4 py-1 text-sm font-[600] tracking-wide ${toneClass}`}>{children}</span>;
 }
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
@@ -1118,8 +1118,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
         <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
           <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent invoices</h4>
-          <p className="mt-7 text-[52px] font-[600] text-white">{data.invoices.length}</p>
-          {recentInvoices.length ? <div className="divide-y divide-white/[.08]">
+          {recentInvoices.length ? <div className="mt-7 divide-y divide-white/[.08]">
             {recentInvoices.map((invoice) => <article key={invoice.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{projectName(invoice.projectId)}</p>
@@ -1176,7 +1175,8 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
 
         <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
           {summaryCards.map((card) => <article key={card.title} className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
-            <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4><DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
+            <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
+            <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
             <p className={`mt-3 truncate text-2xl font-semibold tracking-tight ${card.accent}`}>{card.value}</p>
             <p className="mt-2 truncate text-sm font-semibold text-white/40">{card.note}</p>
           </article>)}
@@ -1185,9 +1185,10 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
         <section aria-labelledby="aos-account-title" className="rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h4 id="aos-account-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account</h4><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><DashboardCardAction label="account" page="account" onNavigate={onNavigate} /></div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
-              <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4><DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
-              <p className={`mt-3 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-10">
+              <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
+              <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
+              <p className={`mt-6 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
               <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
             </article>)}
           </div>
