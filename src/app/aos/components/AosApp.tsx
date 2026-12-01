@@ -513,23 +513,30 @@ export default function AosApp() {
   const filtered = filteredRecords;
 
   return (
-    <main id="aos-workspace" className="min-h-screen bg-secondary text-white selection:bg-[#bbff00] selection:text-[#07100d]">
+    <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-[#bbff00]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60"
+          style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
+            backgroundSize: "3px 3px",
+          }}
+        />
+        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/3 sm:h-[420px] sm:blur-[140px]"/>
+        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-auto right-0 bottom-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]"/>
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 backdrop-blur-[50px] px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
-              <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
+              <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high"
               style={{ width: "auto", height: "auto", maxWidth: "min(42vw, 150px)" }}/>
             </div>
-            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden" 
+            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden"
               aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} />
             </button>
           </div>
           <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
-              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} 
+              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined}
               className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/85 bg-secondary hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
@@ -537,13 +544,7 @@ export default function AosApp() {
           <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500"><LogOut size={17} /></span>Sign Out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
-            style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
-              backgroundSize: "3px 3px",
-            }}
-          />
-          <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-0 h-[300px] w-[min(850px,120vw)] -translate-x-1/2 rounded-full bg-primary/5 blur-[100px] sm:h-[420px] sm:blur-[140px]"/>
-          <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-secondary/80 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
+          <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-primary/5 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
               <div className="min-w-0">
@@ -552,13 +553,15 @@ export default function AosApp() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/5 px-3.5 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
-                <Search size={20}/>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here....." className="w-full text-base font-[500] text-white outline-none tracking-wide placeholder:text-primary/30" />
+              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/0 ps-1 pe-4 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white">
+                  <Search size={20} strokeWidth={1.65}/>
+                </span>
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here" className="w-full text-[14px] font-[600] tracking-[.8px] text-white outline-none placeholder:text-primary/40" />
               </label>
             </div>
           </header>
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
+          <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] tracking-tight">{pageTitle[activePage]}</h1>
@@ -569,12 +572,12 @@ export default function AosApp() {
                   <Users size={15} />
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
                 </label>
-                {activePage === "invoices" ? 
+                {activePage === "invoices" ?
                   <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto">
                     <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3">
                       <select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none">
                         <option value="" className="bg-[#101b16]">All projects</option>
-                        {data.projects.map((project) => 
+                        {data.projects.map((project) =>
                         <option key={project.id} value={project.id} className="bg-[#101b16]">
                           {project.name}
                         </option>)}
@@ -583,58 +586,58 @@ export default function AosApp() {
                     <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
                       Create invoice
                     </AddButton>
-                  </div> : <>{activePage === "clients" && 
+                  </div> : <>{activePage === "clients" &&
                   <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
                     Add client
-                  </AddButton>}{activePage === "projects" && 
+                  </AddButton>}{activePage === "projects" &&
                   <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
                     New project
-                  </AddButton>}{activePage === "proposals" && 
+                  </AddButton>}{activePage === "proposals" &&
                   <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
                     Create proposal
-                  </AddButton>}{activePage === "account" && 
+                  </AddButton>}{activePage === "account" &&
                   <AddButton onClick={() => openEditor("expenses")}>
                     Add expense
                   </AddButton>}</>
                 }
               </div>
             </div>
-            {storageError && 
+            {storageError &&
               <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200">
                 <span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
                 <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button>
               </div>
             }
-            {notice && 
+            {notice &&
               <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75">
                 <span>{notice}</span>
                 <button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white">
                   <X size={16} />
                 </button>
               </div>}
-            {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} />}
-            {activePage === "clients" && 
+            {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />}
+            {activePage === "clients" &&
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
             }
-            {activePage === "projects" && 
+            {activePage === "projects" &&
               <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
             }
-            {activePage === "proposals" && 
+            {activePage === "proposals" &&
               <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
             }
-            {activePage === "invoices" && 
+            {activePage === "invoices" &&
               <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
             }
-            {activePage === "account" && 
+            {activePage === "account" &&
               <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />
             }
           </div>
         </div>
       </div>
-      {editor && 
+      {editor &&
         <RecordEditor key={`${editor.kind}-${editor.id ?? "new"}`} kind={editor.kind} id={editor.id} prefill={editor.prefill} data={data} onClose={() => setEditor(null)} onSave={(values) => saveRecord(editor.kind, editor.id, values)} />
       }
-      {milestoneProjectId && 
+      {milestoneProjectId &&
         <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />
       }
     </main>
@@ -642,7 +645,7 @@ export default function AosApp() {
 }
 
 const singular: Record<EditorKind, string> = { clients: "Client", projects: "Project", proposals: "Proposal", invoices: "Invoice", expenses: "Expense" };
-const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard overview", clients: "Your clients", projects: "Projects", proposals: "Proposals & revisions", invoices: "Invoices & payments", account: "Account & cash flow" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow" };
 
 function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
@@ -668,31 +671,31 @@ function canCreate(page: WorkflowPage, data: AosData) {
 function Login({ configured, username, password, error, busy, setUsername, setPassword, onSubmit }: { configured: boolean; username: string; password: string; error: string; busy: boolean; setUsername: (value: string) => void; setPassword: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   return(
   <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
-      style={{ 
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30"
+      style={{
         backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
         backgroundSize: "3px 3px"
-      }} 
+      }}
     />
     <div aria-hidden="true" className="pointer-events-none absolute z-1 right-1/2 top-0 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
       <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" 
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high"
         style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}/>
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
       <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
-      {!configured ? 
+      {!configured ?
         <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
-          Configure 
+          Configure
           <code>AOS_ADMIN_USERNAME</code>,
-          <code>AOS_ADMIN_PASSWORD</code>, 
-          and a 32+ character 
-          <code>AOS_SESSION_SECRET</code> 
-          in the deployment environment to enable sign-in. See 
+          <code>AOS_ADMIN_PASSWORD</code>,
+          and a 32+ character
+          <code>AOS_SESSION_SECRET</code>
+          in the deployment environment to enable sign-in. See
           <code>src/app/aos/README.md</code>.
-        </div> : 
+        </div> :
         <form onSubmit={onSubmit} className="mt-5 space-y-2">
           <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Username
@@ -717,11 +720,11 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
 function Panel({ title, subtitle, action, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
   return(
     <section id={id} className="min-w-0">
-      {showHeading && 
+      {showHeading &&
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className={titleClassName ?? "text-xl font-semibold"}>{title}</h1>
-            {subtitle && 
+            {subtitle &&
               <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>
             }
           </div>
@@ -747,7 +750,7 @@ function EmptyState({ title, detail, action }: { title: string; detail: string; 
       <div>
         <p className="text-base font-semibold text-white/85">{title}</p>
         <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">{detail}</p>
-        {action && 
+        {action &&
           <h4 className="mt-4 flex justify-center">{action}</h4>
         }
       </div>
@@ -811,9 +814,9 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
   return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }
 
-function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "green" }) {
-  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-sm font-semibold ${toneClass}`}>{children}</span>;
+function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" }) {
+  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
+  return <span className={`inline-flex rounded-full px-4 py-1 text-sm font-[600] tracking-wide ${toneClass}`}>{children}</span>;
 }
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
@@ -830,7 +833,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[.07]">
-          {clients.map((client) => 
+          {clients.map((client) =>
             <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
               <td className="px-4 py-4">
                 <p className="font-semibold text-white">
@@ -872,18 +875,26 @@ function ProjectsPage({ rows, clientName, milestoneCount, onEdit, onDelete, onMa
 type MilestoneDraft = { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] };
 
 function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: AosData; projectId: string; onClose: () => void; onSave: (projectId: string, rows: MilestoneDraft[]) => void }) {
-  const [drafts, setDrafts] = useState<MilestoneDraft[]>([]);
-  const project = data.projects.find((item) => item.id === projectId);
-  useEffect(() => {
-    if (!project) { setDrafts([]); return; }
+  const [drafts, setDrafts] = useState<MilestoneDraft[]>(() => {
     const saved = data.milestones.filter((milestone) => milestone.projectId === projectId);
-    setDrafts(saved.length ? saved.map(({ id, name, dueDate, amount, deliveryStatus }) => ({ id, name, dueDate, amount, deliveryStatus })) : [{ name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
-  }, [projectId, data.milestones, project]);
-  const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === projectId);
+    return saved.length
+      ? saved.map(({ id, name, dueDate, amount, deliveryStatus }) => ({ id, name, dueDate, amount, deliveryStatus }))
+      : [{ name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }];
+  });
+  const project = data.projects.find((item) => item.id === projectId);
   const projectTotal = drafts.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-  const update = (index: number, key: keyof MilestoneDraft, value: string) => setDrafts((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row));
-  const addMilestone = () => setDrafts((current) => [...current, { name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
-  const save = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (project && drafts.some((row) => row.name.trim())) onSave(projectId, drafts); };
+  const update = (index: number, key: keyof MilestoneDraft, value: string) => {
+    setDrafts((current) => current.map((row, rowIndex) =>
+      rowIndex === index ? { ...row, [key]: value } : row,
+    ));
+  };
+  const addMilestone = () => {
+    setDrafts((current) => [...current, { name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
+  };
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (project && drafts.some((row) => row.name.trim())) onSave(projectId, drafts);
+  };
 
   if (!project) return null;
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="project-milestones-title" className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[30px] sm:p-7 lg:p-9">
@@ -967,13 +978,29 @@ function AccountMetric({ title, amount, note }: { title: string; amount: number;
   return <article className="rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5"><p className="text-base font-semibold text-white/50">{title}</p><p className="mt-4 text-[clamp(2.25rem,3vw,3rem)] font-semibold tracking-tight">{currency.format(amount)}</p><p className="mt-2 text-sm font-semibold text-white/35">{note}</p></article>;
 }
 
-type SalesMonth = { key: string; label: string; invoiced: number; collected: number };
+type SalesMonth = { key: string; label: string; invoiced: number; target: number; collected: number };
 
-function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
+function DashboardCardAction({ label, page, onNavigate }: { label: string; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void }) {
+  return <button
+    type="button"
+    aria-label={`Open ${label}`}
+    title={`Open ${label}`}
+    onClick={() => onNavigate(page)}
+    className="absolute top-3 right-3 grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary/10 text-white/85 transition hover:border-primary/35
+              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+  >
+    <ArrowUpRight aria-hidden="true" size={20} />
+  </button>;
+}
+
+function buildSalesMonths(invoices: Invoice[], proposals: Proposal[]): SalesMonth[] {
   const now = new Date();
-  const months = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
+  const months = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
   const keys = new Set(months.map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`));
-  const totals = new Map(months.map((date) => [`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`, { invoiced: 0, collected: 0 }]));
+  const totals = new Map(months.map((date) => [
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+    { invoiced: 0, target: 0, collected: 0 },
+  ]));
 
   invoices.forEach((invoice) => {
     const issuedDate = invoice.issueDate || invoice.createdAt.slice(0, 10);
@@ -987,6 +1014,11 @@ function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
     }
   });
 
+  proposals.filter((proposal) => proposal.status === "Approved").forEach((proposal) => {
+    const approvedKey = proposal.createdAt.slice(0, 7);
+    if (keys.has(approvedKey)) totals.get(approvedKey)!.target += Number(proposal.amount) || 0;
+  });
+
   const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short" });
   return months.map((date) => {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -995,64 +1027,194 @@ function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
   });
 }
 
-function DashboardPage({ data, collected, outstanding, costs }: { data: AosData; collected: number; outstanding: number; costs: number }) {
-  const months = buildSalesMonths(data.invoices);
-  const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.collected]));
+function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onNavigate: (page: WorkflowPage) => void }) {
+  const months = buildSalesMonths(data.invoices, data.proposals);
+  const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.target, month.collected]));
   const rawStep = maxValue > 0 ? maxValue / 4 : 1;
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const tickStep = Math.ceil(rawStep / magnitude) * magnitude;
   const chartMax = tickStep * 4;
-  const chart = { left: 62, right: 790, top: 18, bottom: 220 };
+  const chart = { left: 62, right: 880, top: 20, bottom: 232 };
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-  const inProgress = data.projects.filter((project) => project.status === "In progress").length;
-  const completed = data.projects.filter((project) => project.status === "Done").length;
+  const projectValue = (projectId: string) => {
+    const milestoneTotal = data.milestones
+      .filter((milestone) => milestone.projectId === projectId)
+      .reduce((total, milestone) => total + (Number(milestone.amount) || 0), 0);
+    if (milestoneTotal > 0) return milestoneTotal;
+    const latestProposal = data.proposals
+      .filter((proposal) => proposal.projectId === projectId)
+      .sort((a, b) => b.version - a.version || b.createdAt.localeCompare(a.createdAt))[0];
+    return Number(latestProposal?.amount) || 0;
+  };
+  const clientValue = (clientId: string) => data.projects
+    .filter((project) => project.clientId === clientId)
+    .reduce((total, project) => total + projectValue(project.id), 0);
+  const topClients = [...data.clients]
+    .sort((a, b) => clientValue(b.id) - clientValue(a.id) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 1);
+  const topProjects = [...data.projects]
+    .sort((a, b) => projectValue(b.id) - projectValue(a.id) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 1);
+  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
-
+  const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
+  const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
   const metrics = [
-    { title: "Clients", value: String(data.clients.length), note: "In your workspace", color: "text-white" },
-    { title: "Projects", value: String(data.projects.length), note: `${inProgress} ongoing · ${completed} completed`, color: "text-white" },
-    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, color: "text-white" },
-    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, color: "text-white" },
-    { title: "Account", value: currency.format(collected - costs), note: `${currency.format(collected)} collected · ${currency.format(outstanding)} due`, color: "text-primary" },
+    { title: "Collected", value: currency.format(collected), note: "Paid invoices", accent: "text-emerald-200" },
+    { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, accent: "text-primary" },
+    { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
   ];
+  const summaryCards = [
+    { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
+    { title: "Invoices", value: String(data.invoices.length), badge: "Awaiting", tone: "orange" as const, accent: "text-white", page: "invoices" as const },
+    { title: "Available funds", value: currency.format(collected - costs), badge: "Available", tone: "lime" as const, accent: "text-primary", page: "account" as const },
+  ];
+  const chartPoints = (key: "invoiced" | "target" | "collected") => months.map((month, index) => ({
+    x: chart.left + (chartWidth * index) / Math.max(1, months.length - 1),
+    y: chart.bottom - ((month[key] || 0) / chartMax) * chartHeight,
+  }));
+  const smoothPath = (points: { x: number; y: number }[]) => points.reduce((path, point, index) => {
+    if (index === 0) return `M ${point.x} ${point.y}`;
+    const previous = points[index - 1];
+    const beforePrevious = points[index - 2] ?? previous;
+    const next = points[index + 1] ?? point;
+    const firstControl = {
+      x: previous.x + (point.x - beforePrevious.x) / 6,
+      y: previous.y + (point.y - beforePrevious.y) / 6,
+    };
+    const secondControl = {
+      x: point.x - (next.x - previous.x) / 6,
+      y: point.y - (next.y - previous.y) / 6,
+    };
+    return `${path} C ${firstControl.x} ${firstControl.y}, ${secondControl.x} ${secondControl.y}, ${point.x} ${point.y}`;
+  }, "");
+  const salesPath = smoothPath(chartPoints("invoiced"));
+  const targetPath = smoothPath(chartPoints("target"));
+  const collectedPath = smoothPath(chartPoints("collected"));
 
-  return <div className="space-y-6">
-    <section aria-label="Workspace summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-white/55">{metric.title}</h2>
-        <p className={`mt-4 truncate text-2xl font-semibold tracking-tight sm:text-3xl ${metric.color}`}>{metric.value}</p>
-        <p className="mt-2 truncate text-sm font-semibold text-white/40">{metric.note}</p>
-      </article>)}
-    </section>
+  return <div className="space-y-4">
+    <div className="grid min-w-0 gap-2 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 content-start gap-2">
+        <section aria-labelledby="aos-client-card-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
+          <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
+          <p className="mt-7 text-[52px] font-[600] text-white">{data.clients.length}</p>
+          {topClients.length ?
+          <div className="divide-y divide-white/[.08]">
+            {topClients.map((client) =>
+            <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <span className="truncate text-[15px] leading-[15px] font-[600] tracking-[.5px] text-white">
+                  <span className="truncate text-[15px] leading-[15px] font-[500] text-white/50">Top Client: </span>
+                  {client.name}
+                </span>
+              </div>
+              <span className="shrink-0 text-sm font-semibold text-white/70 bg-primary/5 rounded-full px-4 py-1">{data.projects.filter((project) => project.clientId === client.id).length} Projects · {currency.format(clientValue(client.id))}</span>
+            </article>)}
+          </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
+        </section>
 
-    <section aria-labelledby="aos-sales-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
+        <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
+          <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
+          <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
+          {topProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
+            {topProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
+                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+            </article>)}
+          </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
+        </section>
+
+        <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
+          <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent invoices</h4>
+          {recentInvoices.length ? <div className="mt-7 divide-y divide-white/[.08]">
+            {recentInvoices.map((invoice) => <article key={invoice.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{projectName(invoice.projectId)}</p>
+                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"} · {invoice.number}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
+            </article>)}
+          </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
+        </section>
       </div>
-      <div className="mt-6 w-full overflow-hidden">
-        <svg role="img" aria-label="Bar chart of monthly invoiced and collected sales for the past six months" viewBox="0 0 820 270" className="h-auto w-full min-w-[620px]">
-          {[0, 1, 2, 3, 4].map((tick) => {
-            const y = chart.bottom - (chartHeight * tick) / 4;
-            return <g key={tick}><line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 8%)" strokeDasharray={tick === 0 ? undefined : "3 6"} /><text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 42%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text></g>;
-          })}
-          {months.map((month, index) => {
-            const center = chart.left + (chartWidth * (index + 0.5)) / months.length;
-            const invoicedHeight = (month.invoiced / chartMax) * chartHeight;
-            const collectedHeight = (month.collected / chartMax) * chartHeight;
-            return <g key={month.key}>
-              <rect x={center - 27} y={chart.bottom - invoicedHeight} width="22" height={invoicedHeight} rx="7" fill="#bbff00"><title>{`${month.label}: Invoiced ${currency.format(month.invoiced)}`}</title></rect>
-              <rect x={center + 5} y={chart.bottom - collectedHeight} width="22" height={collectedHeight} rx="7" fill="#6ee7b7"><title>{`${month.label}: Collected ${currency.format(month.collected)}`}</title></rect>
-              <text x={center} y={chart.bottom + 28} textAnchor="middle" fill="rgb(255 255 255 / 55%)" fontSize="12">{month.label}</text>
-            </g>;
-          })}
-        </svg>
+
+      <div className="grid min-w-0 content-start gap-2">
+
+        <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+          {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+            <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
+            <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
+            <div className="mt-auto flex items-end justify-between gap-3 pt-6">
+              <p className={`truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${card.accent}`}>{card.value}</p>
+              <Tag tone={card.tone}>{card.badge}</Tag>
+            </div>
+          </article>)}
+        </section>
+
+        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+          <div>
+            <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Sales preview</h4>
+          </div>
+          <div className="mt-6 w-full">
+            <svg role="img" aria-label="Monthly sales, approved proposal value, and collections for the past twelve months" viewBox="0 0 900 290" className="h-auto w-full overflow-visible">
+              {[0, 1, 2, 3, 4].map((tick) => {
+                const y = chart.bottom - (chartHeight * tick) / 4;
+                return <g key={tick}>
+                  <line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 10%)" strokeDasharray={tick === 0 ? undefined : "4 7"} />
+                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text>
+                </g>;
+              })}
+              {months.map((month, index) => {
+                const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
+                return <text key={month.key} x={x} y={chart.bottom + 26} textAnchor="middle" fill="rgb(255 255 255 / 50%)" fontSize="11">{month.label}</text>;
+              })}
+              <path d={salesPath} fill="none" stroke="#bbff00" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={targetPath} fill="none" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={collectedPath} fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {months.map((month, index) => {
+                const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
+                return <g key={`${month.key}-points`}>
+                  <circle cx={x} cy={chart.bottom - (month.invoiced / chartMax) * chartHeight} r="3" fill="#bbff00"><title>{`${month.label}: Sales ${currency.format(month.invoiced)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.target / chartMax) * chartHeight} r="3" fill="#fb7185"><title>{`${month.label}: Approved proposals ${currency.format(month.target)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.collected / chartMax) * chartHeight} r="3" fill="#fbbf24"><title>{`${month.label}: Collections ${currency.format(month.collected)}`}</title></circle>
+                </g>;
+              })}
+            </svg>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60">
+              <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-primary" />Sales</span>
+              <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-rose-400" />Approved proposals</span>
+              <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-amber-400" />Collections</span>
+            </div>
+          </div>
+          {!data.invoices.length && !data.proposals.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in as proposals are approved and invoices are recorded.</p>}
+        </section>
+
+        <section aria-labelledby="aos-account-title" className="rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-8 sm:pt-8"><div><h4 id="aos-account-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account</h4><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><DashboardCardAction label="account" page="account" onNavigate={onNavigate} /></div>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-10">
+              <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
+              <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
+              <p className={`mt-6 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
+              <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
+            </article>)}
+          </div>
+        </section>
       </div>
-      {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
-    </section>
+    </div>
   </div>;
 }
 
