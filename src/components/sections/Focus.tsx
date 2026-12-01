@@ -91,13 +91,13 @@ export default function Focus({ lenis }: SplashProps) {
           <p className="mb-5 text-center text-[16px] sm:text-[29px] font-[500] sm:font-[300] tracking-wide">
             Designed to Clarity. Effortless to Explore.
           </p>
-          <h2 className="focus-title relative mb-5 max-w-full px-3 pb-3 text-center text-[1.2rem] sm:text-[5.25rem] font-[400] leading-[1.5] sm:leading-[1.12] tracking-normal sm:-tracking-[1.5px] text-white sm:-tracking-[2px] lg:-tracking-[4px]">
-            <span className="hero-text-neon uppercase">we simplify complexity and<br/>bring your vision to life</span>
+          <h2 className="focus-title relative mb-5 max-w-full px-3 pb-3 text-center text-[1.2rem] sm:text-[5rem] font-[400] leading-[1.5] sm:leading-[1.3] tracking-normal text-white sm:-tracking-[1.5px] lg:-tracking-[3px]">
+            <span className="hero-text-neon uppercase">we simplify complexity and<br/>automate processes</span>
           </h2>
-          <div className="relative z-[110] mt-3 w-[calc(100%-2rem)] sm:mt-12 sm:w-[calc(100%-4rem)] lg:mt-14">
-            <h3 className="mb-3 text-center text-[12px] sm:text-[23px] font-[500] uppercase text-primary sm:mb-4 tracking-[0.12em]">
+          <div className="relative z-[110] mt-3 w-[calc(100%-2rem)] sm:mt-5 sm:w-[calc(100%-4rem)] lg:mt-3">
+            <h4 className="mb-3 text-center text-[12px] sm:text-[20px] font-[600] uppercase text-primary sm:mb-4 tracking-[5px]">
               Meet with prestigious top partners
-            </h3>
+            </h4>
             <Clients />
           </div>
           <span ref={windowRef} className="pointer-events-none absolute left-1/2 top-1/2 z-[120] hidden h-screen w-screen overflow-hidden rounded-[24px] border-4
