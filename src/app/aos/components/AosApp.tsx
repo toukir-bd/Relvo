@@ -872,18 +872,26 @@ function ProjectsPage({ rows, clientName, milestoneCount, onEdit, onDelete, onMa
 type MilestoneDraft = { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] };
 
 function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: AosData; projectId: string; onClose: () => void; onSave: (projectId: string, rows: MilestoneDraft[]) => void }) {
-  const [drafts, setDrafts] = useState<MilestoneDraft[]>([]);
-  const project = data.projects.find((item) => item.id === projectId);
-  useEffect(() => {
-    if (!project) { setDrafts([]); return; }
+  const [drafts, setDrafts] = useState<MilestoneDraft[]>(() => {
     const saved = data.milestones.filter((milestone) => milestone.projectId === projectId);
-    setDrafts(saved.length ? saved.map(({ id, name, dueDate, amount, deliveryStatus }) => ({ id, name, dueDate, amount, deliveryStatus })) : [{ name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
-  }, [projectId, data.milestones, project]);
-  const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === projectId);
+    return saved.length
+      ? saved.map(({ id, name, dueDate, amount, deliveryStatus }) => ({ id, name, dueDate, amount, deliveryStatus }))
+      : [{ name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }];
+  });
+  const project = data.projects.find((item) => item.id === projectId);
   const projectTotal = drafts.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-  const update = (index: number, key: keyof MilestoneDraft, value: string) => setDrafts((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row));
-  const addMilestone = () => setDrafts((current) => [...current, { name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
-  const save = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (project && drafts.some((row) => row.name.trim())) onSave(projectId, drafts); };
+  const update = (index: number, key: keyof MilestoneDraft, value: string) => {
+    setDrafts((current) => current.map((row, rowIndex) =>
+      rowIndex === index ? { ...row, [key]: value } : row,
+    ));
+  };
+  const addMilestone = () => {
+    setDrafts((current) => [...current, { name: "", dueDate: "", amount: "0", deliveryStatus: "Planned" }]);
+  };
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (project && drafts.some((row) => row.name.trim())) onSave(projectId, drafts);
+  };
 
   if (!project) return null;
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="project-milestones-title" className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[30px] sm:p-7 lg:p-9">
