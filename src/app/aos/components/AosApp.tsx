@@ -1039,7 +1039,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
   const recentClients = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1);
-  const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+  const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1);
   const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
@@ -1107,7 +1107,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {recentProjects.length ? <div className="divide-y divide-white/[.08]">
             {recentProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{project.name}</p>
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Last Added: </span>{project.name}</p>
                 <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
               </div>
               <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
