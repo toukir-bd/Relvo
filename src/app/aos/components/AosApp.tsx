@@ -814,8 +814,8 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
   return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }
 
-function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "green" }) {
-  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
+function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" }) {
+  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
   return <span className={`inline-flex rounded-full px-4 py-1 text-sm font-[600] tracking-wide ${toneClass}`}>{children}</span>;
 }
 
@@ -1052,7 +1052,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   ];
   const summaryCards = [
     { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
-    { title: "Invoices", value: String(data.invoices.length), badge: "Awaiting", tone: "amber" as const, accent: "text-white", page: "invoices" as const },
+    { title: "Invoices", value: String(data.invoices.length), badge: "Awaiting", tone: "orange" as const, accent: "text-white", page: "invoices" as const },
     { title: "Available funds", value: currency.format(collected - costs), badge: "Available", tone: "lime" as const, accent: "text-primary", page: "account" as const },
   ];
   const chartPoints = (key: "invoiced" | "target" | "collected") => months.map((month, index) => ({
