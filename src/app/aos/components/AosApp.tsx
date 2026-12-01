@@ -1137,7 +1137,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
             <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
             <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-              <p className={`truncate text-[52px] leading-none font-[600] tracking-tight ${card.accent}`}>{card.value}</p>
+              <p className={`truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${card.accent}`}>{card.value}</p>
               <Tag tone={card.tone}>{card.badge}</Tag>
             </div>
           </article>)}
