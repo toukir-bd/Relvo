@@ -1014,7 +1014,7 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-  const featuredClient = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const recentClients = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
   const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
   const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
@@ -1025,22 +1025,20 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
     { title: "Collected", value: currency.format(collected), note: "Paid invoices", accent: "text-emerald-200" },
     { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, accent: "text-primary" },
     { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
-    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, accent: "text-white" },
-    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, accent: "text-white" },
-    { title: "Available funds", value: currency.format(collected - costs), note: "Collected less costs", accent: "text-primary" },
   ];
 
   return <div className="space-y-4">
     <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
-      <div className="grid min-w-0 gap-4 md:grid-cols-2 2xl:grid-cols-1">
+      <div className="grid min-w-0 content-start gap-4">
         <section aria-labelledby="aos-client-card-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3"><h2 id="aos-client-card-title" className="text-xl font-semibold">Clients</h2><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{data.clients.length}</span></div>
-          {featuredClient ? <div className="mt-6 text-center">
-            <div aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-full border border-primary/20 bg-primary/[.08] text-3xl font-semibold text-primary">{featuredClient.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div>
-            <h3 className="mt-4 truncate text-xl font-semibold text-white">{featuredClient.name}</h3>
-            <p className="mt-1 text-sm font-semibold text-white/50">{featuredClient.contact || featuredClient.country || "Client"}</p>
-            {featuredClient.email && <p className="mt-3 truncate text-sm font-medium text-white/65">{featuredClient.email}</p>}
-            <p className="mt-5 text-sm font-semibold text-white/45">{data.projects.filter((project) => project.clientId === featuredClient.id).length} projects in your workspace</p>
+          {recentClients.length ? <div className="mt-4 divide-y divide-white/[.08]">
+            {recentClients.map((client) => <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary/[.08] text-sm font-bold text-primary">{client.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
+              <div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-white">{client.name}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{client.email || client.contact || client.country || "Client"}</p></div>
+              <span className="shrink-0 text-sm font-semibold text-white/45">{data.projects.filter((project) => project.clientId === client.id).length} projects</span>
+            </article>)}
+            {data.clients.length > recentClients.length && <p className="pt-3 text-sm font-semibold text-white/45">Showing 5 of {data.clients.length} clients</p>}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
 
@@ -1054,22 +1052,32 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
             </article>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
         </section>
+
+        <section aria-labelledby="aos-activity-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3"><div><h2 id="aos-activity-title" className="text-xl font-semibold">Recent invoices</h2><p className="mt-1 text-sm font-semibold text-white/50">Latest client billing activity.</p></div><ReceiptText aria-hidden="true" className="shrink-0 text-primary" size={21} /></div>
+          {recentInvoices.length ? <div className="mt-4 space-y-4">
+            {recentInvoices.map((invoice) => <article key={invoice.id} className="rounded-2xl border border-white/[.07] bg-[#0d1913] p-4">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-semibold text-white">{projectName(invoice.projectId)}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"}</p></div><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
+              <div className="mt-4 flex items-end justify-between gap-2"><span className="truncate text-sm font-medium text-white/40">{invoice.number} · Due {invoice.dueDate || "not set"}</span><span className="shrink-0 text-base font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</span></div>
+            </article>)}
+          </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
+        </section>
       </div>
 
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 content-start gap-4">
         <section aria-labelledby="aos-account-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between"><div><h2 id="aos-account-title" className="text-xl font-semibold">Account</h2><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><CircleDollarSign aria-hidden="true" className="text-primary" size={22} /></div>
-          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="aos-account-title" className="text-xl font-semibold">Account</h2><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><CircleDollarSign aria-hidden="true" className="text-primary" size={22} /></div>
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
             {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-2xl border border-white/[.07] bg-[#0d1913] p-4 sm:p-5">
               <h3 className="text-sm font-semibold text-white/55 sm:text-base">{metric.title}</h3>
               <p className={`mt-3 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
               <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
             </article>)}
           </div>
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-white/50"><span>{data.proposals.length} proposals · {approved} approved</span><span>{data.invoices.length} invoices · {sent} awaiting</span><span>Available funds <strong className="text-primary">{currency.format(collected - costs)}</strong></span></p>
         </section>
 
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-          <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
@@ -1093,18 +1101,7 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
               </svg>
             </div>
             {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
-          </section>
-
-          <section aria-labelledby="aos-activity-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3"><div><h2 id="aos-activity-title" className="text-xl font-semibold sm:text-2xl">Recent invoices</h2><p className="mt-1 text-sm font-semibold text-white/50">Latest client billing activity.</p></div><ReceiptText aria-hidden="true" className="shrink-0 text-primary" size={21} /></div>
-            {recentInvoices.length ? <div className="mt-5 space-y-4">
-              {recentInvoices.map((invoice) => <article key={invoice.id} className="rounded-2xl border border-white/[.07] bg-[#0d1913] p-4">
-                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-semibold text-white">{projectName(invoice.projectId)}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"}</p></div><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
-                <div className="mt-4 flex items-end justify-between gap-2"><span className="truncate text-sm font-medium text-white/40">{invoice.number} · Due {invoice.dueDate || "not set"}</span><span className="shrink-0 text-base font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</span></div>
-              </article>)}
-            </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
-          </section>
-        </div>
+        </section>
       </div>
     </div>
   </div>;
