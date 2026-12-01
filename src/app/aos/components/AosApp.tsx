@@ -975,13 +975,16 @@ function AccountMetric({ title, amount, note }: { title: string; amount: number;
   return <article className="rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5"><p className="text-base font-semibold text-white/50">{title}</p><p className="mt-4 text-[clamp(2.25rem,3vw,3rem)] font-semibold tracking-tight">{currency.format(amount)}</p><p className="mt-2 text-sm font-semibold text-white/35">{note}</p></article>;
 }
 
-type SalesMonth = { key: string; label: string; invoiced: number; collected: number };
+type SalesMonth = { key: string; label: string; invoiced: number; target: number; collected: number };
 
-function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
+function buildSalesMonths(invoices: Invoice[], proposals: Proposal[]): SalesMonth[] {
   const now = new Date();
-  const months = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
+  const months = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
   const keys = new Set(months.map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`));
-  const totals = new Map(months.map((date) => [`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`, { invoiced: 0, collected: 0 }]));
+  const totals = new Map(months.map((date) => [
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+    { invoiced: 0, target: 0, collected: 0 },
+  ]));
 
   invoices.forEach((invoice) => {
     const issuedDate = invoice.issueDate || invoice.createdAt.slice(0, 10);
@@ -995,6 +998,11 @@ function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
     }
   });
 
+  proposals.filter((proposal) => proposal.status === "Approved").forEach((proposal) => {
+    const approvedKey = proposal.createdAt.slice(0, 7);
+    if (keys.has(approvedKey)) totals.get(approvedKey)!.target += Number(proposal.amount) || 0;
+  });
+
   const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short" });
   return months.map((date) => {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -1004,13 +1012,13 @@ function buildSalesMonths(invoices: Invoice[]): SalesMonth[] {
 }
 
 function DashboardPage({ data, collected, outstanding, costs }: { data: AosData; collected: number; outstanding: number; costs: number }) {
-  const months = buildSalesMonths(data.invoices);
-  const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.collected]));
+  const months = buildSalesMonths(data.invoices, data.proposals);
+  const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.target, month.collected]));
   const rawStep = maxValue > 0 ? maxValue / 4 : 1;
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const tickStep = Math.ceil(rawStep / magnitude) * magnitude;
   const chartMax = tickStep * 4;
-  const chart = { left: 62, right: 790, top: 18, bottom: 220 };
+  const chart = { left: 62, right: 880, top: 20, bottom: 232 };
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
@@ -1026,6 +1034,33 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
     { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, accent: "text-primary" },
     { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", accent: "text-amber-100" },
   ];
+  const summaryCards = [
+    { title: "Proposals", value: String(data.proposals.length), note: `${approved} approved`, accent: "text-white" },
+    { title: "Invoices", value: String(data.invoices.length), note: `${sent} awaiting payment`, accent: "text-white" },
+    { title: "Available funds", value: currency.format(collected - costs), note: "Collected less costs", accent: "text-primary" },
+  ];
+  const chartPoints = (key: "invoiced" | "target" | "collected") => months.map((month, index) => ({
+    x: chart.left + (chartWidth * index) / Math.max(1, months.length - 1),
+    y: chart.bottom - ((month[key] || 0) / chartMax) * chartHeight,
+  }));
+  const smoothPath = (points: { x: number; y: number }[]) => points.reduce((path, point, index) => {
+    if (index === 0) return `M ${point.x} ${point.y}`;
+    const previous = points[index - 1];
+    const beforePrevious = points[index - 2] ?? previous;
+    const next = points[index + 1] ?? point;
+    const firstControl = {
+      x: previous.x + (point.x - beforePrevious.x) / 6,
+      y: previous.y + (point.y - beforePrevious.y) / 6,
+    };
+    const secondControl = {
+      x: point.x - (next.x - previous.x) / 6,
+      y: point.y - (next.y - previous.y) / 6,
+    };
+    return `${path} C ${firstControl.x} ${firstControl.y}, ${secondControl.x} ${secondControl.y}, ${point.x} ${point.y}`;
+  }, "");
+  const salesPath = smoothPath(chartPoints("invoiced"));
+  const targetPath = smoothPath(chartPoints("target"));
+  const collectedPath = smoothPath(chartPoints("collected"));
 
   return <div className="space-y-4">
     <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
@@ -1065,6 +1100,55 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
       </div>
 
       <div className="grid min-w-0 content-start gap-4">
+        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2>
+              <p className="mt-1 text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60">
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Sales</span>
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-rose-400" />Approved proposals</span>
+              <span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-amber-400" />Collections</span>
+            </div>
+          </div>
+          <div className="mt-6 w-full">
+            <svg role="img" aria-label="Monthly sales, approved proposal value, and collections for the past twelve months" viewBox="0 0 900 290" className="h-auto w-full overflow-visible">
+              {[0, 1, 2, 3, 4].map((tick) => {
+                const y = chart.bottom - (chartHeight * tick) / 4;
+                return <g key={tick}>
+                  <line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 10%)" strokeDasharray={tick === 0 ? undefined : "4 7"} />
+                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text>
+                </g>;
+              })}
+              {months.map((month, index) => {
+                const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
+                return <text key={month.key} x={x} y={chart.bottom + 26} textAnchor="middle" fill="rgb(255 255 255 / 50%)" fontSize="11">{month.label}</text>;
+              })}
+              <path d={salesPath} fill="none" stroke="#bbff00" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={targetPath} fill="none" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={collectedPath} fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {months.map((month, index) => {
+                const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
+                return <g key={`${month.key}-points`}>
+                  <circle cx={x} cy={chart.bottom - (month.invoiced / chartMax) * chartHeight} r="3" fill="#bbff00"><title>{`${month.label}: Sales ${currency.format(month.invoiced)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.target / chartMax) * chartHeight} r="3" fill="#fb7185"><title>{`${month.label}: Approved proposals ${currency.format(month.target)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.collected / chartMax) * chartHeight} r="3" fill="#fbbf24"><title>{`${month.label}: Collections ${currency.format(month.collected)}`}</title></circle>
+                </g>;
+              })}
+            </svg>
+          </div>
+          {!data.invoices.length && !data.proposals.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in as proposals are approved and invoices are recorded.</p>}
+        </section>
+
+        <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
+          {summaryCards.map((card) => <article key={card.title} className="min-w-0 rounded-[22px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-5">
+            <h2 className="text-base font-semibold text-white/55">{card.title}</h2>
+            <p className={`mt-3 truncate text-2xl font-semibold tracking-tight ${card.accent}`}>{card.value}</p>
+            <p className="mt-2 truncate text-sm font-semibold text-white/40">{card.note}</p>
+          </article>)}
+        </section>
+
         <section aria-labelledby="aos-account-title" className="rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="aos-account-title" className="text-xl font-semibold">Account</h2><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><CircleDollarSign aria-hidden="true" className="text-primary" size={22} /></div>
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1074,33 +1158,6 @@ function DashboardPage({ data, collected, outstanding, costs }: { data: AosData;
               <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
             </article>)}
           </div>
-          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-white/50"><span>{data.proposals.length} proposals · {approved} approved</span><span>{data.invoices.length} invoices · {sent} awaiting</span><span>Available funds <strong className="text-primary">{currency.format(collected - costs)}</strong></span></p>
-        </section>
-
-        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[24px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div><h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2><p className="mt-1 text-sm font-semibold text-white/55">Monthly invoiced totals compared with payments received.</p></div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-primary" />Invoiced</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-full bg-emerald-300" />Collected</span></div>
-            </div>
-            <div className="mt-6 w-full">
-              <svg role="img" aria-label="Bar chart of monthly invoiced and collected sales for the past six months" viewBox="0 0 820 270" className="h-auto w-full">
-          {[0, 1, 2, 3, 4].map((tick) => {
-            const y = chart.bottom - (chartHeight * tick) / 4;
-            return <g key={tick}><line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 8%)" strokeDasharray={tick === 0 ? undefined : "3 6"} /><text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 42%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text></g>;
-          })}
-          {months.map((month, index) => {
-            const center = chart.left + (chartWidth * (index + 0.5)) / months.length;
-            const invoicedHeight = (month.invoiced / chartMax) * chartHeight;
-            const collectedHeight = (month.collected / chartMax) * chartHeight;
-            return <g key={month.key}>
-              <rect x={center - 27} y={chart.bottom - invoicedHeight} width="22" height={invoicedHeight} rx="7" fill="#bbff00"><title>{`${month.label}: Invoiced ${currency.format(month.invoiced)}`}</title></rect>
-              <rect x={center + 5} y={chart.bottom - collectedHeight} width="22" height={collectedHeight} rx="7" fill="#6ee7b7"><title>{`${month.label}: Collected ${currency.format(month.collected)}`}</title></rect>
-              <text x={center} y={chart.bottom + 28} textAnchor="middle" fill="rgb(255 255 255 / 55%)" fontSize="12">{month.label}</text>
-            </g>;
-          })}
-              </svg>
-            </div>
-            {!data.invoices.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in when you create invoices.</p>}
         </section>
       </div>
     </div>
