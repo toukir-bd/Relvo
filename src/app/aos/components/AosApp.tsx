@@ -513,23 +513,30 @@ export default function AosApp() {
   const filtered = filteredRecords;
 
   return (
-    <main id="aos-workspace" className="min-h-screen bg-secondary text-white selection:bg-[#bbff00] selection:text-[#07100d]">
+    <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-[#bbff00]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60"
+          style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
+            backgroundSize: "3px 3px",
+          }}
+        />
+        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/3 sm:h-[420px] sm:blur-[140px]"/>
+        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-auto right-0 bottom-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]"/>
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 backdrop-blur-[50px] px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
-              <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high" 
+              <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high"
               style={{ width: "auto", height: "auto", maxWidth: "min(42vw, 150px)" }}/>
             </div>
-            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden" 
+            <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden"
               aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} />
             </button>
           </div>
           <nav className="flex-1 space-y-1 overflow-y-auto">
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
-              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined} 
+              return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined}
               className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/85 bg-secondary hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
@@ -537,13 +544,7 @@ export default function AosApp() {
           <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500"><LogOut size={17} /></span>Sign Out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
-            style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
-              backgroundSize: "3px 3px",
-            }}
-          />
-          <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-0 h-[300px] w-[min(850px,120vw)] -translate-x-1/2 rounded-full bg-primary/5 blur-[100px] sm:h-[420px] sm:blur-[140px]"/>
-          <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-secondary/80 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
+          <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-primary/5 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
             <div className="flex min-w-0 items-center gap-2">
               <button className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-white/75 lg:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
               <div className="min-w-0">
@@ -552,13 +553,15 @@ export default function AosApp() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/5 px-3.5 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
-                <Search size={20}/>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here....." className="w-full text-base font-[500] text-white outline-none tracking-wide placeholder:text-primary/30" />
+              <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/0 ps-1 pe-4 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white">
+                  <Search size={20} strokeWidth={1.65}/>
+                </span>
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here" className="w-full text-[14px] font-[600] tracking-[.8px] text-white outline-none placeholder:text-primary/40" />
               </label>
             </div>
           </header>
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
+          <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] tracking-tight">{pageTitle[activePage]}</h1>
@@ -569,12 +572,12 @@ export default function AosApp() {
                   <Users size={15} />
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
                 </label>
-                {activePage === "invoices" ? 
+                {activePage === "invoices" ?
                   <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto">
                     <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3">
                       <select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none">
                         <option value="" className="bg-[#101b16]">All projects</option>
-                        {data.projects.map((project) => 
+                        {data.projects.map((project) =>
                         <option key={project.id} value={project.id} className="bg-[#101b16]">
                           {project.name}
                         </option>)}
@@ -583,29 +586,29 @@ export default function AosApp() {
                     <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
                       Create invoice
                     </AddButton>
-                  </div> : <>{activePage === "clients" && 
+                  </div> : <>{activePage === "clients" &&
                   <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
                     Add client
-                  </AddButton>}{activePage === "projects" && 
+                  </AddButton>}{activePage === "projects" &&
                   <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
                     New project
-                  </AddButton>}{activePage === "proposals" && 
+                  </AddButton>}{activePage === "proposals" &&
                   <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
                     Create proposal
-                  </AddButton>}{activePage === "account" && 
+                  </AddButton>}{activePage === "account" &&
                   <AddButton onClick={() => openEditor("expenses")}>
                     Add expense
                   </AddButton>}</>
                 }
               </div>
             </div>
-            {storageError && 
+            {storageError &&
               <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200">
                 <span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
                 <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button>
               </div>
             }
-            {notice && 
+            {notice &&
               <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75">
                 <span>{notice}</span>
                 <button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white">
@@ -613,28 +616,28 @@ export default function AosApp() {
                 </button>
               </div>}
             {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />}
-            {activePage === "clients" && 
+            {activePage === "clients" &&
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
             }
-            {activePage === "projects" && 
+            {activePage === "projects" &&
               <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
             }
-            {activePage === "proposals" && 
+            {activePage === "proposals" &&
               <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
             }
-            {activePage === "invoices" && 
+            {activePage === "invoices" &&
               <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
             }
-            {activePage === "account" && 
+            {activePage === "account" &&
               <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />
             }
           </div>
         </div>
       </div>
-      {editor && 
+      {editor &&
         <RecordEditor key={`${editor.kind}-${editor.id ?? "new"}`} kind={editor.kind} id={editor.id} prefill={editor.prefill} data={data} onClose={() => setEditor(null)} onSave={(values) => saveRecord(editor.kind, editor.id, values)} />
       }
-      {milestoneProjectId && 
+      {milestoneProjectId &&
         <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />
       }
     </main>
@@ -642,7 +645,7 @@ export default function AosApp() {
 }
 
 const singular: Record<EditorKind, string> = { clients: "Client", projects: "Project", proposals: "Proposal", invoices: "Invoice", expenses: "Expense" };
-const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard overview", clients: "Your clients", projects: "Projects", proposals: "Proposals & revisions", invoices: "Invoices & payments", account: "Account & cash flow" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow" };
 
 function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
@@ -668,31 +671,31 @@ function canCreate(page: WorkflowPage, data: AosData) {
 function Login({ configured, username, password, error, busy, setUsername, setPassword, onSubmit }: { configured: boolean; username: string; password: string; error: string; busy: boolean; setUsername: (value: string) => void; setPassword: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   return(
   <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" 
-      style={{ 
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30"
+      style={{
         backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
         backgroundSize: "3px 3px"
-      }} 
+      }}
     />
     <div aria-hidden="true" className="pointer-events-none absolute z-1 right-1/2 top-0 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
     <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
       <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high" 
+        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high"
         style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}/>
       </div>
       <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
       <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
-      {!configured ? 
+      {!configured ?
         <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
-          Configure 
+          Configure
           <code>AOS_ADMIN_USERNAME</code>,
-          <code>AOS_ADMIN_PASSWORD</code>, 
-          and a 32+ character 
-          <code>AOS_SESSION_SECRET</code> 
-          in the deployment environment to enable sign-in. See 
+          <code>AOS_ADMIN_PASSWORD</code>,
+          and a 32+ character
+          <code>AOS_SESSION_SECRET</code>
+          in the deployment environment to enable sign-in. See
           <code>src/app/aos/README.md</code>.
-        </div> : 
+        </div> :
         <form onSubmit={onSubmit} className="mt-5 space-y-2">
           <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
             Username
@@ -717,11 +720,11 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
 function Panel({ title, subtitle, action, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
   return(
     <section id={id} className="min-w-0">
-      {showHeading && 
+      {showHeading &&
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className={titleClassName ?? "text-xl font-semibold"}>{title}</h1>
-            {subtitle && 
+            {subtitle &&
               <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>
             }
           </div>
@@ -747,7 +750,7 @@ function EmptyState({ title, detail, action }: { title: string; detail: string; 
       <div>
         <p className="text-base font-semibold text-white/85">{title}</p>
         <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">{detail}</p>
-        {action && 
+        {action &&
           <h4 className="mt-4 flex justify-center">{action}</h4>
         }
       </div>
@@ -830,7 +833,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[.07]">
-          {clients.map((client) => 
+          {clients.map((client) =>
             <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
               <td className="px-4 py-4">
                 <p className="font-semibold text-white">
@@ -983,9 +986,10 @@ function DashboardCardAction({ label, page, onNavigate }: { label: string; page:
     aria-label={`Open ${label}`}
     title={`Open ${label}`}
     onClick={() => onNavigate(page)}
-    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 bg-white/[.035] text-white/60 transition hover:border-primary/35 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+    className="absolute top-3 right-3 grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary/10 text-white/85 transition hover:border-primary/35
+              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
   >
-    <ArrowUpRight aria-hidden="true" size={17} />
+    <ArrowUpRight aria-hidden="true" size={20} />
   </button>;
 }
 
@@ -1034,7 +1038,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
   const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-  const recentClients = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+  const recentClients = [...data.clients].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 1);
   const recentProjects = [...data.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
   const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
@@ -1075,47 +1079,60 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const collectedPath = smoothPath(chartPoints("collected"));
 
   return <div className="space-y-4">
-    <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
-      <div className="grid min-w-0 content-start gap-4">
-        <section aria-labelledby="aos-client-card-title" className="rounded-[36px] bg-secondary/70 p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <span id="aos-client-card-title" className="text-xl font-semibold">Clients</span>
-            <div className="flex items-center gap-2"><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{data.clients.length}</span><DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} /></div>
-          </div>
-          {recentClients.length ? <div className="mt-4 divide-y divide-white/[.08]">
-            {recentClients.map((client) => <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-primary/20 bg-primary/[.08] text-sm font-bold text-primary">{client.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
-              <div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-white">{client.name}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{client.email || client.contact || client.country || "Client"}</p></div>
-              <span className="shrink-0 text-sm font-semibold text-white/45">{data.projects.filter((project) => project.clientId === client.id).length} projects</span>
+    <div className="grid min-w-0 gap-2 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 content-start gap-2">
+        <section aria-labelledby="aos-client-card-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
+          <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[500] tracking-[.5px]">Clients</h4>
+          <p className="mt-7 text-[52px] font-[600] text-white">{data.clients.length}</p>
+          {recentClients.length ?
+          <div className="divide-y divide-white/[.08]">
+            {recentClients.map((client) =>
+            <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <span className="truncate text-[15px] leading-[15px] font-[600] tracking-[.5px] text-white">
+                  <span className="truncate text-[15px] leading-[15px] font-[500] text-white/50">Last Added: </span>
+                  {client.name}
+                </span>
+              </div>
+              <span className="shrink-0 text-sm font-semibold text-white/70 bg-primary/5 rounded-full px-4 py-1">{data.projects.filter((project) => project.clientId === client.id).length} Projects</span>
             </article>)}
-            {data.clients.length > recentClients.length && <p className="pt-3 text-sm font-semibold text-white/45">Showing 5 of {data.clients.length} clients</p>}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
 
-        <section aria-labelledby="aos-projects-title" className="rounded-[36px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3"><h2 id="aos-projects-title" className="text-xl font-semibold">Projects</h2><div className="flex items-center gap-2"><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{data.projects.length}</span><DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} /></div></div>
-          {recentProjects.length ? <div className="mt-4 divide-y divide-white/[.08]">
-            {recentProjects.map((project) => <article key={project.id} className="py-4 first:pt-1 last:pb-1">
-              <h3 className="truncate text-base font-semibold text-white">{project.name}</h3>
-              <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag><span className="text-sm font-semibold text-white/45">Due {project.dueDate || "not set"}</span></div>
+        <section aria-labelledby="aos-projects-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
+          <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[500] tracking-[.5px]">Projects</h4>
+          <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
+          {recentProjects.length ? <div className="divide-y divide-white/[.08]">
+            {recentProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{project.name}</p>
+                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
+              </div>
+              <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
             </article>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
         </section>
 
-        <section aria-labelledby="aos-activity-title" className="min-w-0 rounded-[36px] border border-white/[.08] bg-[#0b1611] p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3"><div><h2 id="aos-activity-title" className="text-xl font-semibold">Recent invoices</h2><p className="mt-1 text-sm font-semibold text-white/50">Latest client billing activity.</p></div><DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} /></div>
-          {recentInvoices.length ? <div className="mt-4 space-y-4">
-            {recentInvoices.map((invoice) => <article key={invoice.id} className="rounded-2xl border border-white/[.07] bg-[#0d1913] p-4">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-semibold text-white">{projectName(invoice.projectId)}</h3><p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"}</p></div><div className="flex shrink-0 items-center gap-2"><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag><DashboardCardAction label={`invoice ${invoice.number}`} page="invoices" onNavigate={onNavigate} /></div></div>
-              <div className="mt-4 flex items-end justify-between gap-2"><span className="truncate text-sm font-medium text-white/40">{invoice.number} · Due {invoice.dueDate || "not set"}</span><span className="shrink-0 text-base font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</span></div>
+        <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
+          <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[500] tracking-[.5px]">Recent invoices</h4>
+          <p className="mt-7 text-[52px] font-[600] text-white">{data.invoices.length}</p>
+          {recentInvoices.length ? <div className="divide-y divide-white/[.08]">
+            {recentInvoices.map((invoice) => <article key={invoice.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{projectName(invoice.projectId)}</p>
+                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"} · {invoice.number}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
             </article>)}
           </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
         </section>
       </div>
 
-      <div className="grid min-w-0 content-start gap-4">
-        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+      <div className="grid min-w-0 content-start gap-2">
+        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 id="aos-sales-title" className="text-xl font-semibold sm:text-2xl">Sales preview</h2>
@@ -1160,17 +1177,17 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
         </section>
 
         <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
-          {summaryCards.map((card) => <article key={card.title} className="min-w-0 rounded-[22px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-5">
+          {summaryCards.map((card) => <article key={card.title} className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
             <div className="flex items-start justify-between gap-2"><h2 className="text-base font-semibold text-white/55">{card.title}</h2><DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
             <p className={`mt-3 truncate text-2xl font-semibold tracking-tight ${card.accent}`}>{card.value}</p>
             <p className="mt-2 truncate text-sm font-semibold text-white/40">{card.note}</p>
           </article>)}
         </section>
 
-        <section aria-labelledby="aos-account-title" className="rounded-[36px] border border-white/[.08] bg-[#0b1611] p-4 sm:p-6">
+        <section aria-labelledby="aos-account-title" className="rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="aos-account-title" className="text-xl font-semibold">Account</h2><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><DashboardCardAction label="account" page="account" onNavigate={onNavigate} /></div>
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
-            {metrics.map((metric) => <article key={metric.title} className="min-w-0 rounded-2xl border border-white/[.07] bg-[#0d1913] p-4 sm:p-5">
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
               <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-semibold text-white/55 sm:text-base">{metric.title}</h3><DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
               <p className={`mt-3 truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p>
               <p className="mt-2 truncate text-sm font-medium text-white/40">{metric.note}</p>
