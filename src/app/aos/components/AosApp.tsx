@@ -1091,7 +1091,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
                 <span className="truncate text-[15px] leading-[15px] font-[600] tracking-[.5px] text-white">
-                  <span className="truncate text-[15px] leading-[15px] font-[500] text-white/50">Last Added: </span>
+                  <span className="truncate text-[15px] leading-[15px] font-[500] text-white/50">Top Client: </span>
                   {client.name}
                 </span>
               </div>
@@ -1107,7 +1107,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {recentProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
             {recentProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Last Added: </span>{project.name}</p>
+                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
                 <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
               </div>
               <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
