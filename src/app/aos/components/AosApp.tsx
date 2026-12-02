@@ -816,7 +816,8 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
 
 function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" }) {
   const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
-  return <span className={`inline-flex rounded-full px-4 py-1 text-sm font-[600] tracking-wide ${toneClass}`}>{children}</span>;
+  return <span className={`inline-flex rounded-full px-3
+     py-1 text-[13px] font-[500] tracking-wider ${toneClass}`}>{children}</span>;
 }
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
@@ -971,7 +972,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
 }
 
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void }) {
-  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid invoices" /><AccountMetric title="Awaiting payment" amount={outstanding} note="Draft + sent invoices" /><AccountMetric title="Recorded costs" amount={costs} note="Operating expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className="overflow-x-auto rounded-2xl bg-primary/3">{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-white/[.07]">{data.expenses.map((expense) => <tr key={expense.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold text-white">{expense.name}</td><td className="px-4 py-3 text-white/55">{expense.category || "General"}</td><td className="px-4 py-3 text-white/55">{expense.date || "—"}</td><td className="px-4 py-3 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
+  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid" /><AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" /><AccountMetric title="Expenses" amount={costs} note="Expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className="overflow-x-auto rounded-2xl bg-primary/3">{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-white/[.07]">{data.expenses.map((expense) => <tr key={expense.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold text-white">{expense.name}</td><td className="px-4 py-3 text-white/55">{expense.category || "General"}</td><td className="px-4 py-3 text-white/55">{expense.date || "—"}</td><td className="px-4 py-3 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
 }
 
 function AccountMetric({ title, amount, note }: { title: string; amount: number; note: string }) {
@@ -1063,9 +1064,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
   const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
   const metrics = [
-    { title: "Collected", value: currency.format(collected), note: "Paid invoices", tone: "green" as const, accent: "text-emerald-200" },
-    { title: "Awaiting payment", value: currency.format(outstanding), note: `${sent} sent invoice${sent === 1 ? "" : "s"}`, tone: "lime" as const, accent: "text-primary" },
-    { title: "Recorded costs", value: currency.format(costs), note: "Operating expenses", tone: "amber" as const, accent: "text-amber-100" },
+    { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-emerald-200" },
+    { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "lime" as const, accent: "text-primary" },
+    { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "amber" as const, accent: "text-amber-100" },
   ];
   const summaryCards = [
     { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
@@ -1098,7 +1099,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   return <div className="space-y-4">
     <div className="grid min-w-0 gap-2 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
       <div className="grid min-w-0 content-start gap-2">
-        <section aria-labelledby="aos-client-card-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+        <section aria-labelledby="aos-client-card-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           <p className="mt-7 text-[52px] font-[600] text-white">{data.clients.length}</p>
@@ -1116,8 +1117,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             </article>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
-
-        <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+        <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
           <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
@@ -1131,8 +1131,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             </article>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
         </section>
-
-        <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+        <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
           <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent invoices</h4>
           {recentInvoices.length ? <div className="mt-7 divide-y divide-white/[.08]">
@@ -1146,21 +1145,18 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
         </section>
       </div>
-
       <div className="grid min-w-0 content-start gap-2">
-
         <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-          {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+          {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
             <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
             <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
             <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-              <p className={`truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${card.accent}`}>{card.value}</p>
+              <p className={`truncate text-2xl leading-[1] font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${card.accent}`}>{card.value}</p>
               <Tag tone={card.tone}>{card.badge}</Tag>
             </div>
           </article>)}
         </section>
-
-        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-10">
+        <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
           <div>
             <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Sales preview</h4>
@@ -1202,13 +1198,21 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {!data.invoices.length && !data.proposals.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in as proposals are approved and invoices are recorded.</p>}
         </section>
 
-        <section aria-labelledby="aos-account-title" className="rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-8 sm:pt-8"><div><h4 id="aos-account-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account</h4><p className="mt-1 text-sm font-semibold text-white/50">A snapshot of your workspace finances and activity.</p></div><DashboardCardAction label="account" page="account" onNavigate={onNavigate} /></div>
+        <section aria-labelledby="aos-account-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
+            <h4 id="aos-account-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account Snapshot</h4>
+            <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+          </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-10">
-              <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
-              <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} /></div>
-              <div className="mt-6 flex items-end justify-between gap-3"><p className={`truncate text-2xl font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${metric.accent}`}>{metric.value}</p><Tag tone={metric.tone}>{metric.note}</Tag></div>
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">
+              <div className="flex items-start justify-between gap-1">
+                <h4 className="text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
+                <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} />
+              </div>
+              <div className="mt-auto flex items-end justify-between gap-3">
+                <p className={`truncate text-2xl leading-[1] font-semibold tracking-normal sm:text-[clamp(1.5rem,2vw,1.7rem)] ${metric.accent}`}>{metric.value}</p>
+                <Tag tone={metric.tone}>{metric.note}</Tag>
+              </div>
             </article>)}
           </div>
         </section>
