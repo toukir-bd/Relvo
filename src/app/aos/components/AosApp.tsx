@@ -541,7 +541,7 @@ export default function AosApp() {
             })}
           </nav>
           <div className="mt-5 pt-4"><p className="px-3 text-sm font-semibold text-white/30 text-center tracking-wide">Owner Workspace</p>
-          <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500"><LogOut size={17} /></span>Sign Out</button></div>
+          <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition-all duration-200 ease-in-out tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500 group-hover:bg-red-500/20 transition-all duration-200 ease-in-out"><LogOut size={17} /></span>Sign Out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
           <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-primary/5 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
@@ -1204,7 +1204,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">   
               <div className="flex items-start justify-between gap-1">
                 <h4 className="text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
                 <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} />
