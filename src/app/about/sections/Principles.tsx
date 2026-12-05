@@ -33,7 +33,7 @@ export default function Principles() {
                 <h4 className="grid size-24 place-items-center rounded-full bg-primary/[0.035] text-primary">
                   <Icon size={36} strokeWidth={1} />
                 </h4>
-                <h4 className="relative mt-3 sm:mt-10 mb-5 sm:mb-20 text-xl font-[600] tracking-normal sm:text-[25px]">{title}</h4>
+                <h4 className="relative mt-3 sm:mt-4 mb-5 sm:mb-20 text-xl font-[600] tracking-normal sm:text-[22px]">{title}</h4>
               <p className="mt-4 font-normal text-base tracking-[.15px] leading-[1.5] text-white/85 md:text-[20px] lg:text-[26px] xl:text-[30px]">{description}</p>
               </article>
             ))}

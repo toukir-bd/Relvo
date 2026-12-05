@@ -11,19 +11,18 @@ export default function Error({ error, reset }: ErrorProps) {
         console.error(error);
     }, [error]);
     return (
-        <main className="flex min-h-screen items-center justify-center bg-[#0B0B0B] px-6">
+        <main className="flex min-h-screen items-center justify-center bg-secondary px-6">
             <div className="max-w-xl text-center">
-                <h1 className="text-7xl font-bold text-white">
+                <h1 className="text-7xl font-bold text-primary">
                     Oops!
                 </h1>
-                <h2 className="mt-5 text-3xl font-semibold text-white">
+                <h2 className="mt-5 text-3xl font-semibold text-primary">
                     Something went wrong.
                 </h2>
-                <p className="mt-4 text-neutral-400">
+                <p className="mt-4 text-primary/70">
                     An unexpected error occurred while loading this page.
                 </p>
-                <button onClick={reset} className="mt-10 cursor-pointer rounded-full border border-white px-8 py-3 text-sm font-medium text-white 
-                    transition hover:bg-white hover:text-black">
+                <button onClick={reset} className="mt-10 cursor-pointer rounded-full border border-primary px-8 py-3 text-sm font-medium text-primary transition hover:bg-primary/10">
                     Try Again
                 </button>
             </div>

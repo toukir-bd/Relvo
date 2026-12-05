@@ -15,7 +15,7 @@ export default function AboutHero() {
         <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 mx-auto top-0 -z-10 size-[min(58vw,720px)] rounded-full bg-primary/[0.09] blur-[100px]"/>
         <StudioSideSketches />
         <h1 className="focus-title relative z-10 max-w-6xl text-[27px] sm:text-[clamp(3rem,9vw,6rem)] leading-[1.2] tracking-normal sm:-tracking-[3.5px] text-center">
-          <span className="hero-text-neon">Turning Good Ideas Into<br/>Aesthetic Experiences</span>
+          <span className="hero-text-neon">turning good ideas into<br/>aesthetic products</span>
         </h1>
         <p className="relative z-10 mt-5 sm:mt-7 max-w-4xl text-base leading-relaxed text-center text-white/85 sm:text-lg lg:text-[26px]">
           Relvo is a digital studio bringing strategy, design, and development together to help ambitious ideas find their place in the world.

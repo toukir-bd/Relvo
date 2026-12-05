@@ -513,8 +513,8 @@ export default function AosApp() {
   const filtered = filteredRecords;
 
   return (
-    <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-[#bbff00]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60"
+    <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-secondary">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
           style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
             backgroundSize: "3px 3px",
           }}
@@ -537,7 +537,7 @@ export default function AosApp() {
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
               return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined}
-              className={`flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/85 bg-secondary hover:bg-white/[.04] hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
+              className={`group flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/65 bg-secondary hover:bg-secondary/65 hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white/60 group-hover:text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
           <div className="mt-5 pt-4"><p className="px-3 text-sm font-semibold text-white/30 text-center tracking-wide">Owner Workspace</p>
@@ -1107,13 +1107,8 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <div className="divide-y divide-white/[.08]">
             {topClients.map((client) =>
             <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
-              <div className="min-w-0 flex-1">
-                <span className="truncate text-[15px] leading-[15px] font-[600] tracking-[.5px] text-white">
-                  <span className="truncate text-[15px] leading-[15px] font-[500] text-white/50">Top Client: </span>
-                  {client.name}
-                </span>
-              </div>
-              <span className="shrink-0 text-sm font-semibold text-white/70 bg-primary/5 rounded-full px-4 py-1">{data.projects.filter((project) => project.clientId === client.id).length} Projects · {currency.format(clientValue(client.id))}</span>
+              <p className="min-w-0 flex-1 truncate text-[15px] font-[600] tracking-[.5px] text-white">{client.name}</p>
+              <span className="shrink-0 rounded-full bg-primary/5 px-4 py-1 text-sm font-semibold text-white/70">{data.projects.filter((project) => project.clientId === client.id).length} Projects</span>
             </article>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
         </section>
@@ -1127,7 +1122,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
                 <p className="text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
                 <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+              <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
             </article>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
         </section>
