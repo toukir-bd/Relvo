@@ -185,6 +185,7 @@ export default function AosApp() {
   const [storageError, setStorageError] = useState("");
   const [data, setData] = useState<AosData>(emptyAosData);
   const [activePage, setActivePage] = useState<WorkflowPage>("dashboard");
+  const [dashboardDateTime, setDashboardDateTime] = useState("");
   const [invoiceProjectFilter, setInvoiceProjectFilter] = useState("");
   const [milestoneProjectId, setMilestoneProjectId] = useState("");
   const [editor, setEditor] = useState<EditorState>(null);
@@ -199,6 +200,14 @@ export default function AosApp() {
     const timeout = window.setTimeout(() => setNotice(""), 10_000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
+
+  useEffect(() => {
+    const format = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const update = () => setDashboardDateTime(format.format(new Date()));
+    update();
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -564,10 +573,11 @@ export default function AosApp() {
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] tracking-tight">{pageTitle[activePage]}</h1>
+                <h1 className={`${activePage === "dashboard" ? "text-[clamp(2rem,4.5vw,3rem)]" : "text-[clamp(1.6rem,4vw,2.6rem)]"} tracking-tight`}>{pageTitle[activePage]}</h1>
                 <p className="max-w-3xl text-[18px] font-[500] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
+                {activePage === "dashboard" && <time className="text-sm font-semibold text-white/55">{dashboardDateTime}</time>}
                 <label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]">
                   <Users size={15} />
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
@@ -1099,32 +1109,34 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   return <div className="space-y-4">
     <div className="grid min-w-0 gap-2 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
       <div className="grid min-w-0 content-start gap-2">
-        <section aria-labelledby="aos-client-card-title" className="relative rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
+        <section aria-labelledby="aos-client-card-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
-          <p className="mt-7 text-[52px] font-[600] text-white">{data.clients.length}</p>
-          {topClients.length ?
-          <div className="divide-y divide-white/[.08]">
-            {topClients.map((client) =>
-            <article key={client.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1">
-              <p className="min-w-0 flex-1 truncate text-[15px] font-[600] tracking-[.5px] text-white">{client.name}</p>
-              <span className="shrink-0 rounded-full bg-primary/5 px-4 py-1 text-sm font-semibold text-white/70">{data.projects.filter((project) => project.clientId === client.id).length} Projects</span>
-            </article>)}
+          {topClients.length ? <div className="mt-6 min-w-0">
+            {topClients.map((client) => <div key={client.id} className="min-w-0">
+              <p className="truncate text-[clamp(1.5rem,3vw,2.25rem)] font-[600] tracking-tight text-white">{client.name}</p>
+              <p className="mt-1 truncate text-sm font-medium text-white/55">{data.projects.filter((project) => project.clientId === client.id).length} projects · {currency.format(clientValue(client.id))}</p>
+            </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
+          <div className="mt-auto flex items-end justify-between pt-4">
+            <p className="text-[52px] leading-none font-[600] text-white">{data.clients.length}</p>
+            <span className="pb-1 text-sm font-semibold text-white/50">Clients</span>
+          </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
-          <p className="mt-7 text-[52px] font-[600] text-white">{data.projects.length}</p>
-          {topProjects.length ? <div className="mt-auto divide-y divide-white/[.08]">
-            {topProjects.map((project) => <article key={project.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-[600] tracking-[.5px] text-white"><span className="text-[15px] font-[500] text-white/50">Top Project: </span>{project.name}</p>
-                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
-              </div>
-              <Tag tone={projectStatusTone(project.status)}>{project.status}</Tag>
-            </article>)}
+          {topProjects.length ? <div className="mt-6 min-w-0">
+            {topProjects.map((project) => <div key={project.id} className="min-w-0">
+              <p className="truncate text-[clamp(1.25rem,2.5vw,1.75rem)] font-[600] tracking-tight text-white">{project.name}</p>
+              <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
+              <div className="mt-3 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+            </div>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
+          <div className="mt-auto flex items-end justify-between pt-4">
+            <p className="text-[52px] leading-none font-[600] text-white">{data.projects.length}</p>
+            <span className="pb-1 text-sm font-semibold text-white/50">Projects</span>
+          </div>
         </section>
         <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
