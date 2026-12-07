@@ -1059,11 +1059,8 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
       .sort((a, b) => b.version - a.version || b.createdAt.localeCompare(a.createdAt))[0];
     return Number(latestProposal?.amount) || 0;
   };
-  const clientValue = (clientId: string) => data.projects
-    .filter((project) => project.clientId === clientId)
-    .reduce((total, project) => total + projectValue(project.id), 0);
   const topClients = [...data.clients]
-    .sort((a, b) => clientValue(b.id) - clientValue(a.id) || b.createdAt.localeCompare(a.createdAt))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 1);
   const topProjects = [...data.projects]
     .sort((a, b) => projectValue(b.id) - projectValue(a.id) || b.createdAt.localeCompare(a.createdAt))
@@ -1115,12 +1112,12 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           {topClients.length ? <div className="mt-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
               <p className="truncate text-[clamp(1.5rem,3vw,2rem)] font-[600] tracking-tight text-white">{client.name}</p>
-              <p className="mt-1 truncate text-sm font-medium text-white/55">{data.projects.filter((project) => project.clientId === client.id).length} projects · {currency.format(clientValue(client.id))}</p>
+              <p className="mt-1 truncate text-sm font-medium text-white/55">Last Added</p>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[52px] leading-none font-[600] text-white">{data.clients.length}</p>
-            <span className="pb-1 text-sm font-semibold text-white/50">Clients</span>
+            <span className="pb-1 text-sm font-semibold text-white/50">Total Clients</span>
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
@@ -1130,12 +1127,12 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             {topProjects.map((project) => <div key={project.id} className="min-w-0">
               <p className="truncate text-[clamp(1.25rem,2.5vw,1.75rem)] font-[600] tracking-tight text-white">{project.name}</p>
               <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
-              <div className="mt-3 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(projectValue(project.id))}</span><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+              <div className="mt-3 flex items-center justify-end gap-3"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
             </div>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[52px] leading-none font-[600] text-white">{data.projects.length}</p>
-            <span className="pb-1 text-sm font-semibold text-white/50">Projects</span>
+            <span className="pb-1 text-sm font-semibold text-white/50">Total Project</span>
           </div>
         </section>
         <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
