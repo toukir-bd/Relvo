@@ -1114,7 +1114,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[clamp(1.5rem,3vw,2.25rem)] font-[600] tracking-tight text-white">{client.name}</p>
+              <p className="truncate text-[clamp(1.5rem,3vw,2rem)] font-[600] tracking-tight text-white">{client.name}</p>
               <p className="mt-1 truncate text-sm font-medium text-white/55">{data.projects.filter((project) => project.clientId === client.id).length} projects · {currency.format(clientValue(client.id))}</p>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
