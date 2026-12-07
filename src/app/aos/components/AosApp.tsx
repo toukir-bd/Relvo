@@ -824,8 +824,8 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
   return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }
 
-function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" }) {
-  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : "bg-white/[.06] text-white/55";
+function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "rose" }) {
+  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : tone === "rose" ? "bg-red-400/15 text-red-400" : "bg-white/[.06] text-white/55";
   return <span className={`inline-flex rounded-full px-3
      py-1 text-[13px] font-[500] tracking-wider ${toneClass}`}>{children}</span>;
 }
@@ -1069,11 +1069,11 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
   const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
-  const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
+  const projectStatusTone = (status: Project["status"]): "default" | "orange" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "orange" : status === "On hold" ? "amber" : "default";
   const metrics = [
-    { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-emerald-200" },
-    { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "orange" as const, accent: "text-primary" },
-    { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "amber" as const, accent: "text-amber-100" },
+    { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-white" },
+    { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "orange" as const, accent: "text-white" },
+    { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "rose" as const, accent: "text-white" },
   ];
   const summaryCards = [
     { title: "Proposals", value: String(data.proposals.length).padStart(2, "0"), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
@@ -1111,40 +1111,48 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[2rem] leading-[2rem] font-[200] tracking-wider text-white">{client.name}</p>
+              <p className="truncate text-[2rem] leading-[2rem] font-[200] tracking-wider text-white/80">{client.name}</p>
               <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">Last Added</span>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
           <div className="mt-auto flex items-end justify-between pt-4">
-            <p className="text-[52px] leading-none font-[600] text-white">{String(data.clients.length).padStart(2, "0")}</p>
-            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/[.06] text-white/55">Total Clients</span>
+            <p className="text-[47px] leading-none font-[600] text-white">{String(data.clients.length).padStart(2, "0")}</p>
+            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Clients</span>
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
-          {topProjects.length ? <div className="mt-6 min-w-0">
+          {topProjects.length ? <div className="mt-7 mb-6 min-w-0">
             {topProjects.map((project) => <div key={project.id} className="min-w-0">
-              <p className="truncate text-[clamp(1.25rem,2.5vw,1.75rem)] font-[600] tracking-tight text-white">{project.name}</p>
-              <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</p>
-              <div className="mt-3 flex items-center justify-end gap-3"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+              <p className="truncate text-[25px] leading-[2rem] font-[300] tracking-wide text-white/80">{project.name}</p>
+              <div className="mt-1 flex items-center gap-2">
+                <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</span>
+                <div className="flex items-center justify-end"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
+              </div>
             </div>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
           <div className="mt-auto flex items-end justify-between pt-4">
-            <p className="text-[52px] leading-none font-[600] text-white">{String(data.projects.length).padStart(2, "0")}</p>
-            <span className="pb-1 text-sm font-semibold text-white/50">Total Project</span>
+            <p className="text-[47px] leading-none font-[600] text-white">{String(data.projects.length).padStart(2, "0")}</p>
+            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Projects</span>
           </div>
         </section>
-        <section aria-labelledby="aos-activity-title" className="relative min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-          <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
-          <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent invoices</h4>
-          {recentInvoices.length ? <div className="mt-7 divide-y divide-white/[.08]">
-            {recentInvoices.map((invoice) => <article key={invoice.id} className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+        <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
+            <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent Invoices</h4>
+            <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
+          </div>
+          {recentInvoices.length ? <div className="mt-7 flex flex-col gap-3">
+            {recentInvoices.map((invoice) => 
+            <article key={invoice.id} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-6">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-[600] tracking-[.5px] text-white">{projectName(invoice.projectId)}</p>
-                <p className="mt-1 truncate text-sm font-medium text-white/50">{data.clients.find((client) => client.id === invoice.clientId)?.name || "Client"} · {invoice.number}</p>
+                <p className="truncate text-[17px] font-[500] tracking-wide text-white">{projectName(invoice.projectId)}</p>
+                <p className="mt-1 truncate text-[14px] font-[600] text-white/60">{data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name || "Milestone not set"}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-3"><span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span><Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag></div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span>
+                <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag>
+              </div>
             </article>)}
           </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
         </section>
