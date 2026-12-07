@@ -1072,12 +1072,12 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const projectStatusTone = (status: Project["status"]): "default" | "lime" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "lime" : status === "On hold" ? "amber" : "default";
   const metrics = [
     { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-emerald-200" },
-    { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "lime" as const, accent: "text-primary" },
+    { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "orange" as const, accent: "text-primary" },
     { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "amber" as const, accent: "text-amber-100" },
   ];
   const summaryCards = [
-    { title: "Proposals", value: String(data.proposals.length), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
-    { title: "Invoices", value: String(data.invoices.length), badge: "Awaiting", tone: "orange" as const, accent: "text-white", page: "invoices" as const },
+    { title: "Proposals", value: String(data.proposals.length).padStart(2, "0"), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
+    { title: "Invoices", value: String(data.invoices.length).padStart(2, "0"), badge: "Awaiting", tone: "orange" as const, accent: "text-white", page: "invoices" as const },
     { title: "Available funds", value: currency.format(collected - costs), badge: "Available", tone: "lime" as const, accent: "text-primary", page: "account" as const },
   ];
   const chartPoints = (key: "invoiced" | "target" | "collected") => months.map((month, index) => ({
@@ -1109,15 +1109,15 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
         <section aria-labelledby="aos-client-card-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
           <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
-          {topClients.length ? <div className="mt-6 min-w-0">
+          {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[clamp(1.5rem,3vw,2rem)] font-[600] tracking-tight text-white">{client.name}</p>
-              <p className="mt-1 truncate text-sm font-medium text-white/55">Last Added</p>
+              <p className="truncate text-[2rem] leading-[2rem] font-[200] tracking-wider text-white">{client.name}</p>
+              <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">Last Added</span>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
           <div className="mt-auto flex items-end justify-between pt-4">
-            <p className="text-[52px] leading-none font-[600] text-white">{data.clients.length}</p>
-            <span className="pb-1 text-sm font-semibold text-white/50">Total Clients</span>
+            <p className="text-[52px] leading-none font-[600] text-white">{String(data.clients.length).padStart(2, "0")}</p>
+            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/[.06] text-white/55">Total Clients</span>
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
@@ -1131,7 +1131,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             </div>)}
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
           <div className="mt-auto flex items-end justify-between pt-4">
-            <p className="text-[52px] leading-none font-[600] text-white">{data.projects.length}</p>
+            <p className="text-[52px] leading-none font-[600] text-white">{String(data.projects.length).padStart(2, "0")}</p>
             <span className="pb-1 text-sm font-semibold text-white/50">Total Project</span>
           </div>
         </section>
