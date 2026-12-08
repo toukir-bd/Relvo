@@ -1143,17 +1143,24 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
           </div>
           {recentInvoices.length ? <div className="mt-7 flex flex-col gap-3">
-            {recentInvoices.map((invoice) => 
-            <article key={invoice.id} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-6">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-[500] tracking-wide text-white">{projectName(invoice.projectId)}</p>
-                <p className="mt-1 truncate text-[14px] font-[600] text-white/60">{data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name || "Milestone not set"}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span>
-                <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag>
-              </div>
-            </article>)}
+            {recentInvoices.map((invoice) => {
+              const client = data.clients.find((item) => item.id === invoice.clientId)?.name || "Client not set";
+              const milestone = data.milestones.find((item) => item.id === invoice.milestoneId)?.name || "Milestone not set";
+              return <article key={invoice.id} className="relative flex min-h-[160px] min-w-0 flex-col rounded-[36px] bg-white/3 p-5 backdrop-blur-[.55px] sm:p-6">
+                <div className="min-w-0 space-y-1">
+                  <p className="truncate text-[16px] font-[600] tracking-wide text-white">{client}</p>
+                  <p className="truncate text-[14px] font-[500] text-white/70">{projectName(invoice.projectId)}</p>
+                  <p className="truncate text-[13px] font-[500] text-white/50">{milestone}</p>
+                </div>
+                <div className="mt-auto flex min-w-0 items-end justify-between gap-3 pt-4">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-sm font-semibold text-white/80">{currency.format(Number(invoice.amount) || 0)}</span>
+                    <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag>
+                  </div>
+                  <span className="truncate text-right text-[12px] font-[500] tracking-wide text-white/45">{invoice.number}</span>
+                </div>
+              </article>;
+            })}
           </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
         </section>
       </div>
