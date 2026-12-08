@@ -571,13 +571,13 @@ export default function AosApp() {
             </div>
           </header>
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className={`${activePage === "dashboard" ? "text-[clamp(2rem,4.5vw,3rem)]" : "text-[clamp(1.6rem,4vw,2.6rem)]"} tracking-tight`}>{pageTitle[activePage]}</h1>
-                <p className="max-w-3xl text-[18px] font-[500] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
+                <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] leading-[2.6rem] font-normal tracking-tight">{pageTitle[activePage]}</h1>
+                <p className="max-w-3xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
-                {activePage === "dashboard" && <time className="text-sm font-semibold text-white/55">{dashboardDateTime}</time>}
+                {activePage === "dashboard" && <time className="uppercase inline-flex rounded-full px-4 py-1 text-[14px] font-[600] tracking-wider bg-[#bbff00]/10 text-white/80">{dashboardDateTime}</time>}
                 <label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]">
                   <Users size={15} />
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
@@ -826,15 +826,14 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
 
 function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "rose" }) {
   const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : tone === "rose" ? "bg-red-400/15 text-red-400" : "bg-white/[.06] text-white/55";
-  return <span className={`inline-flex rounded-full px-3
-     py-1 text-[13px] font-[500] tracking-wider ${toneClass}`}>{children}</span>;
+  return <span className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide ${toneClass}`}>{children}</span>;
 }
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
   return <Panel title="Clients" subtitle="Add the client after your first conversation, then create their project." showHeading={false}>
-    {clients.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3">
+    {clients.length ? <div className="overflow-x-auto rounded-2xl bg-white/4 backdrop-blur-[.55px]">
       <table className="w-full min-w-[720px] text-left text-base">
-        <thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white">
+        <thead className="bg-white/1 backdrop-blur-[.55px] text-[13px] font-bold uppercase tracking-[.5px] text-white">
           <tr>
             <th className="px-4 py-3">Client</th>
             <th className="px-4 py-3">Contact</th>
@@ -845,7 +844,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
         </thead>
         <tbody className="divide-y divide-white/[.07]">
           {clients.map((client) =>
-            <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
+            <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-primary/3">
               <td className="px-4 py-4">
                 <p className="font-semibold text-white">
                   {client.name}, <span className="mt-1 text-sm font-semibold text-white/50 tracking-wide">{client.country || "Client"}</span>
@@ -1039,14 +1038,16 @@ function buildSalesMonths(invoices: Invoice[], proposals: Proposal[]): SalesMont
 }
 
 function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onNavigate: (page: WorkflowPage) => void }) {
-  const [activeChartPoint, setActiveChartPoint] = useState<{ x: number; y: number; month: string; series: string; value: number } | null>(null);
   const months = buildSalesMonths(data.invoices, data.proposals);
   const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.target, month.collected]));
-  const chartMax = Math.max(5000, Math.ceil(maxValue / 1000) * 1000);
+  const rawStep = maxValue > 0 ? maxValue / 4 : 1;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const tickStep = Math.ceil(rawStep / magnitude) * magnitude;
+  const chartMax = tickStep * 4;
   const chart = { left: 62, right: 880, top: 20, bottom: 232 };
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
-  const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+  const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
   const projectValue = (projectId: string) => {
     const milestoneTotal = data.milestones
       .filter((milestone) => milestone.projectId === projectId)
@@ -1063,7 +1064,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const topProjects = [...data.projects]
     .sort((a, b) => projectValue(b.id) - projectValue(a.id) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 1);
-  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
+  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 2);
   const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
   const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
@@ -1109,13 +1110,13 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[2rem] leading-[2rem] font-[200] tracking-wider text-white/80">{client.name}</p>
+              <p className="truncate text-[2rem] leading-[38px] font-[200] tracking-wider text-white/80">{client.name}</p>
               <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">Last Added</span>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[47px] leading-none font-[600] text-white">{String(data.clients.length).padStart(2, "0")}</p>
-            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Clients</span>
+            <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">Total Clients</span>
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
@@ -1132,7 +1133,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[47px] leading-none font-[600] text-white">{String(data.projects.length).padStart(2, "0")}</p>
-            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Projects</span>
+            <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">Total Projects</span>
           </div>
         </section>
         <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
@@ -1140,22 +1141,20 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent Invoices</h4>
             <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
           </div>
-          {recentInvoices.length ? <div className="mt-7 flex flex-col gap-3">
+          {recentInvoices.length ? <div className="mt-5 flex flex-col gap-2">
             {recentInvoices.map((invoice) => {
               const client = data.clients.find((item) => item.id === invoice.clientId)?.name || "Client not set";
               const milestone = data.milestones.find((item) => item.id === invoice.milestoneId)?.name || "Milestone not set";
-              return <article key={invoice.id} className="relative flex min-h-[160px] min-w-0 flex-col rounded-[36px] bg-white/3 p-5 backdrop-blur-[.55px] sm:p-6">
+              return <article key={invoice.id} className="relative flex min-w-0 flex-col rounded-[36px] bg-white/.8 p-5 backdrop-blur-[.55px] sm:p-6">
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-[16px] font-[600] tracking-wide text-white">{client}</p>
-                  <p className="truncate text-[14px] font-[500] text-white/70">{projectName(invoice.projectId)}</p>
-                  <p className="truncate text-[13px] font-[500] text-white/50">{milestone}</p>
+                  <p className="truncate text-[14px] font-[600] tracking-wide text-white/80">{projectName(invoice.projectId)}
+                    <span className="truncate text-[14px] font-[600] text-white/70 tracking-wide">. {client}</span>
+                  </p>
+                  <p className="truncate text-[14px] font-[500] text-white/50 tracking-wider">{milestone}</p>
                 </div>
                 <div className="mt-auto flex min-w-0 items-end justify-between gap-3 pt-4">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 text-sm font-semibold text-white/80">{currency.format(Number(invoice.amount) || 0)}</span>
-                    <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag>
-                  </div>
-                  <span className="truncate text-right text-[12px] font-[500] tracking-wide text-white/45">{invoice.number}</span>
+                  <span className="truncate text-2xl leading-[1] font-semibold tracking-wide sm:text-[22px] text-white">{currency.format(Number(invoice.amount) || 0)}</span>
+                  <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">{invoice.number}</span>
                 </div>
               </article>;
             })}
@@ -1178,14 +1177,13 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <div>
             <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Sales preview</h4>
           </div>
-          <div className="relative mt-6 w-full" onMouseLeave={() => setActiveChartPoint(null)}>
+          <div className="mt-6 w-full">
             <svg role="img" aria-label="Monthly sales, approved proposal value, and collections for the past twelve months" viewBox="0 0 900 290" className="h-auto w-full overflow-visible">
               {[0, 1, 2, 3, 4].map((tick) => {
                 const y = chart.bottom - (chartHeight * tick) / 4;
-                const value = (chartMax * tick) / 4;
                 return <g key={tick}>
                   <line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 10%)" strokeDasharray={tick === 0 ? undefined : "4 7"} />
-                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(value)}</text>
+                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text>
                 </g>;
               })}
               {months.map((month, index) => {
@@ -1197,26 +1195,13 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
               <path d={collectedPath} fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {months.map((month, index) => {
                 const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
-                const point = (series: string, value: number, color: string) => {
-                  const y = chart.bottom - (value / chartMax) * chartHeight;
-                  const activate = () => setActiveChartPoint({ x, y, month: month.label, series, value });
-                  return <g key={`${month.key}-${series}`} className="cursor-pointer" onMouseEnter={activate} onFocus={activate} onBlur={() => setActiveChartPoint(null)}>
-                    <circle cx={x} cy={y} r="10" fill="transparent" tabIndex={0} role="img" aria-label={`${month.label}: ${series} ${currency.format(value)}`} />
-                    <circle cx={x} cy={y} r={activeChartPoint?.month === month.label && activeChartPoint.series === series ? 5 : 3} fill={color} pointerEvents="none" />
-                    <title>{`${month.label}: ${series} ${currency.format(value)}`}</title>
-                  </g>;
-                };
                 return <g key={`${month.key}-points`}>
-                  {point("Sales", month.invoiced, "#bbff00")}
-                  {point("Approved proposals", month.target, "#fb7185")}
-                  {point("Collections", month.collected, "#fbbf24")}
+                  <circle cx={x} cy={chart.bottom - (month.invoiced / chartMax) * chartHeight} r="3" fill="#bbff00"><title>{`${month.label}: Sales ${currency.format(month.invoiced)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.target / chartMax) * chartHeight} r="3" fill="#fb7185"><title>{`${month.label}: Approved proposals ${currency.format(month.target)}`}</title></circle>
+                  <circle cx={x} cy={chart.bottom - (month.collected / chartMax) * chartHeight} r="3" fill="#fbbf24"><title>{`${month.label}: Collections ${currency.format(month.collected)}`}</title></circle>
                 </g>;
               })}
             </svg>
-            {activeChartPoint && <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap rounded-lg border border-white/10 bg-[#07110e]/95 px-3 py-2 text-xs font-semibold text-white shadow-xl" style={{ left: `${(activeChartPoint.x / 900) * 100}%`, top: `${(activeChartPoint.y / 290) * 100}%` }}>
-              <span className="block text-white/55">{activeChartPoint.month} · {activeChartPoint.series}</span>
-              <span>{currency.format(activeChartPoint.value)}</span>
-            </div>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
@@ -1335,7 +1320,26 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.filter((page) => page.id !== "dashboard").findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.filter((page) => page.id !== "dashboard").findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p>
+          <h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2>
+        </div>
+        <button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5">
+          <X size={18} />
+        </button>
+      </div>
+      <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
+        <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
+          <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
+            <Check size={16} />Save {singular[kind].toLowerCase()}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>;
 }
 
 function editorDefaults(kind: EditorKind, data: AosData): Record<string, string> {
