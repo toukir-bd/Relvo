@@ -821,7 +821,7 @@ function RowActionMenu({ label, children }: { label: string; children: ReactNode
 
 function MenuAction({ children, onClick, disabled = false, tone = "default" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "default" | "success" | "danger" | "info" }) {
   const toneClass = tone === "danger" ? "text-rose-200 hover:bg-rose-400/10" : tone === "success" ? "text-emerald-200 hover:bg-emerald-400/10" : tone === "info" ? "text-sky-200 hover:bg-sky-400/10" : "text-white/75 hover:bg-white/[.06] hover:text-white";
-  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
+  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-full px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }
 
 function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "rose" }) {
