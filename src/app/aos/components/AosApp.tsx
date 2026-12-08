@@ -1039,16 +1039,14 @@ function buildSalesMonths(invoices: Invoice[], proposals: Proposal[]): SalesMont
 }
 
 function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onNavigate: (page: WorkflowPage) => void }) {
+  const [activeChartPoint, setActiveChartPoint] = useState<{ x: number; y: number; month: string; series: string; value: number } | null>(null);
   const months = buildSalesMonths(data.invoices, data.proposals);
   const maxValue = Math.max(0, ...months.flatMap((month) => [month.invoiced, month.target, month.collected]));
-  const rawStep = maxValue > 0 ? maxValue / 4 : 1;
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const tickStep = Math.ceil(rawStep / magnitude) * magnitude;
-  const chartMax = tickStep * 4;
+  const chartMax = Math.max(5000, Math.ceil(maxValue / 1000) * 1000);
   const chart = { left: 62, right: 880, top: 20, bottom: 232 };
   const chartHeight = chart.bottom - chart.top;
   const chartWidth = chart.right - chart.left;
-  const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
+  const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
   const projectValue = (projectId: string) => {
     const milestoneTotal = data.milestones
       .filter((milestone) => milestone.projectId === projectId)
@@ -1180,13 +1178,14 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <div>
             <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Sales preview</h4>
           </div>
-          <div className="mt-6 w-full">
+          <div className="relative mt-6 w-full" onMouseLeave={() => setActiveChartPoint(null)}>
             <svg role="img" aria-label="Monthly sales, approved proposal value, and collections for the past twelve months" viewBox="0 0 900 290" className="h-auto w-full overflow-visible">
               {[0, 1, 2, 3, 4].map((tick) => {
                 const y = chart.bottom - (chartHeight * tick) / 4;
+                const value = (chartMax * tick) / 4;
                 return <g key={tick}>
                   <line x1={chart.left} x2={chart.right} y1={y} y2={y} stroke="rgb(255 255 255 / 10%)" strokeDasharray={tick === 0 ? undefined : "4 7"} />
-                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(tickStep * tick)}</text>
+                  <text x={chart.left - 12} y={y + 4} textAnchor="end" fill="rgb(255 255 255 / 45%)" fontSize="11">{compactCurrency.format(value)}</text>
                 </g>;
               })}
               {months.map((month, index) => {
@@ -1198,13 +1197,26 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
               <path d={collectedPath} fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {months.map((month, index) => {
                 const x = chart.left + (chartWidth * index) / Math.max(1, months.length - 1);
+                const point = (series: string, value: number, color: string) => {
+                  const y = chart.bottom - (value / chartMax) * chartHeight;
+                  const activate = () => setActiveChartPoint({ x, y, month: month.label, series, value });
+                  return <g key={`${month.key}-${series}`} className="cursor-pointer" onMouseEnter={activate} onFocus={activate} onBlur={() => setActiveChartPoint(null)}>
+                    <circle cx={x} cy={y} r="10" fill="transparent" tabIndex={0} role="img" aria-label={`${month.label}: ${series} ${currency.format(value)}`} />
+                    <circle cx={x} cy={y} r={activeChartPoint?.month === month.label && activeChartPoint.series === series ? 5 : 3} fill={color} pointerEvents="none" />
+                    <title>{`${month.label}: ${series} ${currency.format(value)}`}</title>
+                  </g>;
+                };
                 return <g key={`${month.key}-points`}>
-                  <circle cx={x} cy={chart.bottom - (month.invoiced / chartMax) * chartHeight} r="3" fill="#bbff00"><title>{`${month.label}: Sales ${currency.format(month.invoiced)}`}</title></circle>
-                  <circle cx={x} cy={chart.bottom - (month.target / chartMax) * chartHeight} r="3" fill="#fb7185"><title>{`${month.label}: Approved proposals ${currency.format(month.target)}`}</title></circle>
-                  <circle cx={x} cy={chart.bottom - (month.collected / chartMax) * chartHeight} r="3" fill="#fbbf24"><title>{`${month.label}: Collections ${currency.format(month.collected)}`}</title></circle>
+                  {point("Sales", month.invoiced, "#bbff00")}
+                  {point("Approved proposals", month.target, "#fb7185")}
+                  {point("Collections", month.collected, "#fbbf24")}
                 </g>;
               })}
             </svg>
+            {activeChartPoint && <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap rounded-lg border border-white/10 bg-[#07110e]/95 px-3 py-2 text-xs font-semibold text-white shadow-xl" style={{ left: `${(activeChartPoint.x / 900) * 100}%`, top: `${(activeChartPoint.y / 290) * 100}%` }}>
+              <span className="block text-white/55">{activeChartPoint.month} · {activeChartPoint.series}</span>
+              <span>{currency.format(activeChartPoint.value)}</span>
+            </div>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
