@@ -11,11 +11,13 @@ type SplashProps = {
 const ZOOM_START = 0.28;
 const ZOOM_END = 0.86;
 const VIDEO_PLAY_START = ZOOM_END;
+const VIDEO_LOAD_START = 0.08;
 
 export default function Focus({ lenis }: SplashProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const windowRef = useRef<HTMLSpanElement>(null);
+  const videoReadyRef = useRef(false);
   const playbackStartedRef = useRef(false);
 
   useEffect(() => {
@@ -37,39 +39,51 @@ export default function Focus({ lenis }: SplashProps) {
 
     video.pause();
     video.currentTime = 0;
+    videoReadyRef.current = video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    playbackStartedRef.current = false;
+    let latestScroll = lenis?.scroll ?? window.scrollY;
 
     const update = (scroll: number) => {
+      latestScroll = scroll;
       const rect = section.getBoundingClientRect();
       const sectionTop = scroll + rect.top;
       const travel = Math.max(1, section.offsetHeight - window.innerHeight);
       const progress = Math.max(0, Math.min(1, (scroll - sectionTop) / travel));
-      if (allowVideo && progress >= VIDEO_PLAY_START - 0.18) loadVideo();
+      if (allowVideo && progress >= VIDEO_LOAD_START) loadVideo();
       const zoomProgress = Math.max(
         0,
         Math.min(1, (progress - ZOOM_START) / (ZOOM_END - ZOOM_START)),
       );
-      const scale = allowVideo ? zoomProgress * zoomProgress * (3 - 2 * zoomProgress) : 0;
+      const videoReady = allowVideo && (videoReadyRef.current || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
+      if (videoReady) videoReadyRef.current = true;
+      const scale = videoReady ? zoomProgress * zoomProgress * (3 - 2 * zoomProgress) : 0;
       videoWindow.style.transform = `translate(-50%, -50%) scale(${scale})`;
 
-      if (progress >= VIDEO_PLAY_START && !playbackStartedRef.current) {
-        if (!allowVideo) return;
-        loadVideo();
-        // Wait until frame zero has been decoded before exposing playback.
-        // Starting play() while the source is still loading can show a black
-        // frame while the zoomed video window is already covering the page.
-        const startPlayback = () => {
+      if (progress < VIDEO_PLAY_START) {
+        if (playbackStartedRef.current) {
+          video.pause();
           video.currentTime = 0;
-          videoWindow.classList.add("is-playing");
-          playbackStartedRef.current = true;
-          void video.play().catch(() => {
-            playbackStartedRef.current = false;
-          });
-        };
-        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) startPlayback();
-        else video.addEventListener("loadeddata", startPlayback, { once: true });
+          videoWindow.classList.remove("is-playing");
+          playbackStartedRef.current = false;
+        }
+        return;
       }
+
+      if (!videoReady || playbackStartedRef.current) return;
+      video.currentTime = 0;
+      videoWindow.classList.add("is-playing");
+      playbackStartedRef.current = true;
+      void video.play().catch(() => {
+        playbackStartedRef.current = false;
+        videoWindow.classList.remove("is-playing");
+      });
     };
 
+    const onVideoReady = () => {
+      videoReadyRef.current = true;
+      update(latestScroll);
+    };
+    video.addEventListener("loadeddata", onVideoReady);
     const onLenisScroll = ({ scroll }: { scroll: number }) => update(scroll);
     const onNativeScroll = () => update(window.scrollY);
     if (lenis) {
@@ -80,6 +94,7 @@ export default function Focus({ lenis }: SplashProps) {
       onNativeScroll();
     }
     return () => {
+      video.removeEventListener("loadeddata", onVideoReady);
       if (lenis) lenis.off("scroll", onLenisScroll);
       else window.removeEventListener("scroll", onNativeScroll);
     };

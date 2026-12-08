@@ -571,13 +571,13 @@ export default function AosApp() {
             </div>
           </header>
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className={`${activePage === "dashboard" ? "text-[clamp(2rem,4.5vw,3rem)]" : "text-[clamp(1.6rem,4vw,2.6rem)]"} tracking-tight`}>{pageTitle[activePage]}</h1>
-                <p className="max-w-3xl text-[18px] font-[500] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
+                <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] leading-[2.6rem] font-normal tracking-tight">{pageTitle[activePage]}</h1>
+                <p className="max-w-3xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
-                {activePage === "dashboard" && <time className="text-sm font-semibold text-white/55">{dashboardDateTime}</time>}
+                {activePage === "dashboard" && <time className="uppercase inline-flex rounded-full px-4 py-1 text-[14px] font-[600] tracking-wider bg-[#bbff00]/10 text-white/80">{dashboardDateTime}</time>}
                 <label className="flex h-10 w-full min-w-[190px] items-center gap-2 rounded-xl border border-white/10 px-3 text-white/40 md:hidden sm:w-[220px]">
                   <Users size={15} />
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
@@ -826,15 +826,26 @@ function MenuAction({ children, onClick, disabled = false, tone = "default" }: {
 
 function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "rose" }) {
   const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : tone === "rose" ? "bg-red-400/15 text-red-400" : "bg-white/[.06] text-white/55";
-  return <span className={`inline-flex rounded-full px-3
-     py-1 text-[13px] font-[500] tracking-wider ${toneClass}`}>{children}</span>;
+  return <span className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide ${toneClass}`}>{children}</span>;
 }
+
+function projectStatusTone(status: Project["status"]): "default" | "orange" | "amber" | "green" {
+  if (status === "Done") return "green";
+  if (status === "In progress") return "orange";
+  if (status === "On hold") return "amber";
+  return "default";
+}
+
+const AOS_TABLE_WRAP = "overflow-x-auto rounded-2xl bg-white/4 backdrop-blur-[.55px]";
+const AOS_TABLE_HEAD = "bg-white/1 backdrop-blur-[.55px] text-[13px] font-bold uppercase tracking-[.5px] text-white";
+const AOS_TABLE_BODY = "divide-y divide-white/[.07]";
+const AOS_TABLE_ROW = "transition-colors font-[500] tracking-wide hover:bg-primary/3";
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
   return <Panel title="Clients" subtitle="Add the client after your first conversation, then create their project." showHeading={false}>
-    {clients.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3">
+    {clients.length ? <div className={AOS_TABLE_WRAP}>
       <table className="w-full min-w-[720px] text-left text-base">
-        <thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white">
+        <thead className={AOS_TABLE_HEAD}>
           <tr>
             <th className="px-4 py-3">Client</th>
             <th className="px-4 py-3">Contact</th>
@@ -843,9 +854,9 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
             <th className="w-20 px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[.07]">
+        <tbody className={AOS_TABLE_BODY}>
           {clients.map((client) =>
-            <tr key={client.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
+            <tr key={client.id} className={AOS_TABLE_ROW}>
               <td className="px-4 py-4">
                 <p className="font-semibold text-white">
                   {client.name}, <span className="mt-1 text-sm font-semibold text-white/50 tracking-wide">{client.country || "Client"}</span>
@@ -878,7 +889,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
 
 function ProjectsPage({ rows, clientName, milestoneCount, onEdit, onDelete, onManageMilestones, onAddProposal, onNext }: { rows: Project[]; clientName: (id: string) => string; milestoneCount: (id: string) => number; onEdit: (id: string) => void; onDelete: (id: string) => void; onManageMilestones: (project: Project) => void; onAddProposal: (project: Project) => void; onNext: () => void }) {
   return <Panel title="Projects" subtitle="Create a project for a client, then add its milestones and proposal." showHeading={false}>
-    {rows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[850px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((project) => <tr key={project.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={project.status === "Done" ? "green" : project.status === "On hold" ? "amber" : "lime"}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="success" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="info" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction onClick={() => onEdit(project.id)}>Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
+    {rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[850px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((project) => <tr key={project.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="success" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="info" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction onClick={() => onEdit(project.id)}><Pencil size={15} />Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
     {rows.length > 0 && <NextStep text="Next step: add milestones to a project." onClick={onNext} />}
   </Panel>;
 }
@@ -940,7 +951,7 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
 function ProposalsPage({ data, rows, clientName, busyId, onSend, onPreview, onDownload, onEdit, onDelete, onStatus }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void }) {
   const projectsWithMilestones = data.projects.filter((project) => data.milestones.some((milestone) => milestone.projectId === project.id));
   return <Panel title="Proposals" subtitle="Prepare one proposal with the complete milestone schedule for a project. Revise it when needed, then email the latest version." showHeading={false}>
-    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[820px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((proposal) => { const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-4"><div className="flex flex-wrap items-baseline gap-x-2"><p className="font-semibold text-white">{proposal.title}</p><span className="text-sm font-semibold text-white/55">v{proposal.version || 1}</span></div></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}>Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
+    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[820px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((proposal) => { const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><div className="flex flex-wrap items-baseline gap-x-2"><p className="font-semibold text-white">{proposal.title}</p><span className="text-sm font-semibold text-white/55">v{proposal.version || 1}</span></div></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}><Pencil size={15} />Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
   </Panel>;
 }
 
@@ -964,13 +975,13 @@ function InvoicesPage({ rows, projectFilter, milestones, proposals, invoiceFor, 
     return <section key={projectId} className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#0c1713]"><header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] bg-white/[.025] px-4 py-4 sm:px-5"><div><h3 className="text-base font-bold text-white">{projectName(projectId)}</h3><p className="mt-1 text-sm font-semibold text-white/50">{clientName(approvedProposal?.clientId ?? "")}</p></div><div className="flex items-center gap-3"><Tag tone="green">Proposal approved</Tag><span className="text-sm font-bold text-white/70">{projectMilestones.length} milestone{projectMilestones.length === 1 ? "" : "s"}</span></div></header><div className="divide-y divide-white/[.08] px-4 sm:px-5">{projectMilestones.map((milestone) => <div key={milestone.id} className="flex flex-wrap items-center justify-between gap-4 py-4"><div className="min-w-[220px] flex-1"><p className="text-base font-bold text-white">{milestone.name}</p><p className="mt-1 text-sm font-semibold text-white/50">Due {milestone.dueDate || "Not set"}</p></div><p className="text-base font-bold text-white">{currency.format(Number(milestone.amount) || 0)}</p><button type="button" onClick={() => onCreateInvoice(milestone)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#bbff00] px-4 text-base font-bold text-[#07100d] transition hover:bg-[#d2ff59]"><ReceiptText size={16} />Create invoice</button></div>)}</div></section>;
   })}</div></Panel>}
     <Panel title="Invoices" subtitle="Send each milestone invoice, track due dates, and record payments." showHeading={false}>
-      {visibleRows.length ? <div className="overflow-x-auto rounded-2xl bg-primary/3"><table className="w-full min-w-[900px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Milestone</th><th className="px-4 py-3">Issue date</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead>{invoicesByProject.map(([projectId, projectInvoices]) => <tbody key={projectId} className="divide-y divide-white/[.07]"><tr className="bg-[#bbff00]/[.045]"><th colSpan={7} className="px-4 py-3 text-left"><div className="flex flex-wrap items-center justify-between gap-2"><div><span className="text-base font-bold text-white">{projectName(projectId)}</span><span className="ml-3 text-sm font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span></div><span className="text-sm font-bold text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span></div></th></tr>{projectInvoices.map((invoice) => <InvoiceTableRow key={invoice.id} invoice={invoice} milestoneName={milestoneName} busyId={busyId} onSend={onSend} onMarkPaid={onMarkPaid} onDelete={onDelete} onPreview={onPreview} onDownload={onDownload} />)}</tbody>)}</table></div> : <EmptyState title={projectFilter ? "No invoices for this project" : readyMilestones.length ? "Create your first milestone invoice" : "No invoices yet"} detail={projectFilter && !readyMilestones.length ? "No invoices or approved milestones are recorded for this project yet." : readyMilestones.length ? "Start with the approved milestones above. Each one gets its own invoice." : "When a proposal is approved, its milestones will appear here for individual invoicing."} />}
+      {visibleRows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[900px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Milestone</th><th className="px-4 py-3">Issue date</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead>{invoicesByProject.map(([projectId, projectInvoices]) => <tbody key={projectId} className={AOS_TABLE_BODY}><tr className="bg-[#bbff00]/[.045]"><th colSpan={7} className="px-4 py-3 text-left"><div className="flex flex-wrap items-center justify-between gap-2"><div><span className="text-base font-bold text-white">{projectName(projectId)}</span><span className="ml-3 text-sm font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span></div><span className="text-sm font-bold text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span></div></th></tr>{projectInvoices.map((invoice) => <InvoiceTableRow key={invoice.id} invoice={invoice} milestoneName={milestoneName} busyId={busyId} onSend={onSend} onMarkPaid={onMarkPaid} onDelete={onDelete} onPreview={onPreview} onDownload={onDownload} />)}</tbody>)}</table></div> : <EmptyState title={projectFilter ? "No invoices for this project" : readyMilestones.length ? "Create your first milestone invoice" : "No invoices yet"} detail={projectFilter && !readyMilestones.length ? "No invoices or approved milestones are recorded for this project yet." : readyMilestones.length ? "Start with the approved milestones above. Each one gets its own invoice." : "When a proposal is approved, its milestones will appear here for individual invoicing."} />}
     </Panel></div>;
 }
 
 function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, onDelete, onPreview, onDownload }: { invoice: Invoice; milestoneName: (id: string) => string; busyId: string; onSend: (invoice: Invoice, action: "invoice" | "receipt") => void; onMarkPaid: (invoice: Invoice) => void; onDelete: (id: string) => void; onPreview: (invoice: Invoice) => void; onDownload: (invoice: Invoice) => void }) {
   const late = invoice.status !== "Paid" && Boolean(invoice.dueDate) && invoice.dueDate < today();
-  return <tr className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]">
+  return <tr className={AOS_TABLE_ROW}>
     <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
     <td className="px-4 py-4 text-white/65"><p>{milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
     <td className="px-4 py-4 text-white/55">{invoice.issueDate || "—"}</td>
@@ -982,7 +993,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
 }
 
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void }) {
-  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid" /><AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" /><AccountMetric title="Expenses" amount={costs} note="Expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className="overflow-x-auto rounded-2xl bg-primary/3">{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className="bg-white/1 text-[13px] font-bold uppercase tracking-[.5px] text-white"><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className="divide-y divide-white/[.07]">{data.expenses.map((expense) => <tr key={expense.id} className="transition-colors font-[500] tracking-wide hover:bg-white/[.025]"><td className="px-4 py-3 font-semibold text-white">{expense.name}</td><td className="px-4 py-3 text-white/55">{expense.category || "General"}</td><td className="px-4 py-3 text-white/55">{expense.date || "—"}</td><td className="px-4 py-3 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
+  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid" /><AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" /><AccountMetric title="Expenses" amount={costs} note="Expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className={AOS_TABLE_WRAP}>{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{data.expenses.map((expense) => <tr key={expense.id} className={AOS_TABLE_ROW}><td className="px-4 py-4 font-semibold text-white">{expense.name}</td><td className="px-4 py-4 text-white/55">{expense.category || "General"}</td><td className="px-4 py-4 text-white/55">{expense.date || "—"}</td><td className="px-4 py-4 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
 }
 
 function AccountMetric({ title, amount, note }: { title: string; amount: number; note: string }) {
@@ -1065,11 +1076,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const topProjects = [...data.projects]
     .sort((a, b) => projectValue(b.id) - projectValue(a.id) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 1);
-  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 4);
-  const approved = data.proposals.filter((proposal) => proposal.status === "Approved").length;
+  const recentInvoices = [...data.invoices].sort((a, b) => (b.issueDate || b.createdAt).localeCompare(a.issueDate || a.createdAt)).slice(0, 2);
   const sent = data.invoices.filter((invoice) => invoice.status === "Sent").length;
   const projectName = (id: string) => data.projects.find((project) => project.id === id)?.name || "Project";
-  const projectStatusTone = (status: Project["status"]): "default" | "orange" | "amber" | "green" => status === "Done" ? "green" : status === "In progress" ? "orange" : status === "On hold" ? "amber" : "default";
   const metrics = [
     { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-white" },
     { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "orange" as const, accent: "text-white" },
@@ -1111,13 +1120,13 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[2rem] leading-[2rem] font-[200] tracking-wider text-white/80">{client.name}</p>
+              <p className="truncate text-[2rem] leading-[38px] font-[200] tracking-wider text-white/80">{client.name}</p>
               <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">Last Added</span>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[47px] leading-none font-[600] text-white">{String(data.clients.length).padStart(2, "0")}</p>
-            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Clients</span>
+            <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">Total Clients</span>
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
@@ -1134,26 +1143,31 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div> : <EmptyState title="No projects yet" detail="Create a project to track its progress here." />}
           <div className="mt-auto flex items-end justify-between pt-4">
             <p className="text-[47px] leading-none font-[600] text-white">{String(data.projects.length).padStart(2, "0")}</p>
-            <span className="inline-flex rounded-full px-3 py-1 text-[13px] font-[500] tracking-wider bg-white/8 text-white/60">Total Projects</span>
+            <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">Total Projects</span>
           </div>
         </section>
-        <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
+        <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-primary/6 backdrop-blur-[.55px] p-2">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
             <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent Invoices</h4>
             <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
           </div>
-          {recentInvoices.length ? <div className="mt-7 flex flex-col gap-3">
-            {recentInvoices.map((invoice) => 
-            <article key={invoice.id} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-6">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-[500] tracking-wide text-white">{projectName(invoice.projectId)}</p>
-                <p className="mt-1 truncate text-[14px] font-[600] text-white/60">{data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name || "Milestone not set"}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-sm font-semibold text-white/70">{currency.format(Number(invoice.amount) || 0)}</span>
-                <Tag tone={invoice.status === "Paid" ? "green" : invoice.status === "Sent" ? "lime" : "default"}>{invoice.status}</Tag>
-              </div>
-            </article>)}
+          {recentInvoices.length ? <div className="mt-5 flex flex-col gap-2">
+            {recentInvoices.map((invoice) => {
+              const client = data.clients.find((item) => item.id === invoice.clientId)?.name || "Client not set";
+              const milestone = data.milestones.find((item) => item.id === invoice.milestoneId)?.name || "Milestone not set";
+              return <article key={invoice.id} className="relative flex min-w-0 flex-col rounded-[36px] bg-white/.8 p-5 backdrop-blur-[.55px] sm:p-6">
+                <div className="min-w-0 space-y-1">
+                  <p className="truncate text-[14px] font-[600] tracking-wide text-white/80">{projectName(invoice.projectId)}
+                    <span className="truncate text-[14px] font-[600] text-white/70 tracking-wide">. {client}</span>
+                  </p>
+                  <p className="truncate text-[14px] font-[500] text-white/50 tracking-wider">{milestone}</p>
+                </div>
+                <div className="mt-auto flex min-w-0 items-end justify-between gap-3 pt-4">
+                  <span className="truncate text-2xl leading-[1] font-semibold tracking-wide sm:text-[22px] text-white">{currency.format(Number(invoice.amount) || 0)}</span>
+                  <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">{invoice.number}</span>
+                </div>
+              </article>;
+            })}
           </div> : <EmptyState title="No invoices yet" detail="Invoices and payment activity will appear here." />}
         </section>
       </div>
@@ -1316,7 +1330,26 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.filter((page) => page.id !== "dashboard").findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p><h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2></div><button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div><form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}<div className="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button><button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Check size={16} />Save {singular[kind].toLowerCase()}</button></div></form></section></div>;
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] border border-white/10 bg-[#0c1713] p-5 shadow-2xl sm:rounded-[32px] sm:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Step {String(WORKFLOW_PAGES.filter((page) => page.id !== "dashboard").findIndex((page) => page.id === kind) + 1).padStart(2, "0")} / Workflow</p>
+          <h2 id="aos-editor-title" className="mt-2 text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2>
+        </div>
+        <button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 text-white/65 hover:bg-white/5">
+          <X size={18} />
+        </button>
+      </div>
+      <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
+        <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
+          <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4 text-base font-semibold text-white/60 hover:bg-white/5">Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-5 text-base font-semibold text-emerald-100 hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
+            <Check size={16} />Save {singular[kind].toLowerCase()}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>;
 }
 
 function editorDefaults(kind: EditorKind, data: AosData): Record<string, string> {

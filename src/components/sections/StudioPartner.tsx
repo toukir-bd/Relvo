@@ -17,9 +17,9 @@ export default function StudioPartner() {
           <p className="mb-5 sm:mb-10 self-center text-[16px] font-[500] sm:font-normal leading-[1.5] text-white/70 tracking-[0.85px] sm:text-[26px] sm:leading-[1.6] border-t border-primary/[0.08] pt-2 sm:pt-5">
             Our designers and developers collaborate closely to create <strong className="font-semibold text-white">digital products that meet real business goals</strong>, with creative design, reliable technology, and a clear path forward
           </p>
-          <Link href="/about#core-team-title" className="btn-relvo">
+          <Link href="/projects" className="btn-relvo">
             <span className="btnText">
-              Meet With The Team
+              Explore Some Prodcuts
             </span>
             <span className="iconArea">
               <ArrowUpRight strokeWidth={1.5} />
