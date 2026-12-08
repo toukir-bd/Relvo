@@ -1146,7 +1146,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <span className="inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide bg-white/8 text-white/60">Total Projects</span>
           </div>
         </section>
-        <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
+        <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-primary/6 backdrop-blur-[.55px] p-2">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
             <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent Invoices</h4>
             <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
