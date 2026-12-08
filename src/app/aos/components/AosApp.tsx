@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleDollarSign, Download, Eye,
+  ArrowDownToLine, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleDollarSign, Download, Eye,
   Ellipsis, FileText, Flag, FolderKanban, LayoutDashboard, LogOut, Mail, Menu, Plus, ReceiptText, Trash2, Users, X,
   Search,
   Pencil,
@@ -583,16 +583,8 @@ export default function AosApp() {
                   <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" className="w-full bg-transparent text-base font-semibold text-white outline-none placeholder:text-white/35" />
                 </label>
                 {activePage === "invoices" ?
-                  <div className="flex h-10 w-full items-end justify-end gap-2 sm:w-auto">
-                    <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-white/10 bg-white/[.02] px-2 sm:w-40 sm:flex-none sm:px-3">
-                      <select aria-label="Filter invoices by project" value={invoiceProjectFilter} onChange={(event) => setInvoiceProjectFilter(event.target.value)} className="w-full cursor-pointer bg-transparent text-base font-semibold text-white outline-none">
-                        <option value="" className="bg-[#101b16]">All projects</option>
-                        {data.projects.map((project) =>
-                        <option key={project.id} value={project.id} className="bg-[#101b16]">
-                          {project.name}
-                        </option>)}
-                      </select>
-                    </label>
+                  <div className="flex h-12 w-full items-center justify-end gap-2 sm:w-auto">
+                    <ProjectFilterMenu projects={data.projects} value={invoiceProjectFilter} onChange={setInvoiceProjectFilter} />
                     <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
                       Create invoice
                     </AddButton>
@@ -747,8 +739,8 @@ function Panel({ title, subtitle, action, children, showHeading = true, id, titl
 
 function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-primary/10 ps-1 pe-6 text-[16px] font-[500] text-white transition hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10"><Plus size={22} /></span>
+    <button disabled={disabled} onClick={onClick} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-orange-300/15 bg-orange-400/10 ps-1 pe-6 text-[16px] font-[600] capitalize text-orange-300 transition-colors hover:border-orange-300/25 hover:bg-orange-400/20 disabled:cursor-not-allowed disabled:opacity-40">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-orange-400/10 text-orange-300"><Plus size={22} /></span>
       {children}
     </button>
   )
@@ -766,6 +758,65 @@ function EmptyState({ title, detail, action }: { title: string; detail: string; 
       </div>
     </div>
   )
+}
+
+function ProjectFilterMenu({ projects, value, onChange }: { projects: Project[]; value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const updatePosition = () => {
+      const anchor = triggerRef.current?.getBoundingClientRect();
+      const menu = menuRef.current;
+      if (!anchor || !menu) return;
+      const left = Math.max(12, Math.min(window.innerWidth - menu.offsetWidth - 12, anchor.right - menu.offsetWidth));
+      const below = anchor.bottom + 8;
+      const top = below + menu.offsetHeight <= window.innerHeight - 12 ? below : Math.max(12, anchor.top - menu.offsetHeight - 8);
+      setPosition({ top, left });
+    };
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) setOpen(false);
+    };
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [open]);
+
+  const options = [{ id: "", label: "All projects" }, ...projects.map((project) => ({ id: project.id, label: project.name }))];
+  const selectedLabel = options.find((option) => option.id === value)?.label ?? "All projects";
+
+  return <div className="relative inline-flex">
+    <button ref={triggerRef} type="button" aria-label="Filter invoices by project" aria-haspopup="menu" aria-expanded={open} onClick={() => {
+      if (!open) {
+        const anchor = triggerRef.current?.getBoundingClientRect();
+        if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
+      }
+      setOpen((current) => !current);
+    }} className="flex h-12 w-full min-w-[176px] cursor-pointer items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[.035] px-4 text-left text-base font-semibold text-white transition-colors hover:border-primary/30 hover:bg-white/[.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-44">
+      <span className="truncate">{selectedLabel}</span>
+      <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-primary/75 transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label="Filter invoices by project" style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="flex max-h-[min(60vh,420px)] min-w-[230px] flex-col gap-1.5 overflow-y-auto rounded-[24px] border border-white/[.06] bg-secondary p-2 text-left shadow-xl shadow-black/40">
+      {options.map((option) => <button key={option.id || "all-projects"} type="button" role="menuitemradio" aria-checked={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-left text-sm font-semibold capitalize transition-colors ${value === option.id ? "bg-primary/10 text-primary" : "bg-white/[.035] text-white/75 hover:bg-white/[.09] hover:text-white"}`}>
+        <span className="truncate">{option.label}</span>{value === option.id && <Check size={15} className="shrink-0" />}
+      </button>)}
+    </div>, document.body)}
+  </div>;
 }
 
 function RowActionMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -815,17 +866,17 @@ function RowActionMenu({ label, children }: { label: string; children: ReactNode
       }
       setOpen((current) => !current);
     }} className="grid size-9 cursor-pointer place-items-center rounded-full text-primary/75 transition-colors bg-primary/10 hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#bbff00]/60"><Ellipsis size={19} /></button>
-    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="min-w-[230px] rounded-xl bg-secondary border border-primary/7 p-1.5 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
+    {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label={`${label} actions`} onClick={(event) => { if ((event.target as HTMLElement).closest("[role='menuitem']:not(:disabled)")) setOpen(false); }} style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="flex min-w-[230px] flex-col gap-1.5 rounded-[24px] border border-white/[.06] bg-secondary p-2 text-left shadow-xl shadow-black/40">{children}</div>, document.body)}
   </div>;
 }
 
-function MenuAction({ children, onClick, disabled = false, tone = "default" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "default" | "success" | "danger" | "info" }) {
-  const toneClass = tone === "danger" ? "text-rose-200 hover:bg-rose-400/10" : tone === "success" ? "text-emerald-200 hover:bg-emerald-400/10" : tone === "info" ? "text-sky-200 hover:bg-sky-400/10" : "text-white/75 hover:bg-white/[.06] hover:text-white";
-  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-full px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
+function MenuAction({ children, onClick, disabled = false, tone = "default" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "default" | "success" | "danger" | "info" | "orange" | "purple" }) {
+  const toneClass = tone === "danger" ? "text-red-400 hover:bg-red-400/15" : tone === "success" ? "text-green-400 hover:bg-green-400/15" : tone === "info" ? "text-sky-400 hover:bg-sky-400/15" : tone === "orange" ? "text-orange-400 hover:bg-orange-400/15" : tone === "purple" ? "text-purple-400 hover:bg-purple-400/15" : "text-white/75 hover:bg-white/[.09] hover:text-white";
+  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-full bg-white/[.035] px-4 text-left text-sm font-[600] capitalize transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }
 
-function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "rose" }) {
-  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-amber-200/10 text-amber-100" : tone === "green" ? "bg-emerald-300/10 text-emerald-200" : tone === "rose" ? "bg-red-400/15 text-red-400" : "bg-white/[.06] text-white/55";
+function Tag({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "lime" | "amber" | "orange" | "green" | "red" }) {
+  const toneClass = tone === "lime" ? "bg-[#bbff00]/10 text-[#bbff00]" : tone === "orange" ? "bg-orange-400/10 text-orange-300" : tone === "amber" ? "bg-orange-400/15 text-orange-300" : tone === "green" ? "bg-green-400/10 text-green-400" : tone === "red" ? "bg-red-400/15 text-red-400" : "bg-white/[.06] text-white/55";
   return <span className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold tracking-wide ${toneClass}`}>{children}</span>;
 }
 
@@ -836,10 +887,10 @@ function projectStatusTone(status: Project["status"]): "default" | "orange" | "a
   return "default";
 }
 
-const AOS_TABLE_WRAP = "overflow-x-auto rounded-2xl bg-white/4 backdrop-blur-[.55px]";
-const AOS_TABLE_HEAD = "bg-white/1 backdrop-blur-[.55px] text-[13px] font-bold uppercase tracking-[.5px] text-white";
-const AOS_TABLE_BODY = "divide-y divide-white/[.07]";
-const AOS_TABLE_ROW = "transition-colors font-[500] tracking-wide hover:bg-primary/3";
+const AOS_TABLE_WRAP = "overflow-x-auto rounded-2xl bg-white/1.5 backdrop-blur-[.80px]";
+const AOS_TABLE_HEAD = "bg-primary/6 backdrop-blur-[.55px] text-[13px] font-bold uppercase tracking-[.5px] text-white";
+const AOS_TABLE_BODY = "divide-y divide-primary/[.07]";
+const AOS_TABLE_ROW = "transition-colors font-[500] tracking-wide hover:bg-white/1.5 backdrop-blur-[.55px]";
 
 function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clients: Client[]; onAddProject: (id: string) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onNext: () => void }) {
   return <Panel title="Clients" subtitle="Add the client after your first conversation, then create their project." showHeading={false}>
@@ -870,7 +921,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
                   <MenuAction tone="success" onClick={() => onAddProject(client.id)}>
                     <Plus size={15} />Create project
                   </MenuAction>
-                  <MenuAction onClick={() => onEdit(client.id)}>
+                  <MenuAction tone="info" onClick={() => onEdit(client.id)}>
                     <Pencil size={15} />Edit client
                   </MenuAction>
                   <MenuAction tone="danger" onClick={() => onDelete(client.id)}>
@@ -889,7 +940,7 @@ function ClientsPage({ clients, onAddProject, onEdit, onDelete, onNext }: { clie
 
 function ProjectsPage({ rows, clientName, milestoneCount, onEdit, onDelete, onManageMilestones, onAddProposal, onNext }: { rows: Project[]; clientName: (id: string) => string; milestoneCount: (id: string) => number; onEdit: (id: string) => void; onDelete: (id: string) => void; onManageMilestones: (project: Project) => void; onAddProposal: (project: Project) => void; onNext: () => void }) {
   return <Panel title="Projects" subtitle="Create a project for a client, then add its milestones and proposal." showHeading={false}>
-    {rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[850px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((project) => <tr key={project.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="success" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="info" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction onClick={() => onEdit(project.id)}><Pencil size={15} />Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
+    {rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[850px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Due date</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((project) => <tr key={project.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><p className="font-semibold text-white">{project.name}</p></td><td className="px-4 py-4 text-white/75">{clientName(project.clientId)}</td><td className="px-4 py-4 text-white/75">{milestoneCount(project.id)}</td><td className="px-4 py-4"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></td><td className="px-4 py-4 text-white/70">{project.dueDate || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`project ${project.name}`}><MenuAction tone="orange" onClick={() => onManageMilestones(project)}><Flag size={15} />{milestoneCount(project.id) ? `Manage milestones (${milestoneCount(project.id)})` : "Add milestones"}</MenuAction><MenuAction tone="purple" disabled={!milestoneCount(project.id)} onClick={() => onAddProposal(project)}><FileText size={15} />Create proposal</MenuAction><MenuAction tone="info" onClick={() => onEdit(project.id)}><Pencil size={15} />Edit project</MenuAction><MenuAction tone="danger" onClick={() => onDelete(project.id)}><Trash2 size={15} />Delete project</MenuAction></RowActionMenu></td></tr>)}</tbody></table></div> : <EmptyState title="Create your first project" detail="Choose a client and add the project details. You can then split the work into milestone payments." />}
     {rows.length > 0 && <NextStep text="Next step: add milestones to a project." onClick={onNext} />}
   </Panel>;
 }
@@ -937,7 +988,7 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
             <label className="block text-base font-bold text-white/85">Milestone name<input required={!locked} disabled={locked} value={row.name} onChange={(event) => update(index, "name", event.target.value)} placeholder={`Milestone ${index + 1}`} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-4 text-base font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50 disabled:opacity-65" />{proposal && <span className="mt-2 block text-sm font-semibold text-white/50">Proposal · {proposal.status}</span>}{invoice && <span className="mt-2 block text-sm font-semibold text-white/50">Invoice · {invoice.status}</span>}</label>
             <label className="block text-base font-bold text-white/85">Due date<input type="date" disabled={locked} value={row.dueDate} onChange={(event) => update(index, "dueDate", event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-3 text-base font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
             <label className="block text-base font-bold text-white/85">Amount<input type="number" min="0" step="0.01" disabled={locked} value={row.amount} onChange={(event) => update(index, "amount", event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-transparent px-3 text-right text-base font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
-            <div className="flex items-center justify-between gap-2 md:justify-end md:pb-1"><span className="text-sm font-semibold text-white/45 md:hidden">{String(index + 1).padStart(2, "0")}</span>{!locked && <button type="button" aria-label={`Remove milestone ${index + 1}`} onClick={() => setDrafts((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="grid size-9 cursor-pointer place-items-center rounded-lg text-rose-200/80 hover:bg-rose-400/10 hover:text-rose-100"><X size={18} /></button>}</div>
+            <div className="flex items-center justify-between gap-2 md:justify-end md:pb-1"><span className="text-sm font-semibold text-white/45 md:hidden">{String(index + 1).padStart(2, "0")}</span>{!locked && <button type="button" aria-label={`Remove milestone ${index + 1}`} onClick={() => setDrafts((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="grid size-9 cursor-pointer place-items-center rounded-lg text-red-400/80 hover:bg-red-400/10 hover:text-red-100"><X size={18} /></button>}</div>
           </div>;
         })}
       </div>
@@ -951,7 +1002,7 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
 function ProposalsPage({ data, rows, clientName, busyId, onSend, onPreview, onDownload, onEdit, onDelete, onStatus }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void }) {
   const projectsWithMilestones = data.projects.filter((project) => data.milestones.some((milestone) => milestone.projectId === project.id));
   return <Panel title="Proposals" subtitle="Prepare one proposal with the complete milestone schedule for a project. Revise it when needed, then email the latest version." showHeading={false}>
-    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[820px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((proposal) => { const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><div className="flex flex-wrap items-baseline gap-x-2"><p className="font-semibold text-white">{proposal.title}</p><span className="text-sm font-semibold text-white/55">v{proposal.version || 1}</span></div></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="info" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction onClick={() => onEdit(proposal.id)}><Pencil size={15} />Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
+    {!projectsWithMilestones.length ? <EmptyState title="Create a project milestone first" detail="A proposal includes every milestone in one project, so add the complete milestone schedule before preparing it." /> : rows.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[820px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Project / proposal</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Milestones</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Valid until</th><th className="w-20 px-4 py-3 text-right">Actions</th></tr></thead><tbody className={AOS_TABLE_BODY}>{rows.map((proposal) => { const milestones = proposal.milestoneIds.map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)); return <tr key={proposal.id} className={AOS_TABLE_ROW}><td className="px-4 py-4"><div className="flex flex-wrap items-baseline gap-x-2"><p className="font-semibold text-white">{proposal.title}</p><span className="text-sm font-semibold text-white/55">v{proposal.version || 1}</span></div></td><td className="px-4 py-4 text-white/65">{clientName(proposal)}</td><td className="px-4 py-4 text-white/70">{milestones.length} included</td><td className="px-4 py-4 font-semibold text-white">{currency.format(Number(proposal.amount) || 0)}</td><td className="px-4 py-4"><Tag tone={proposal.status === "Approved" ? "green" : proposal.status === "Declined" ? "amber" : proposal.status === "Sent" ? "lime" : "default"}>{proposal.status}</Tag></td><td className="px-4 py-4 text-white/55">{proposal.validUntil || "—"}</td><td className="px-4 py-3 text-right"><RowActionMenu label={`proposal ${proposal.title}`}><MenuAction tone="info" onClick={() => onPreview(proposal)}><Eye size={15} />View proposal</MenuAction><MenuAction tone="orange" onClick={() => onDownload(proposal)}><Download size={15} />Download PDF</MenuAction><MenuAction tone="purple" disabled={busyId === proposal.id || proposal.status === "Approved"} onClick={() => onSend(proposal)}><Mail size={15} />{busyId === proposal.id ? "Sending…" : proposal.status === "Sent" ? "Resend latest version" : "Email proposal"}</MenuAction><MenuAction tone="info" onClick={() => onEdit(proposal.id)}><Pencil size={15} />Edit proposal</MenuAction>{proposal.status === "Sent" && <MenuAction tone="success" onClick={() => onStatus(proposal, "Approved")}><Check size={15} />Mark accepted</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(proposal.id)}><Trash2 size={15} />Delete proposal</MenuAction></RowActionMenu></td></tr>; })}</tbody></table></div> : <EmptyState title="Create your first proposal" detail="Choose a project. The proposal will include its full milestone list and combined project total." />}
   </Panel>;
 }
 
@@ -988,7 +1039,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
     <td className="px-4 py-4 text-white/55">{invoice.dueDate || "—"}</td>
     <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
     <td className="px-4 py-4"><div className="flex items-center gap-2"><Tag tone={invoice.status === "Paid" ? "green" : late ? "amber" : invoice.status === "Sent" ? "lime" : "default"}>{late ? "Overdue" : invoice.status}</Tag>{invoice.status === "Paid" && <span className="text-sm font-semibold text-white/45">{invoice.paidDate || "—"}</span>}</div></td>
-    <td className="px-4 py-3 text-right"><RowActionMenu label={`invoice ${invoice.number}`}><MenuAction onClick={() => onPreview(invoice)}><Eye size={15} />View invoice</MenuAction><MenuAction onClick={() => onDownload(invoice)}><Download size={15} />Download PDF</MenuAction>{invoice.status === "Draft" && <MenuAction tone="info" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "invoice")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Email invoice"}</MenuAction>}{invoice.status === "Sent" && <MenuAction tone="success" disabled={busyId === invoice.id} onClick={() => onMarkPaid(invoice)}><Check size={15} />{busyId === invoice.id ? "Sending receipt…" : "Mark paid & email receipt"}</MenuAction>}{invoice.status === "Paid" && <MenuAction tone="info" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "receipt")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Resend receipt"}</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(invoice.id)}><Trash2 size={15} />Delete invoice</MenuAction></RowActionMenu></td>
+    <td className="px-4 py-3 text-right"><RowActionMenu label={`invoice ${invoice.number}`}><MenuAction tone="info" onClick={() => onPreview(invoice)}><Eye size={15} />View invoice</MenuAction><MenuAction tone="orange" onClick={() => onDownload(invoice)}><Download size={15} />Download PDF</MenuAction>{invoice.status === "Draft" && <MenuAction tone="purple" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "invoice")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Email invoice"}</MenuAction>}{invoice.status === "Sent" && <MenuAction tone="success" disabled={busyId === invoice.id} onClick={() => onMarkPaid(invoice)}><Check size={15} />{busyId === invoice.id ? "Sending receipt…" : "Mark paid & email receipt"}</MenuAction>}{invoice.status === "Paid" && <MenuAction tone="purple" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "receipt")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Resend receipt"}</MenuAction>}<MenuAction tone="danger" onClick={() => onDelete(invoice.id)}><Trash2 size={15} />Delete invoice</MenuAction></RowActionMenu></td>
   </tr>;
 }
 
@@ -1082,7 +1133,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
   const metrics = [
     { title: "Collected Funds", value: currency.format(collected), note: "Paid", tone: "green" as const, accent: "text-white" },
     { title: "Sent Invoices Payment", value: currency.format(outstanding), note: `${sent} Awaiting ${sent === 1 ? "" : "s"}`, tone: "orange" as const, accent: "text-white" },
-    { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "rose" as const, accent: "text-white" },
+    { title: "Expenses Costs", value: currency.format(costs), note: "Recorded", tone: "red" as const, accent: "text-white" },
   ];
   const summaryCards = [
     { title: "Proposals", value: String(data.proposals.length).padStart(2, "0"), badge: "Approved", tone: "green" as const, accent: "text-white", page: "proposals" as const },
@@ -1217,7 +1268,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
             <p className="text-sm font-semibold text-white/55">Monthly invoicing, approved proposal value, and payments received.</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/60">
               <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-primary" />Sales</span>
-              <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-rose-400" />Approved proposals</span>
+              <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-red-400" />Approved proposals</span>
               <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-full bg-amber-400" />Collections</span>
             </div>
           </div>
@@ -1310,7 +1361,7 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
         <div className="space-y-3">{invoiceLines.map((line, index) => <div key={`invoice-line-${index}`} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_40px] sm:items-end">
           <label className="block text-sm font-semibold text-white/70">Service category<select required value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#101b16] px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55"><option value="" disabled>Select a category</option>{serviceOptions.map((service) => <option key={service.id} value={service.name}>{service.name}</option>)}</select></label>
           <label className="block text-sm font-semibold text-white/70">Amount (USD)<input required type="number" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-base font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label>
-          <button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove service line ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="grid size-10 cursor-pointer place-items-center text-white/60 hover:bg-rose-400/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-30"><X size={17} /></button>
+          <button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove service line ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="grid size-10 cursor-pointer place-items-center text-white/60 hover:bg-red-400/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"><X size={17} /></button>
         </div>)}</div>
         <button type="button" onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])} className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-2 bg-transparent px-1 text-sm font-bold text-primary hover:text-white"><Plus size={16} />Add service category</button>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4"><p className="text-base font-bold text-white/75">Invoice total</p><p className="text-lg font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
