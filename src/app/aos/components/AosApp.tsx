@@ -1415,7 +1415,28 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
   } else if (kind === "proposals") {
     const projectOptions = data.projects.filter((project) => !values.clientId || project.clientId === values.clientId).map((project) => ({ value: project.id, label: `${project.name} · ${data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"}` }));
     const sum = projectMilestones.reduce((amount, milestone) => amount + (Number(values[`milestoneAmount:${milestone.id}`] ?? milestone.amount) || 0), 0);
-    fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), select("projectId", "Project", projectOptions), input("title", "Proposal title", { required: true }), <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2"><div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3"><h3 className="text-sm font-bold text-white">Included project milestones</h3><span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span></div>{projectMilestones.length ? <div className="divide-y divide-white/[.08]">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[28px_minmax(0,1fr)_200px]"><span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span><p className="pt-2 text-sm font-semibold text-white">{milestone.name}</p><label className="flex min-w-0 items-center gap-2"><span className="text-sm font-bold uppercase tracking-wide text-white/50">USD</span><input aria-label={`Agreed amount in USD for ${milestone.name}`} type="number" min="0" step="0.01" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(event) => set(`milestoneAmount:${milestone.id}`, event.target.value)} className="h-11 min-w-0 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label></div>)}</div> : <p className="text-sm font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}<div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-sm font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div></div>, area("scope", "Scope / what you agreed"), area("terms", "Payment terms / notes"), input("validUntil", "Proposal valid until", { type: "date" }));
+    fields.push(
+      select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))),
+      select("projectId", "Project", projectOptions),
+      input("title", "Proposal title", { required: true }),
+      !id && (
+        <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <h3 className="text-sm font-bold text-white">Included project milestones</h3>
+            <span className="text-sm font-semibold text-white/55">{projectMilestones.length} included</span>
+          </div>
+          {projectMilestones.length ? <div className="divide-y divide-white/[.08]">{projectMilestones.map((milestone, index) => <div key={milestone.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[28px_minmax(0,1fr)_200px]">
+            <span className="pt-2 text-sm font-bold text-white/45">{String(index + 1).padStart(2, "0")}</span>
+            <p className="pt-2 text-sm font-semibold text-white">{milestone.name}</p>
+            <label className="flex min-w-0 items-center gap-2"><span className="text-sm font-bold uppercase tracking-wide text-white/50">USD</span><input aria-label={`Agreed amount in USD for ${milestone.name}`} type="number" min="0" step="0.01" value={values[`milestoneAmount:${milestone.id}`] ?? milestone.amount} onChange={(event) => set(`milestoneAmount:${milestone.id}`, event.target.value)} className="h-11 min-w-0 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label>
+          </div>)}</div> : <p className="text-sm font-semibold text-amber-100">Add all project milestones before creating its proposal.</p>}
+          <div className="mt-4 flex justify-between border-t border-white/10 pt-4 text-sm font-bold"><span className="text-white/70">Total project commitment</span><span className="text-[#bbff00]">{currency.format(sum)}</span></div>
+        </div>
+      ),
+      area("scope", "Project Scopes"),
+      area("terms", "Conditions/Notes"),
+      input("validUntil", "Proposal valid until", { type: "date" }),
+    );
   } else if (kind === "invoices") {
     fields.push(
       select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))),
