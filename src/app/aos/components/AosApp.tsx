@@ -1066,9 +1066,17 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
+  const [statementRange, setStatementRange] = useState("year");
+  const [statementYear, setStatementYear] = useState(String(now.getFullYear()));
+  const [statementStart, setStatementStart] = useState(`${now.getFullYear()}-01-01`);
+  const [statementEnd, setStatementEnd] = useState(`${now.getFullYear()}-12-31`);
   const invoiceIncome = data.invoices.filter((invoice) => invoice.status !== "Draft");
   const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
-  const yearOptions = Array.from(new Set([String(now.getFullYear()), ...invoiceIncome.map((invoice) => invoiceDate(invoice).slice(0, 4)).filter((year) => /^\\d{4}$/.test(year))]))
+  const allTransactionYears = [String(now.getFullYear()), ...data.invoices.map((invoice) => (invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice)).slice(0, 4)), ...data.expenses.map((expense) => (expense.date || expense.createdAt.slice(0, 10)).slice(0, 4))];
+  const yearOptions = Array.from(new Set([String(now.getFullYear()), ...invoiceIncome.map((invoice) => invoiceDate(invoice).slice(0, 4)).filter((year) => /^\d{4}$/.test(year))]))
+    .sort((first, second) => Number(second) - Number(first))
+    .map((year) => ({ value: year, label: year }));
+  const statementYearOptions = Array.from(new Set(allTransactionYears.filter((year) => /^\d{4}$/.test(year))))
     .sort((first, second) => Number(second) - Number(first))
     .map((year) => ({ value: year, label: year }));
   const monthOptions = Array.from({ length: 12 }, (_, index) => {
@@ -1084,6 +1092,38 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
     .reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
   const totalIncome = invoiceIncome.reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
   const monthLabel = monthOptions.find((month) => month.value === selectedMonth)?.label ?? "Month";
+  const periodStart = statementRange === "year" ? `${statementYear}-01-01` : statementStart;
+  const periodEnd = statementRange === "year" ? `${statementYear}-12-31` : statementEnd;
+  const validStatementRange = Boolean(periodStart && periodEnd && periodStart <= periodEnd);
+  const statementRows = [
+    ...data.invoices.map((invoice) => {
+      const client = data.clients.find((item) => item.id === invoice.clientId);
+      const project = data.projects.find((item) => item.id === invoice.projectId);
+      const milestone = data.milestones.find((item) => item.id === invoice.milestoneId);
+      const date = invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice);
+      return { id: `invoice-${invoice.id}`, date, kind: "Invoice" as const, title: `${project?.name || "Service"} · ${milestone?.name || "Invoice"}`, detail: `${client?.name ?? "Client"} · ${invoice.number}`, status: invoice.status, amount: Number(invoice.amount) || 0 };
+    }),
+    ...data.expenses.map((expense) => ({ id: `expense-${expense.id}`, date: expense.date || expense.createdAt.slice(0, 10), kind: "Expense" as const, title: expense.name, detail: expense.category || "General", status: "Recorded", amount: -(Number(expense.amount) || 0) })),
+  ].filter((row) => validStatementRange && row.date >= periodStart && row.date <= periodEnd).sort((a, b) => b.date.localeCompare(a.date));
+  const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
+  const statementAwaiting = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Sent").reduce((sum, row) => sum + row.amount, 0);
+  const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
+  const statementPeriodLabel = statementRange === "year" ? statementYear : `${statementStart || "Start date"} to ${statementEnd || "End date"}`;
+  const statementPdfLines = [
+    "RELVO AGENCY OS - ACCOUNT STATEMENT",
+    `Period: ${statementPeriodLabel}`,
+    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
+    "",
+    "SUMMARY",
+    `Transactions: ${statementRows.length}`,
+    `Paid invoices: ${currency.format(statementPaid)}`,
+    `Awaiting invoices: ${currency.format(statementAwaiting)}`,
+    `Expenses: ${currency.format(statementExpenses)}`,
+    `Net cash movement: ${currency.format(statementPaid - statementExpenses)}`,
+    "",
+    "TRANSACTION DETAILS",
+    ...(statementRows.length ? statementRows.flatMap((row) => [`${row.date} | ${row.kind} | ${row.status} | ${currency.format(row.amount)}`, `${row.title} | ${row.detail}`]) : ["No transactions found for this period."]),
+  ];
 
   return <div className="space-y-5">
     <section aria-labelledby="aos-account-summary-title" className="rounded-[40px] bg-primary/6 p-2">
@@ -1103,6 +1143,31 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
           <h3 id="aos-income-overview-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Income overview</h3>
           <p className="mt-2 text-sm font-semibold text-white/55">Invoice revenue from sent and paid invoices.</p>
         </div>
+    <Panel title="Transaction statement" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="View or download invoice and expense activity for a year or custom date range.">
+      <div className="rounded-[30px] bg-white/[.025] p-4 sm:p-6">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] xl:items-end">
+          <label className="block text-sm font-semibold text-white/70">Date range<ModalDropdown ariaLabel="Statement date range" value={statementRange} placeholder="Choose range" options={[{ value: "year", label: "Yearly" }, { value: "custom", label: "Custom dates" }]} onChange={setStatementRange} /></label>
+          {statementRange === "year" ? <label className="block text-sm font-semibold text-white/70">Year<ModalDropdown ariaLabel="Statement year" value={statementYear} placeholder="Select year" options={statementYearOptions} onChange={setStatementYear} /></label> : <>
+            <label className="block text-sm font-semibold text-white/70">From<input aria-label="Statement start date" type="date" value={statementStart} onChange={(event) => setStatementStart(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
+            <label className="block text-sm font-semibold text-white/70">To<input aria-label="Statement end date" type="date" value={statementEnd} onChange={(event) => setStatementEnd(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
+          </>}
+          <div className="flex flex-wrap gap-2 xl:justify-end">
+            <button type="button" disabled={!validStatementRange} onClick={() => previewPdf(statementPdfLines)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-sky-400/15 px-4 text-sm font-semibold text-sky-200 transition hover:bg-sky-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Eye size={17} />View statement</button>
+            <button type="button" disabled={!validStatementRange} onClick={() => downloadPdf(`Account-Statement-${statementPeriodLabel}`, statementPdfLines)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/15 px-4 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40"><Download size={17} />Download PDF</button>
+          </div>
+        </div>
+        {statementRange === "custom" && statementStart && statementEnd && statementStart > statementEnd && <p role="alert" className="mt-3 text-sm font-semibold text-orange-300">The start date must be on or before the end date.</p>}
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="rounded-2xl bg-white/[.025] p-4"><p className="text-sm font-semibold text-white/50">Transactions</p><p className="mt-2 text-xl font-semibold text-white">{statementRows.length}</p></div>
+          <div className="rounded-2xl bg-emerald-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Paid invoices</p><p className="mt-2 text-xl font-semibold text-emerald-200">{currency.format(statementPaid)}</p></div>
+          <div className="rounded-2xl bg-orange-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Awaiting invoices</p><p className="mt-2 text-xl font-semibold text-orange-200">{currency.format(statementAwaiting)}</p></div>
+          <div className="rounded-2xl bg-red-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Expenses</p><p className="mt-2 text-xl font-semibold text-red-200">{currency.format(statementExpenses)}</p></div>
+          <div className="rounded-2xl bg-sky-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Net cash movement</p><p className="mt-2 text-xl font-semibold text-sky-200">{currency.format(statementPaid - statementExpenses)}</p></div>
+        </div>
+        <div className={`mt-5 ${AOS_TABLE_WRAP}`}><table className="w-full min-w-[820px] text-left text-sm"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Transaction</th><th className="px-4 py-3">Client / category</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{statementRows.map((row) => <tr key={row.id} className={AOS_TABLE_ROW}><td className="whitespace-nowrap px-4 py-4 text-white/60">{row.date || "—"}</td><td className="px-4 py-4 font-semibold text-white">{row.title}<span className="mt-1 block text-sm font-medium text-white/45">{row.kind === "Invoice" ? row.detail.split(" · ").at(-1) : row.detail}</span></td><td className="px-4 py-4 text-white/65">{row.kind === "Invoice" ? row.detail.split(" · ")[0] : row.detail}</td><td className="px-4 py-4 text-white/65">{row.kind}</td><td className="px-4 py-4"><Tag tone={row.kind === "Expense" ? "red" : row.status === "Paid" ? "green" : row.status === "Sent" ? "orange" : "default"}>{row.status}</Tag></td><td className={`whitespace-nowrap px-4 py-4 text-right font-semibold ${row.amount < 0 ? "text-red-200" : "text-white"}`}>{row.amount < 0 ? `-${currency.format(Math.abs(row.amount))}` : `+${currency.format(row.amount)}`}</td></tr>)}{!statementRows.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-sm font-semibold text-white/55">{validStatementRange ? "No transactions found for this period." : "Choose a valid date range to view transactions."}</td></tr>}</tbody></table></div>
+      </div>
+    </Panel>
+
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <AccountMetric title="Total income" amount={totalIncome} note="Sent + paid invoices" tone="green" page="invoices" onNavigate={onNavigate} />
