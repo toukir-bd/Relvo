@@ -1131,8 +1131,8 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
         <h3 id="aos-account-summary-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account snapshot</h3>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
-        <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
         <AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" tone="orange" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
         <AccountMetric title="Expenses" amount={costs} note="Expenses" tone="red" page="account" onNavigate={onNavigate} />
         <AccountMetric title="Available Funds" amount={collected - costs} note="Available" tone="lime" page="account" onNavigate={onNavigate} />
       </div>
@@ -1187,7 +1187,7 @@ function AccountMetric({ title, amount, note, tone, page, onNavigate, control }:
     <div className={`flex items-start justify-between gap-1 ${control ? "pr-12" : ""}`}>
       <h4 className="text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{title}</h4>
       {control}
-      <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} />
+      <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} alignWithControl={Boolean(control)} />
     </div>
     <div className="mt-auto flex items-end justify-between gap-3">
       <p className="truncate text-2xl leading-[1] font-semibold tracking-normal text-white sm:text-[clamp(1.5rem,2vw,1.7rem)]">{currency.format(amount)}</p>
@@ -1198,14 +1198,14 @@ function AccountMetric({ title, amount, note, tone, page, onNavigate, control }:
 
 type SalesMonth = { key: string; label: string; invoiced: number; target: number; collected: number };
 
-function DashboardCardAction({ label, page, onNavigate }: { label: string; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void }) {
+function DashboardCardAction({ label, page, onNavigate, alignWithControl = false }: { label: string; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void; alignWithControl?: boolean }) {
   return <button
     type="button"
     aria-label={`Open ${label}`}
     title={`Open ${label}`}
     onClick={() => onNavigate(page)}
-    className="absolute top-3 right-3 grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary/10 text-white/85 transition hover:border-primary/35
-              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+    className={`absolute ${alignWithControl ? "top-7 sm:top-10" : "top-3"} right-3 grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary/10 text-white/85 transition hover:border-primary/35
+              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60`}
   >
     <ArrowUpRight aria-hidden="true" size={20} />
   </button>;
