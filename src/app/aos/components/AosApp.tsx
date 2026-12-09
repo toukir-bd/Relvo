@@ -1064,12 +1064,15 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
 
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void; onNavigate: (page: WorkflowPage) => void }) {
   const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
   const [statementRange, setStatementRange] = useState("year");
   const [statementYear, setStatementYear] = useState(String(now.getFullYear()));
   const [statementStart, setStatementStart] = useState(`${now.getFullYear()}-01-01`);
   const [statementEnd, setStatementEnd] = useState(`${now.getFullYear()}-12-31`);
+  const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
+  const [expenseEnd, setExpenseEnd] = useState(today);
   const invoiceIncome = data.invoices.filter((invoice) => invoice.status !== "Draft");
   const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
   const allTransactionYears = [String(now.getFullYear()), ...data.invoices.map((invoice) => (invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice)).slice(0, 4)), ...data.expenses.map((expense) => (expense.date || expense.createdAt.slice(0, 10)).slice(0, 4))];
@@ -1108,6 +1111,25 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
   const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
   const statementAwaiting = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Sent").reduce((sum, row) => sum + row.amount, 0);
   const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
+  const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
+  const expenseTransactions = data.expenses
+    .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
+    .filter((expense) => validExpenseRange && expense.transactionDate >= expenseStart && expense.transactionDate <= expenseEnd)
+    .sort((first, second) => second.transactionDate.localeCompare(first.transactionDate));
+  const expenseStatementTotal = expenseTransactions.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const expensePeriodLabel = `${expenseStart || "Start date"} to ${expenseEnd || "End date"}`;
+  const expensePdfLines = [
+    "RELVO AGENCY OS - EXPENSE STATEMENT",
+    `Period: ${expensePeriodLabel}`,
+    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
+    "",
+    "SUMMARY",
+    `Expenses recorded: ${expenseTransactions.length}`,
+    `Total expenses: ${currency.format(expenseStatementTotal)}`,
+    "",
+    "EXPENSE DETAILS",
+    ...(expenseTransactions.length ? expenseTransactions.map((expense) => `${expense.transactionDate} | ${expense.name} | ${expense.category || "General"} | ${currency.format(Number(expense.amount) || 0)}`) : ["No expenses found for this period."]),
+  ];
   const statementPeriodLabel = statementRange === "year" ? statementYear : `${statementStart || "Start date"} to ${statementEnd || "End date"}`;
   const statementPdfLines = [
     "RELVO AGENCY OS - ACCOUNT STATEMENT",
