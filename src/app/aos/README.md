@@ -27,4 +27,4 @@ Email delivery uses Resend with `hello@relvodev.com` as the sender. Set `RESEND_
 
 ## Data storage
 
-Records are currently saved in the signed-in browser's local storage. They do not sync between devices or browser profiles. Use **Download workspace backup** regularly and import it when moving browsers. This is an initial internal workflow tool, not accounting, tax, or contract-signing software; connect a managed database before using it as the agency's only record system.
+Workspace records are stored in a private Supabase table when the database is configured. See [`supabase/AOS_SETUP.md`](../../../supabase/AOS_SETUP.md) for setup and deployment steps. On the first successful connection, existing records in that browser are migrated once if the hosted workspace is empty; after that, the hosted database is the source of truth. Backups can still be downloaded or imported from the Account page. This is an internal workflow tool, not accounting, tax, or contract-signing software.
