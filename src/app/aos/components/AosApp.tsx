@@ -738,18 +738,18 @@ function Login({ configured, username, password, error, busy, setUsername, setPa
   )
 }
 
-function Panel({ title, subtitle, action, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
+function Panel({ title, subtitle, action, actionAbsolute = false, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; actionAbsolute?: boolean; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
   return(
-    <section id={id} className="min-w-0">
+    <section id={id} className={`${actionAbsolute ? "relative" : ""} min-w-0`}>
       {showHeading &&
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 ${actionAbsolute ? "xl:relative" : ""}`}>
+          <div className={actionAbsolute ? "xl:w-full xl:pr-[620px]" : ""}>
             <h1 className={titleClassName ?? "text-xl font-semibold"}>{title}</h1>
             {subtitle &&
               <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>
             }
           </div>
-          {action}
+          {action && <div className={actionAbsolute ? "xl:absolute xl:right-0 xl:top-0" : ""}>{action}</div>}
         </div>
       }{children}
     </section>
@@ -1065,12 +1065,15 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void; onNavigate: (page: WorkflowPage) => void }) {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
   const [statementRange, setStatementRange] = useState("year");
   const [statementYear, setStatementYear] = useState(String(now.getFullYear()));
   const [statementStart, setStatementStart] = useState(`${now.getFullYear()}-01-01`);
   const [statementEnd, setStatementEnd] = useState(`${now.getFullYear()}-12-31`);
+  const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
+  const [expenseEnd, setExpenseEnd] = useState(today);
   const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
   const [expenseEnd, setExpenseEnd] = useState(today);
   const invoiceIncome = data.invoices.filter((invoice) => invoice.status !== "Draft");
@@ -1111,6 +1114,25 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
   const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
   const statementAwaiting = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Sent").reduce((sum, row) => sum + row.amount, 0);
   const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
+  const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
+  const expenseTransactions = data.expenses
+    .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
+    .filter((expense) => validExpenseRange && expense.transactionDate >= expenseStart && expense.transactionDate <= expenseEnd)
+    .sort((first, second) => second.transactionDate.localeCompare(first.transactionDate));
+  const expenseStatementTotal = expenseTransactions.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const expensePeriodLabel = `${expenseStart || "Start date"} to ${expenseEnd || "End date"}`;
+  const expensePdfLines = [
+    "RELVO AGENCY OS - EXPENSE STATEMENT",
+    `Period: ${expensePeriodLabel}`,
+    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
+    "",
+    "SUMMARY",
+    `Expenses recorded: ${expenseTransactions.length}`,
+    `Total expenses: ${currency.format(expenseStatementTotal)}`,
+    "",
+    "EXPENSE DETAILS",
+    ...(expenseTransactions.length ? expenseTransactions.map((expense) => `${expense.transactionDate} | ${expense.name} | ${expense.category || "General"} | ${currency.format(Number(expense.amount) || 0)}`) : ["No expenses found for this period."]),
+  ];
   const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
   const expenseTransactions = data.expenses
     .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
@@ -1199,7 +1221,7 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       </div>
     </section>
 
-    <Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className={AOS_TABLE_WRAP}>{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{data.expenses.map((expense) => <tr key={expense.id} className={AOS_TABLE_ROW}><td className="px-4 py-4 font-semibold text-white">{expense.name}</td><td className="px-4 py-4 text-white/55">{expense.category || "General"}</td><td className="px-4 py-4 text-white/55">{expense.date || "—"}</td><td className="px-4 py-4 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel>
+    <Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful." actionAbsolute action={<div className="flex flex-wrap items-center gap-2">
     <Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button><label className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel>
   </div>;
 }
