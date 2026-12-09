@@ -611,10 +611,10 @@ export default function AosApp() {
               </div>
             }
             {notice &&
-              <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75">
+              <div role="status" className={`mb-5 flex items-start justify-between gap-3 rounded-2xl px-4 py-3 ${notice.includes("linked records") ? "bg-orange-400/10 text-sm font-[600] text-orange-300" : "border border-[#bbff00]/15 bg-[#bbff00]/[.04] text-base font-semibold text-white/75"}`}>
                 <span>{notice}</span>
-                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className="cursor-pointer text-white/45 hover:text-white">
-                  <X size={16} />
+                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className={`grid size-9 shrink-0 cursor-pointer place-items-center rounded-full transition ${notice.includes("linked records") ? "bg-orange-400/10 text-orange-200 hover:bg-orange-400/20 hover:text-orange-100" : "text-white/45 hover:bg-white/5 hover:text-white"}`}>
+                  <X size={notice.includes("linked records") ? 20 : 16} />
                 </button>
               </div>}
             {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />}
@@ -1393,8 +1393,8 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
       </div>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-full bg-red-500/15 px-5 text-sm font-semibold text-red-200 transition hover:bg-red-500/25">Cancel</button>
-          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/15 px-5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-red-400/20 px-5 text-[16px] font-[600] text-red-400/90 transition hover:bg-red-400/30 capitalize hover:text-red-500"><X size={16} />Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/15 px-5 text-[16px] font-[600] capitalize text-emerald-400/80 hover:text-emerald-400 transition hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
             <Check size={16} />Save {singular[kind].toLowerCase()}
           </button>
         </div>
