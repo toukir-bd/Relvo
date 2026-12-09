@@ -611,9 +611,9 @@ export default function AosApp() {
               </div>
             }
             {notice &&
-              <div role="status" className={`mb-5 flex items-start justify-between gap-3 rounded-2xl px-4 py-3 ${notice.includes("linked records") ? "bg-orange-400/10 text-sm font-[600] text-orange-300" : "border border-[#bbff00]/15 bg-[#bbff00]/[.04] text-base font-semibold text-white/75"}`}>
-                <span>{notice}</span>
-                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className={`grid size-9 shrink-0 cursor-pointer place-items-center rounded-full transition ${notice.includes("linked records") ? "bg-orange-400/10 text-orange-200 hover:bg-orange-400/20 hover:text-orange-100" : "text-white/45 hover:bg-white/5 hover:text-white"}`}>
+              <div role="status" className={`mb-5 flex justify-between gap-3 ${notice.includes("linked records") ? "items-center rounded-full bg-orange-400/10 px-4 py-2 text-sm font-[600] text-orange-300" : "items-start rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"}`}>
+                <span className="min-w-0 flex-1">{notice}</span>
+                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className={`grid shrink-0 cursor-pointer place-items-center rounded-full transition ${notice.includes("linked records") ? "size-8 bg-orange-400/10 text-orange-200 hover:bg-orange-400/20 hover:text-orange-100" : "size-9 text-white/45 hover:bg-white/5 hover:text-white"}`}>
                   <X size={notice.includes("linked records") ? 20 : 16} />
                 </button>
               </div>}
