@@ -87,8 +87,8 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "dashboard", label: "Dashboard", description: "A clear overview of clients, projects, proposals, invoices, and sales." },
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
-  { id: "proposals", label: "Proposals", description: "Write, revise, download, and send one proposal with the full project milestone schedule." },
-  { id: "invoices", label: "Invoices", description: "Create a separate invoice for each milestone after the project proposal is approved." },
+  { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },
+  { id: "invoices", label: "Invoices", description: "Create a separate invoice for each milestone after the proposal is approved." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
   { id: "statements", label: "Statements", description: "Review and export invoice and expense activity by date range." },
 ];

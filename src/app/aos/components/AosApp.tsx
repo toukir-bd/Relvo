@@ -490,7 +490,7 @@ export default function AosApp() {
     const protectedByChild = kind === "clients" ? data.projects.some((item) => item.clientId === id) || data.proposals.some((item) => item.clientId === id)
       : kind === "projects" ? data.milestones.some((item) => item.projectId === id)
         : kind === "proposals" ? data.invoices.some((item) => item.proposalId === id)
-            : false;
+          : false;
     if (protectedByChild) {
       setNotice(`This ${singular[kind].toLowerCase()} has linked records. Remove or move those records first.`);
       return;
@@ -541,20 +541,21 @@ export default function AosApp() {
 
   return (
     <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-secondary">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
-          style={{backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
-            backgroundSize: "3px 3px",
-          }}
-        />
-        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/3 sm:h-[420px] sm:blur-[140px]"/>
-        <div aria-hidden="true" className="pointer-events-none fixed z-1 left-auto right-0 bottom-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]"/>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
+        style={{
+          backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
+          backgroundSize: "3px 3px",
+        }}
+      />
+      <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/3 sm:h-[420px] sm:blur-[140px]" />
+      <div aria-hidden="true" className="pointer-events-none fixed z-1 left-auto right-0 bottom-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]" />
       <div className="relative flex min-h-screen">
         {mobileNavOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
         <aside className={`fixed inset-y-0 left-0 z-50 flex w-[258px] flex-col bg-primary/3 backdrop-blur-[50px] px-4 py-5 transition-transform shadow-xl lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="mb-8 flex items-center justify-between px-2">
             <div className="flex items-center justify-center gap-3">
               <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={150} height={42} loading="eager" fetchPriority="high"
-              style={{ width: "auto", height: "auto", maxWidth: "min(42vw, 150px)" }}/>
+                style={{ width: "auto", height: "auto", maxWidth: "min(42vw, 150px)" }} />
             </div>
             <button className="grid size-9 place-items-center rounded-lg text-white/55 hover:bg-white/5 lg:hidden"
               aria-label="Close menu" onClick={() => setMobileNavOpen(false)}><X size={18} />
@@ -564,11 +565,11 @@ export default function AosApp() {
             {WORKFLOW_PAGES.map((page) => {
               const Icon = pageIcons[page.id];
               return <button key={page.id} onClick={() => { setActivePage(page.id); setQuery(""); setMobileNavOpen(false); }} aria-current={activePage === page.id ? "page" : undefined}
-              className={`group flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/65 bg-secondary hover:bg-secondary/65 hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white/60 group-hover:text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
+                className={`group flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left text-[14px] font-[600] tracking-[.8px] transition ${activePage === page.id ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/65 bg-secondary hover:bg-secondary/65 hover:text-white"}`}><span className={`grid size-10 shrink-0 place-items-center rounded-full ${activePage === page.id ? "bg-primary/20 text-primary" : "bg-primary/10 text-white/60 group-hover:text-white"}`}><Icon size={18} strokeWidth={1.65} /></span><span>{page.label}</span></button>;
             })}
           </nav>
           <div className="mt-5 pt-4"><p className="px-3 text-sm font-semibold text-white/30 text-center tracking-wide">Owner Workspace</p>
-          <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition-all duration-200 ease-in-out tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500 group-hover:bg-red-500/20 transition-all duration-200 ease-in-out"><LogOut size={17} /></span>Sign Out</button></div>
+            <button onClick={signOut} className="group mt-2 flex min-h-12 w-full cursor-pointer items-center gap-2 bg-secondary px-1 text-[14px] font-[600] text-white/70 transition-all duration-200 ease-in-out tracking-[.65px] hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500 group-hover:bg-red-500/20 transition-all duration-200 ease-in-out"><LogOut size={17} /></span>Sign Out</button></div>
         </aside>
         <div className="relative min-w-0 flex-1">
           <header className="sticky top-0 z-100 flex h-[72px] items-center justify-between bg-primary/5 border-b border-primary/1 px-4 backdrop-blur-[100px] sm:px-4 lg:px-4">
@@ -582,7 +583,7 @@ export default function AosApp() {
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/0 ps-1 pe-4 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white">
-                  <Search size={20} strokeWidth={1.65}/>
+                  <Search size={20} strokeWidth={1.65} />
                 </span>
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search here" className="w-full text-[14px] font-[600] tracking-[.8px] text-white outline-none placeholder:text-primary/40" />
               </label>
@@ -591,8 +592,8 @@ export default function AosApp() {
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] leading-[2.6rem] font-normal tracking-tight">{pageTitle[activePage]}</h1>
-                <p className="max-w-3xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
+                <h4 className="text-[47px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
+                <p className="max-w-5xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
                 {activePage === "dashboard" && <time className="uppercase inline-flex rounded-full px-4 py-1 text-[14px] font-[600] tracking-wider bg-[#bbff00]/10 text-white/80">{dashboardDateTime}</time>}
@@ -607,18 +608,18 @@ export default function AosApp() {
                       Create invoice
                     </AddButton>
                   </div> : <>{activePage === "clients" &&
-                  <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
-                    Add client
-                  </AddButton>}{activePage === "projects" &&
-                  <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
-                    New project
-                  </AddButton>}{activePage === "proposals" &&
-                  <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
-                    Create proposal
-                  </AddButton>}{activePage === "account" &&
-                  <AddButton onClick={() => openEditor("expenses")}>
-                    Add expense
-                  </AddButton>}</>
+                    <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
+                      Add client
+                    </AddButton>}{activePage === "projects" &&
+                      <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
+                        New project
+                      </AddButton>}{activePage === "proposals" &&
+                        <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
+                          Create proposal
+                        </AddButton>}{activePage === "account" &&
+                          <AddButton onClick={() => openEditor("expenses")}>
+                            Add expense
+                          </AddButton>}</>
                 }
               </div>
             </div>
@@ -694,63 +695,63 @@ function canCreate(page: WorkflowPage, data: AosData) {
 }
 
 function Login({ configured, username, password, error, busy, setUsername, setPassword, onSubmit }: { configured: boolean; username: string; password: string; error: string; busy: boolean; setUsername: (value: string) => void; setPassword: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return(
-  <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30"
-      style={{
-        backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
-        backgroundSize: "3px 3px"
-      }}
-    />
-    <div aria-hidden="true" className="pointer-events-none absolute z-1 right-1/2 top-0 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
-    <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
-    <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
-      <div className="mb-3 mx-auto flex justify-center items-center gap-3">
-        <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high"
-        style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }}/>
-      </div>
-      <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
-      <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
-      {!configured ?
-        <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
-          Configure
-          <code>AOS_ADMIN_USERNAME</code>,
-          <code>AOS_ADMIN_PASSWORD</code>,
-          and a 32+ character
-          <code>AOS_SESSION_SECRET</code>
-          in the deployment environment to enable sign-in. See
-          <code>src/app/aos/README.md</code>.
-        </div> :
-        <form onSubmit={onSubmit} className="mt-5 space-y-2">
-          <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
-            Username
-            <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
-          </label>
-          <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
-            Password
-            <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
-          </label>
-          {error && <p role="alert" className="text-[18px] font-semibold text-red-300">{error}</p>}
-          <button disabled={busy} className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[600] text-secondary disabled:opacity-60">
-            {busy ? "Signing In…" : "Enter Workspace"}
-            <ArrowUpRight size={18} />
-          </button>
-        </form>
-      }
-    </section>
-  </main>
+  return (
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] px-5 py-12 text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30"
+        style={{
+          backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)",
+          backgroundSize: "3px 3px"
+        }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute z-1 right-1/2 top-0 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
+      <div aria-hidden="true" className="pointer-events-none absolute z-1 left-1/2 top-1/2 size-[34rem] rounded-full bg-primary/[0.055] blur-[110px]"></div>
+      <section className="relative z-10 w-full max-w-[440px] rounded-[38px] bg-primary/2 p-6 shadow-2xl backdrop-blur-xl sm:p-13">
+        <div className="mb-3 mx-auto flex justify-center items-center gap-3">
+          <Image src="/img/elements/mainLogo.webp" alt="Relvo" width={250} height={70} loading="eager" fetchPriority="high"
+            style={{ width: "auto", height: "auto", maxWidth: "min(70vw, 250px)" }} />
+        </div>
+        <h4 className="text-4xl font-light tracking-tight text-center">Sign In</h4>
+        <p className="mt-2 text-[16px] font-[500] text-white/75 text-center tracking-[.5px]">A private workspace for Relvo owner</p>
+        {!configured ?
+          <div className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-base font-semibold leading-relaxed text-amber-100/80">
+            Configure
+            <code>AOS_ADMIN_USERNAME</code>,
+            <code>AOS_ADMIN_PASSWORD</code>,
+            and a 32+ character
+            <code>AOS_SESSION_SECRET</code>
+            in the deployment environment to enable sign-in. See
+            <code>src/app/aos/README.md</code>.
+          </div> :
+          <form onSubmit={onSubmit} className="mt-5 space-y-2">
+            <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
+              Username
+              <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+            </label>
+            <label className="block text-[16px] font-[500] text-white tracking-[.5px]">
+              Password
+              <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
+            </label>
+            {error && <p role="alert" className="text-[18px] font-semibold text-red-300">{error}</p>}
+            <button disabled={busy} className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary/90 px-4 font-[600] text-secondary disabled:opacity-60">
+              {busy ? "Signing In…" : "Enter Workspace"}
+              <ArrowUpRight size={18} />
+            </button>
+          </form>
+        }
+      </section>
+    </main>
   )
 }
 
 function Panel({ title, subtitle, action, actionAbsolute = false, children, showHeading = true, id, titleClassName }: { title: string; subtitle?: string; action?: ReactNode; actionAbsolute?: boolean; children: ReactNode; showHeading?: boolean; id?: string; titleClassName?: string }) {
-  return(
+  return (
     <section id={id} className={`${actionAbsolute ? "relative" : ""} min-w-0`}>
       {showHeading &&
         <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 ${actionAbsolute ? "xl:relative" : ""}`}>
           <div className={actionAbsolute ? "xl:w-full xl:pr-[620px]" : ""}>
-            <h1 className={titleClassName ?? "text-xl font-semibold"}>{title}</h1>
+            <h4 className={titleClassName ?? "text-xl font-semibold"}>{title}</h4>
             {subtitle &&
-              <p className="mt-1 text-sm font-semibold leading-relaxed text-white/70">{subtitle}</p>
+              <p className="max-w-5xl text-[17px] font-[500] leading-relaxed text-white/65 tracking-wide">{subtitle}</p>
             }
           </div>
           {action && <div className={actionAbsolute ? "xl:absolute xl:right-0 xl:top-0" : ""}>{action}</div>}
@@ -994,8 +995,8 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
 
   if (!project) return null;
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="project-milestones-title" className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[26px] bg-secondary/60 p-5 shadow-2xl sm:rounded-[30px] sm:p-7 lg:p-9">
-      <div className="mb-7 flex items-start justify-between gap-5"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Project milestone plan</p><h2 id="project-milestones-title" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{project.name}</h2><p className="mt-2 text-sm font-semibold text-white/60">{data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"} · Set milestone name, due date, and amount.</p></div><button onClick={onClose} aria-label="Close milestone plan" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div>
-      <form onSubmit={save} className="rounded-2xl bg-black/10 p-4 sm:p-6 lg:p-8">
+    <div className="mb-7 flex items-start justify-between gap-5"><div><p className="text-sm font-semibold uppercase tracking-[.2em] text-[#bbff00]">Project milestone plan</p><h2 id="project-milestones-title" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{project.name}</h2><p className="mt-2 text-sm font-semibold text-white/60">{data.clients.find((client) => client.id === project.clientId)?.name ?? "Client"} · Set milestone name, due date, and amount.</p></div><button onClick={onClose} aria-label="Close milestone plan" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 text-white/65 hover:bg-white/5"><X size={18} /></button></div>
+    <form onSubmit={save} className="rounded-2xl bg-black/10 p-4 sm:p-6 lg:p-8">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <p className="pb-1 text-sm font-semibold text-white/60">{drafts.length} milestone{drafts.length === 1 ? "" : "s"} included · Project total {currency.format(projectTotal)}</p>
       </div>
@@ -1019,7 +1020,7 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
       <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"><p className="text-sm font-bold text-white/80">Total price of project <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span></p><button type="submit" className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#bbff00] px-5 text-sm font-bold text-[#09110c] transition hover:bg-[#d0ff52]"><Check size={17} />Save milestone plan</button></div>
       <p className="mt-4 text-sm font-semibold leading-relaxed text-white/45">The project proposal includes this entire plan. After acceptance, create a separate invoice for each milestone from the Invoices page.</p>
     </form>
-    </section></div>;
+  </section></div>;
 }
 
 function ProposalsPage({ data, rows, clientName, busyId, onSend, onPreview, onDownload, onEdit, onDelete, onStatus }: { data: AosData; rows: Proposal[]; clientName: (row: Proposal) => string; busyId: string; onSend: (row: Proposal) => void; onPreview: (row: Proposal) => void; onDownload: (row: Proposal) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onStatus: (row: Proposal, status: Proposal["status"]) => void }) {
@@ -1108,7 +1109,7 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       </div>
     </section>
 
-    <Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser.">
+    <Panel title="Data & account" titleClassName="mt-5 text-[42px] leading-[60px] font-[200] tracking-wide" subtitle="The current version stores workspace records in this browser.">
       <div className="flex flex-wrap gap-2">
         <button onClick={onDownload} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button>
         <label className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label>
@@ -1188,32 +1189,29 @@ function StatementsPage({ data }: { data: AosData }) {
   ];
 
   return <div className="space-y-5">
-    <Panel title="Transaction statement" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="View or download invoice and expense activity for a year or custom date range.">
-      <div className="rounded-[30px] bg-white/[.025] p-4 sm:p-6">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] xl:items-end">
-          <label className="block text-sm font-semibold text-white/70">Date range<ModalDropdown ariaLabel="Statement date range" value={statementRange} placeholder="Choose range" options={[{ value: "year", label: "Yearly" }, { value: "custom", label: "Custom dates" }]} onChange={setStatementRange} /></label>
-          {statementRange === "year" ? <label className="block text-sm font-semibold text-white/70">Year<ModalDropdown ariaLabel="Statement year" value={statementYear} placeholder="Select year" options={statementYearOptions} onChange={setStatementYear} /></label> : <>
-            <label className="block text-sm font-semibold text-white/70">From<input aria-label="Statement start date" type="date" value={statementStart} onChange={(event) => setStatementStart(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
-            <label className="block text-sm font-semibold text-white/70">To<input aria-label="Statement end date" type="date" value={statementEnd} onChange={(event) => setStatementEnd(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
-          </>}
-          <div className="flex flex-wrap gap-2 xl:justify-end">
-            <button type="button" disabled={!validStatementRange} onClick={() => previewPdf(statementPdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><Eye size={19} /></span>View statement</button>
-            <button type="button" disabled={!validStatementRange} onClick={() => downloadPdf(`Account-Statement-${statementPeriodLabel}`, statementPdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><Download size={19} /></span>Download PDF</button>
-          </div>
+    <Panel title="Transaction statement" titleClassName="text-[47px] leading-[60px] font-[200] tracking-wide" subtitle="View or download invoice and expense activity for a year or custom date range.">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] xl:items-end">
+        <label className="block text-sm font-semibold text-white/70">Date range<ModalDropdown ariaLabel="Statement date range" value={statementRange} placeholder="Choose range" options={[{ value: "year", label: "Yearly" }, { value: "custom", label: "Custom dates" }]} onChange={setStatementRange} /></label>
+        {statementRange === "year" ? <label className="block text-sm font-semibold text-white/70">Year<ModalDropdown ariaLabel="Statement year" value={statementYear} placeholder="Select year" options={statementYearOptions} onChange={setStatementYear} /></label> : <>
+          <label className="block text-sm font-semibold text-white/70">From<input aria-label="Statement start date" type="date" value={statementStart} onChange={(event) => setStatementStart(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
+          <label className="block text-sm font-semibold text-white/70">To<input aria-label="Statement end date" type="date" value={statementEnd} onChange={(event) => setStatementEnd(event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-[#101b16] px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/50" /></label>
+        </>}
+        <div className="flex flex-wrap gap-2 xl:justify-end">
+          <button type="button" disabled={!validStatementRange} onClick={() => previewPdf(statementPdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><Eye size={19} /></span>View statement</button>
+          <button type="button" disabled={!validStatementRange} onClick={() => downloadPdf(`Account-Statement-${statementPeriodLabel}`, statementPdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><Download size={19} /></span>Download PDF</button>
         </div>
-        {statementRange === "custom" && statementStart && statementEnd && statementStart > statementEnd && <p role="alert" className="mt-3 text-sm font-semibold text-orange-300">The start date must be on or before the end date.</p>}
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded-2xl bg-white/[.025] p-4"><p className="text-sm font-semibold text-white/50">Transactions</p><p className="mt-2 text-xl font-semibold text-white">{statementRows.length}</p></div>
-          <div className="rounded-2xl bg-emerald-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Paid invoices</p><p className="mt-2 text-xl font-semibold text-emerald-200">{currency.format(statementPaid)}</p></div>
-          <div className="rounded-2xl bg-orange-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Awaiting invoices</p><p className="mt-2 text-xl font-semibold text-orange-200">{currency.format(statementAwaiting)}</p></div>
-          <div className="rounded-2xl bg-red-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Expenses</p><p className="mt-2 text-xl font-semibold text-red-200">{currency.format(statementExpenses)}</p></div>
-          <div className="rounded-2xl bg-sky-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Net cash movement</p><p className="mt-2 text-xl font-semibold text-sky-200">{currency.format(statementPaid - statementExpenses)}</p></div>
-        </div>
-        <div className={`mt-5 ${AOS_TABLE_WRAP}`}><table className="w-full min-w-[820px] text-left text-sm"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Transaction</th><th className="px-4 py-3">Client / category</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{statementRows.map((row) => <tr key={row.id} className={AOS_TABLE_ROW}><td className="whitespace-nowrap px-4 py-4 text-white/60">{row.date || "—"}</td><td className="px-4 py-4 font-semibold text-white">{row.title}<span className="mt-1 block text-sm font-medium text-white/45">{row.kind === "Invoice" ? row.detail.split(" · ").at(-1) : row.detail}</span></td><td className="px-4 py-4 text-white/65">{row.kind === "Invoice" ? row.detail.split(" · ")[0] : row.detail}</td><td className="px-4 py-4 text-white/65">{row.kind}</td><td className="px-4 py-4"><Tag tone={row.kind === "Expense" ? "red" : row.status === "Paid" ? "green" : row.status === "Sent" ? "orange" : "default"}>{row.status}</Tag></td><td className={`whitespace-nowrap px-4 py-4 text-right font-semibold ${row.amount < 0 ? "text-red-200" : "text-white"}`}>{row.amount < 0 ? `-${currency.format(Math.abs(row.amount))}` : `+${currency.format(row.amount)}`}</td></tr>)}{!statementRows.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-sm font-semibold text-white/55">{validStatementRange ? "No transactions found for this period." : "Choose a valid date range to view transactions."}</td></tr>}</tbody></table></div>
       </div>
+      {statementRange === "custom" && statementStart && statementEnd && statementStart > statementEnd && <p role="alert" className="mt-3 text-sm font-semibold text-orange-300">The start date must be on or before the end date.</p>}
+      <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="rounded-2xl bg-white/[.025] p-4"><p className="text-sm font-semibold text-white/50">Transactions</p><p className="mt-2 text-xl font-semibold text-white">{statementRows.length}</p></div>
+        <div className="rounded-2xl bg-emerald-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Paid invoices</p><p className="mt-2 text-xl font-semibold text-emerald-200">{currency.format(statementPaid)}</p></div>
+        <div className="rounded-2xl bg-orange-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Awaiting invoices</p><p className="mt-2 text-xl font-semibold text-orange-200">{currency.format(statementAwaiting)}</p></div>
+        <div className="rounded-2xl bg-red-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Expenses</p><p className="mt-2 text-xl font-semibold text-red-200">{currency.format(statementExpenses)}</p></div>
+        <div className="rounded-2xl bg-sky-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Net cash movement</p><p className="mt-2 text-xl font-semibold text-sky-200">{currency.format(statementPaid - statementExpenses)}</p></div>
+      </div>
+      <div className={`mt-5 ${AOS_TABLE_WRAP}`}><table className="w-full min-w-[820px] text-left text-sm"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Transaction</th><th className="px-4 py-3">Client / category</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{statementRows.map((row) => <tr key={row.id} className={AOS_TABLE_ROW}><td className="whitespace-nowrap px-4 py-4 text-white/60">{row.date || "—"}</td><td className="px-4 py-4 font-semibold text-white">{row.title}<span className="mt-1 block text-sm font-medium text-white/45">{row.kind === "Invoice" ? row.detail.split(" · ").at(-1) : row.detail}</span></td><td className="px-4 py-4 text-white/65">{row.kind === "Invoice" ? row.detail.split(" · ")[0] : row.detail}</td><td className="px-4 py-4 text-white/65">{row.kind}</td><td className="px-4 py-4"><Tag tone={row.kind === "Expense" ? "red" : row.status === "Paid" ? "green" : row.status === "Sent" ? "orange" : "default"}>{row.status}</Tag></td><td className={`whitespace-nowrap px-4 py-4 text-right font-semibold ${row.amount < 0 ? "text-red-200" : "text-white"}`}>{row.amount < 0 ? `-${currency.format(Math.abs(row.amount))}` : `+${currency.format(row.amount)}`}</td></tr>)}{!statementRows.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-sm font-semibold text-white/55">{validStatementRange ? "No transactions found for this period." : "Choose a valid date range to view transactions."}</td></tr>}</tbody></table></div>
     </Panel>
-
-    <Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful." actionAbsolute action={<div className="flex flex-wrap items-center gap-2">
+    <Panel title="Operating expenses" titleClassName="text-[47px] leading-[60px] font-[200] tracking-wide" subtitle="Add costs to make the account summary more useful." actionAbsolute action={<div className="flex flex-wrap items-center gap-2">
       <label className="sr-only" htmlFor="aos-expense-start">Expense statement start date</label>
       <input id="aos-expense-start" type="date" value={expenseStart} onChange={(event) => setExpenseStart(event.target.value)} style={{ colorScheme: "dark", accentColor: "#60a5fa" }} className="h-11 w-[145px] rounded-full bg-blue-400/15 px-3 text-sm font-semibold text-blue-300 outline-none transition focus-visible:ring-2 focus-visible:ring-blue-400/50" />
       <label className="sr-only" htmlFor="aos-expense-end">Expense statement end date</label>
@@ -1224,12 +1222,10 @@ function StatementsPage({ data }: { data: AosData }) {
 }
 function AccountMetric({ title, amount, note, tone, page, onNavigate, control }: { title: string; amount: number; note: string; tone: "green" | "orange" | "red" | "lime"; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void; control?: ReactNode }) {
   return <article className="relative flex min-h-[180px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-    <div className="min-h-12">
-      <h4 className={`flex min-h-12 items-center text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px] ${control ? "xl:pr-[216px]" : "pr-14"}`}>{title}</h4>
-    </div>
-    <div className={`flex items-center gap-2 ${control ? "mt-3 xl:absolute xl:right-3 xl:top-10 xl:mt-0" : "absolute right-3 top-3"}`}>
-        {control}
-        <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} />
+    <h4 className={`flex items-center text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px] ${control ? "xl:pr-[216px]" : "pr-14"}`}>{title}</h4>
+    <div className={`flex items-center gap-2 ${control ? "absolute right-3 top-3" : "absolute right-3 top-3"}`}>
+      {control}
+      <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} />
     </div>
     <div className="mt-auto flex items-end justify-between gap-3">
       <p className="truncate text-2xl leading-[1] font-semibold tracking-normal text-white sm:text-[clamp(1.5rem,2vw,1.7rem)]">{currency.format(amount)}</p>
@@ -1353,7 +1349,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
     <div className="grid min-w-0 gap-2 2xl:grid-cols-[minmax(260px,0.78fr)_minmax(0,2fr)]">
       <div className="grid min-w-0 content-start gap-2">
         <section aria-labelledby="aos-client-card-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-          <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
+          <div className="flex absolute items-center top-3 right-3">
+            <DashboardCardAction label="clients" page="clients" onNavigate={onNavigate} />
+          </div>
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
@@ -1367,7 +1365,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div>
         </section>
         <section aria-labelledby="aos-projects-title" className="relative flex min-h-[220px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-          <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
+          <div className="flex absolute items-center top-3 right-3">
+            <DashboardCardAction label="projects" page="projects" onNavigate={onNavigate} />
+          </div>
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
           {topProjects.length ? <div className="mt-7 mb-6 min-w-0">
             {topProjects.map((project) => <div key={project.id} className="min-w-0">
@@ -1386,7 +1386,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
         <section aria-labelledby="aos-activity-title" className="rounded-[40px] bg-primary/6 backdrop-blur-[.55px] p-2">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
             <h4 id="aos-activity-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Recent Invoices</h4>
-            <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate}/>
+            <div className="flex absolute items-center top-3 right-3">
+              <DashboardCardAction label="invoices" page="invoices" onNavigate={onNavigate} />
+            </div>
           </div>
           {recentInvoices.length ? <div className="mt-5 flex flex-col gap-2">
             {recentInvoices.map((invoice) => {
@@ -1411,8 +1413,12 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
       <div className="grid min-w-0 content-start gap-2">
         <section aria-label="Proposal, invoice and available funds summary" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
           {summaryCards.map((card) => <article key={card.title} className="relative flex min-h-[180px] min-w-0 flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-            <div className="flex items-start justify-between gap-2"><h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
-            <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} /></div>
+            <div className="flex items-start justify-between gap-2">
+              <h4 className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">{card.title}</h4>
+              <div className="flex absolute items-center top-3 right-3">
+                <DashboardCardAction label={card.title.toLowerCase()} page={card.page} onNavigate={onNavigate} />
+              </div>
+            </div>
             <div className="mt-auto flex items-end justify-between gap-3 pt-6">
               <p className={`truncate text-2xl leading-[1] font-semibold tracking-tight sm:text-[clamp(1.5rem,2vw,2rem)] ${card.accent}`}>{card.value}</p>
               <Tag tone={card.tone}>{card.badge}</Tag>
@@ -1420,7 +1426,9 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </article>)}
         </section>
         <section aria-labelledby="aos-sales-title" className="min-w-0 rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-          <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+          <div className="flex absolute items-center top-3 right-3">
+            <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+          </div>
           <div>
             <h4 id="aos-sales-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Sales preview</h4>
           </div>
@@ -1460,14 +1468,15 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           </div>
           {!data.invoices.length && !data.proposals.length && <p className="mt-2 text-sm font-semibold text-white/45">Your sales chart will fill in as proposals are approved and invoices are recorded.</p>}
         </section>
-
         <section aria-labelledby="aos-account-title" className="rounded-[40px] bg-white/3 backdrop-blur-[.55px] p-2">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
             <h4 id="aos-account-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account Snapshot</h4>
-            <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+            <div className="flex absolute items-center top-3 right-3">
+              <DashboardCardAction label="account" page="account" onNavigate={onNavigate} />
+            </div>
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">   
+            {metrics.map((metric) => <article key={metric.title} className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">
               <div className="flex items-start justify-between gap-1">
                 <h4 className="text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{metric.title}</h4>
                 <DashboardCardAction label={metric.title.toLowerCase()} page="account" onNavigate={onNavigate} />
@@ -1541,7 +1550,6 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     fields.push(
       select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))),
       select("projectId", "Project", projectOptions),
-      input("validUntil", "Proposal valid until", { type: "date" }),
       input("title", "Proposal title", { required: true }),
       !id && (
         <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2">
@@ -1559,6 +1567,7 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
       ),
       area("scope", "Project Scopes"),
       area("terms", "Conditions/Notes"),
+      input("validUntil", "Proposal valid until", { type: "date" }),
     );
   } else if (kind === "invoices") {
     fields.push(
@@ -1588,20 +1597,26 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-secondary/60 p-5 shadow-2xl sm:rounded-[30px] sm:p-7 lg:p-9">
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25"
+      style={{
+        backgroundImage: `linear-gradient(rgb(187 255 0 / 15%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 15%) 1px, transparent 1px)`,
+        backgroundSize: "3px 3px",
+      }}
+    />
+    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-black/45 backdrop-blur-[40px] p-5 sm:rounded-[42px] sm:p-10">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h4 id="aos-editor-title" className="text-2xl font-semibold capitalize tracking-tight text-white sm:text-3xl">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
+          <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
         </div>
-        <button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 text-white/65 hover:bg-white/5">
-          <X size={18} />
+        <button onClick={onClose} aria-label="Close form" className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 hover:bg-red-400/30 hover:text-red-500">
+          <X size={21} />
         </button>
       </div>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/60 transition hover:bg-red-400/10 hover:text-red-300 capitalize"><X size={16} />Cancel</button>
-          <button disabled={kind === "invoices" && !invoiceCanSave} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#bbff00] px-5 text-sm font-bold capitalize text-[#09110c] transition hover:bg-[#d0ff52] disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-red-400/20 px-5 text-[16px] font-[600] text-red-400/90 transition hover:bg-red-400/30 capitalize hover:text-red-500"><X size={16} />Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/15 px-5 text-[16px] font-[600] capitalize text-emerald-400/80 hover:text-emerald-400 transition hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
             <Check size={16} />Save {singular[kind].toLowerCase()}
           </button>
         </div>
@@ -1684,7 +1699,7 @@ function ModalDropdown({ ariaLabel, value, placeholder, options, onChange, requi
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.left), width: anchor.width });
       }
       setOpen((current) => !current);
-    }} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-sky-400/15 px-4 text-left text-sm font-semibold text-sky-100 outline-none transition-colors hover:bg-sky-400/25 focus-visible:ring-2 focus-visible:ring-sky-300/50 ${open ? "bg-sky-400/25" : ""}`}>
+    }} className={`flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-sky-400/15 px-4 text-left text-sm font-semibold text-sky-100 outline-none transition-colors hover:bg-sky-400/25 focus-visible:ring-2 focus-visible:ring-sky-300/50 ${open ? "bg-sky-400/25" : ""}`}>
       <span className={selected ? "truncate text-sky-100" : "truncate text-sky-100/50"}>{selected?.label ?? placeholder}</span>
       <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-sky-300 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
