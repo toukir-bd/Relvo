@@ -1130,10 +1130,11 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
         <h3 id="aos-account-summary-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account snapshot</h3>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
         <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
         <AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" tone="orange" page="invoices" onNavigate={onNavigate} />
         <AccountMetric title="Expenses" amount={costs} note="Expenses" tone="red" page="account" onNavigate={onNavigate} />
+        <AccountMetric title="Available Funds" amount={collected - costs} note="Available" tone="lime" page="account" onNavigate={onNavigate} />
       </div>
     </section>
 
