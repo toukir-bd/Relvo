@@ -615,7 +615,7 @@ export default function AosApp() {
                   </AddButton>}{activePage === "proposals" &&
                   <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
                     Create proposal
-                  </AddButton>}{activePage === "statements" &&
+                  </AddButton>}{activePage === "account" &&
                   <AddButton onClick={() => openEditor("expenses")}>
                     Add expense
                   </AddButton>}</>
