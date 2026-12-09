@@ -1415,6 +1415,7 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     fields.push(
       select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))),
       select("projectId", "Project", projectOptions),
+      input("validUntil", "Proposal valid until", { type: "date" }),
       input("title", "Proposal title", { required: true }),
       !id && (
         <div key="proposal-milestones" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2">
@@ -1432,7 +1433,6 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
       ),
       area("scope", "Project Scopes"),
       area("terms", "Conditions/Notes"),
-      input("validUntil", "Proposal valid until", { type: "date" }),
     );
   } else if (kind === "invoices") {
     fields.push(
@@ -1462,11 +1462,11 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-secondary/60 p-5 shadow-2xl sm:rounded-[32px] sm:p-8">
+  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-secondary/60 p-5 shadow-2xl sm:rounded-[30px] sm:p-7 lg:p-9">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id="aos-editor-title" className="text-2xl font-medium">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h2>
+          <h4 id="aos-editor-title" className="text-2xl font-semibold capitalize tracking-tight text-white sm:text-3xl">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
         </div>
         <button onClick={onClose} aria-label="Close form" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/10 text-white/65 hover:bg-white/5">
           <X size={18} />
@@ -1474,8 +1474,8 @@ function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: Edit
       </div>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-red-400/20 px-5 text-[16px] font-[600] text-red-400/90 transition hover:bg-red-400/30 capitalize hover:text-red-500"><X size={16} />Cancel</button>
-          <button disabled={kind === "invoices" && !invoiceCanSave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/15 px-5 text-[16px] font-[600] capitalize text-emerald-400/80 hover:text-emerald-400 transition hover:bg-emerald-400/25 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/60 transition hover:bg-red-400/10 hover:text-red-300 capitalize"><X size={16} />Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#bbff00] px-5 text-sm font-bold capitalize text-[#09110c] transition hover:bg-[#d0ff52] disabled:cursor-not-allowed disabled:opacity-40">
             <Check size={16} />Save {singular[kind].toLowerCase()}
           </button>
         </div>
