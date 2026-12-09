@@ -826,7 +826,7 @@ function ProjectFilterMenu({ projects, value, onChange }: { projects: Project[];
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="flex h-12 w-full min-w-[176px] cursor-pointer items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[.035] px-4 text-left text-base font-semibold text-white transition-colors hover:border-primary/30 hover:bg-white/[.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-44">
+    }} className="flex h-12 w-full min-w-[176px] cursor-pointer items-center justify-between gap-3 rounded-full bg-white/[.035] px-4 text-left text-base font-semibold text-white transition-colors hover:bg-white/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-44">
       <span className="truncate">{selectedLabel}</span>
       <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-primary/75 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
@@ -1643,7 +1643,7 @@ function ModalDropdown({ ariaLabel, value, placeholder, options, onChange, requi
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.left), width: anchor.width });
       }
       setOpen((current) => !current);
-    }} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full border bg-[#101b16] px-4 text-left text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#bbff00]/40 ${open ? "border-[#bbff00]/55" : "border-white/10 hover:border-white/20"}`}>
+    }} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-[#101b16] px-4 text-left text-sm font-semibold outline-none transition-colors hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-[#bbff00]/40 ${open ? "bg-[#15231c]" : ""}`}>
       <span className={selected ? "truncate text-white" : "truncate text-white/45"}>{selected?.label ?? placeholder}</span>
       <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-white/55 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
