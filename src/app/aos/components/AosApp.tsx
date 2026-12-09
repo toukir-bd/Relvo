@@ -27,6 +27,7 @@ const pageIcons = {
   proposals: FileText,
   invoices: ReceiptText,
   account: CircleDollarSign,
+  statements: FileText,
 } satisfies Record<WorkflowPage, typeof Users>;
 
 function readSavedData(): AosData {
@@ -614,7 +615,7 @@ export default function AosApp() {
                   </AddButton>}{activePage === "proposals" &&
                   <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
                     Create proposal
-                  </AddButton>}{activePage === "account" &&
+                  </AddButton>}{activePage === "statements" &&
                   <AddButton onClick={() => openEditor("expenses")}>
                     Add expense
                   </AddButton>}</>
@@ -650,7 +651,10 @@ export default function AosApp() {
               <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
             }
             {activePage === "account" &&
-              <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />
+              <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />
+            }
+            {activePage === "statements" &&
+              <StatementsPage data={filtered ? { ...data, invoices: filtered.invoices, expenses: filtered.expenses } : data} />
             }
           </div>
         </div>
@@ -666,7 +670,7 @@ export default function AosApp() {
 }
 
 const singular: Record<EditorKind, string> = { clients: "Client", projects: "Project", proposals: "Proposal", invoices: "Invoice", expenses: "Expense" };
-const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow", statements: "Statements" };
 
 function upsert<T extends { id: string }>(rows: T[], item: T): T[] {
   return rows.some((row) => row.id === item.id) ? rows.map((row) => row.id === item.id ? item : row) : [item, ...rows];
@@ -1064,27 +1068,14 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
 
 function AccountPage({ data, collected, outstanding, costs, onDownload, onImport, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void; onNavigate: (page: WorkflowPage) => void }) {
   const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
-  const [statementRange, setStatementRange] = useState("year");
-  const [statementYear, setStatementYear] = useState(String(now.getFullYear()));
-  const [statementStart, setStatementStart] = useState(`${now.getFullYear()}-01-01`);
-  const [statementEnd, setStatementEnd] = useState(`${now.getFullYear()}-12-31`);
-  const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
-  const [expenseEnd, setExpenseEnd] = useState(today);
-  const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
-  const [expenseEnd, setExpenseEnd] = useState(today);
   const invoiceIncome = data.invoices.filter((invoice) => invoice.status !== "Draft");
   const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
-  const allTransactionYears = [String(now.getFullYear()), ...data.invoices.map((invoice) => (invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice)).slice(0, 4)), ...data.expenses.map((expense) => (expense.date || expense.createdAt.slice(0, 10)).slice(0, 4))];
-  const yearOptions = Array.from(new Set([String(now.getFullYear()), ...invoiceIncome.map((invoice) => invoiceDate(invoice).slice(0, 4)).filter((year) => /^\d{4}$/.test(year))]))
-    .sort((first, second) => Number(second) - Number(first))
-    .map((year) => ({ value: year, label: year }));
-  const statementYearOptions = Array.from(new Set(allTransactionYears.filter((year) => /^\d{4}$/.test(year))))
-    .sort((first, second) => Number(second) - Number(first))
-    .map((year) => ({ value: year, label: year }));
+  const yearOptions = Array.from(new Set([
+    String(now.getFullYear()),
+    ...invoiceIncome.map((invoice) => invoiceDate(invoice).slice(0, 4)).filter((year) => /^\d{4}$/.test(year)),
+  ])).sort((first, second) => Number(second) - Number(first)).map((year) => ({ value: year, label: year }));
   const monthOptions = Array.from({ length: 12 }, (_, index) => {
     const monthNumber = String(index + 1).padStart(2, "0");
     const label = new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2024, index, 1));
@@ -1098,6 +1089,53 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
     .reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
   const totalIncome = invoiceIncome.reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
   const monthLabel = monthOptions.find((month) => month.value === selectedMonth)?.label ?? "Month";
+
+  return <div className="space-y-5">
+    <section aria-label="Account summary">
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
+        <AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" tone="orange" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Expenses" amount={costs} note="Expenses" tone="red" page="statements" onNavigate={onNavigate} />
+        <AccountMetric title="Available Funds" amount={collected - costs} note="Available" tone="lime" page="account" onNavigate={onNavigate} />
+      </div>
+    </section>
+
+    <section aria-label="Income overview">
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <AccountMetric title="Total income" amount={totalIncome} note="Sent + paid invoices" tone="green" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Yearly income" amount={yearlyIncome} note={selectedYear} tone="lime" page="invoices" onNavigate={onNavigate} control={<div className="w-[120px]"><ModalDropdown ariaLabel="Income year" value={selectedYear} placeholder="Select year" options={yearOptions} onChange={setSelectedYear} /></div>} />
+        <AccountMetric title="Monthly income" amount={monthlyIncome} note={`${monthLabel} ${selectedYear}`} tone="orange" page="invoices" onNavigate={onNavigate} control={<div className="w-[150px]"><ModalDropdown ariaLabel="Income month" value={selectedMonth} placeholder="Select month" options={monthOptions} onChange={setSelectedMonth} /></div>} />
+      </div>
+    </section>
+
+    <Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser.">
+      <div className="flex flex-wrap gap-2">
+        <button onClick={onDownload} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button>
+        <label className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label>
+      </div>
+      <p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p>
+    </Panel>
+  </div>;
+}
+
+function StatementsPage({ data }: { data: AosData }) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const [statementRange, setStatementRange] = useState("year");
+  const [statementYear, setStatementYear] = useState(String(now.getFullYear()));
+  const [statementStart, setStatementStart] = useState(`${now.getFullYear()}-01-01`);
+  const [statementEnd, setStatementEnd] = useState(`${now.getFullYear()}-12-31`);
+  const [expenseStart, setExpenseStart] = useState(`${now.getFullYear()}-01-01`);
+  const [expenseEnd, setExpenseEnd] = useState(today);
+  const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
+  const allTransactionYears = [
+    String(now.getFullYear()),
+    ...data.invoices.map((invoice) => (invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice)).slice(0, 4)),
+    ...data.expenses.map((expense) => (expense.date || expense.createdAt.slice(0, 10)).slice(0, 4)),
+  ];
+  const statementYearOptions = Array.from(new Set(allTransactionYears.filter((year) => /^\d{4}$/.test(year))))
+    .sort((first, second) => Number(second) - Number(first))
+    .map((year) => ({ value: year, label: year }));
   const periodStart = statementRange === "year" ? `${statementYear}-01-01` : statementStart;
   const periodEnd = statementRange === "year" ? `${statementYear}-12-31` : statementEnd;
   const validStatementRange = Boolean(periodStart && periodEnd && periodStart <= periodEnd);
@@ -1110,48 +1148,10 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       return { id: `invoice-${invoice.id}`, date, kind: "Invoice" as const, title: `${project?.name || "Service"} · ${milestone?.name || "Invoice"}`, detail: `${client?.name ?? "Client"} · ${invoice.number}`, status: invoice.status, amount: Number(invoice.amount) || 0 };
     }),
     ...data.expenses.map((expense) => ({ id: `expense-${expense.id}`, date: expense.date || expense.createdAt.slice(0, 10), kind: "Expense" as const, title: expense.name, detail: expense.category || "General", status: "Recorded", amount: -(Number(expense.amount) || 0) })),
-  ].filter((row) => validStatementRange && row.date >= periodStart && row.date <= periodEnd).sort((a, b) => b.date.localeCompare(a.date));
+  ].filter((row) => validStatementRange && row.date >= periodStart && row.date <= periodEnd).sort((first, second) => second.date.localeCompare(first.date));
   const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
   const statementAwaiting = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Sent").reduce((sum, row) => sum + row.amount, 0);
   const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
-  const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
-  const expenseTransactions = data.expenses
-    .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
-    .filter((expense) => validExpenseRange && expense.transactionDate >= expenseStart && expense.transactionDate <= expenseEnd)
-    .sort((first, second) => second.transactionDate.localeCompare(first.transactionDate));
-  const expenseStatementTotal = expenseTransactions.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
-  const expensePeriodLabel = `${expenseStart || "Start date"} to ${expenseEnd || "End date"}`;
-  const expensePdfLines = [
-    "RELVO AGENCY OS - EXPENSE STATEMENT",
-    `Period: ${expensePeriodLabel}`,
-    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
-    "",
-    "SUMMARY",
-    `Expenses recorded: ${expenseTransactions.length}`,
-    `Total expenses: ${currency.format(expenseStatementTotal)}`,
-    "",
-    "EXPENSE DETAILS",
-    ...(expenseTransactions.length ? expenseTransactions.map((expense) => `${expense.transactionDate} | ${expense.name} | ${expense.category || "General"} | ${currency.format(Number(expense.amount) || 0)}`) : ["No expenses found for this period."]),
-  ];
-  const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
-  const expenseTransactions = data.expenses
-    .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
-    .filter((expense) => validExpenseRange && expense.transactionDate >= expenseStart && expense.transactionDate <= expenseEnd)
-    .sort((first, second) => second.transactionDate.localeCompare(first.transactionDate));
-  const expenseStatementTotal = expenseTransactions.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
-  const expensePeriodLabel = `${expenseStart || "Start date"} to ${expenseEnd || "End date"}`;
-  const expensePdfLines = [
-    "RELVO AGENCY OS - EXPENSE STATEMENT",
-    `Period: ${expensePeriodLabel}`,
-    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
-    "",
-    "SUMMARY",
-    `Expenses recorded: ${expenseTransactions.length}`,
-    `Total expenses: ${currency.format(expenseStatementTotal)}`,
-    "",
-    "EXPENSE DETAILS",
-    ...(expenseTransactions.length ? expenseTransactions.map((expense) => `${expense.transactionDate} | ${expense.name} | ${expense.category || "General"} | ${currency.format(Number(expense.amount) || 0)}`) : ["No expenses found for this period."]),
-  ];
   const statementPeriodLabel = statementRange === "year" ? statementYear : `${statementStart || "Start date"} to ${statementEnd || "End date"}`;
   const statementPdfLines = [
     "RELVO AGENCY OS - ACCOUNT STATEMENT",
@@ -1168,26 +1168,26 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
     "TRANSACTION DETAILS",
     ...(statementRows.length ? statementRows.flatMap((row) => [`${row.date} | ${row.kind} | ${row.status} | ${currency.format(row.amount)}`, `${row.title} | ${row.detail}`]) : ["No transactions found for this period."]),
   ];
+  const validExpenseRange = Boolean(expenseStart && expenseEnd && expenseStart <= expenseEnd);
+  const expenseTransactions = data.expenses
+    .map((expense) => ({ ...expense, transactionDate: expense.date || expense.createdAt.slice(0, 10) }))
+    .filter((expense) => validExpenseRange && expense.transactionDate >= expenseStart && expense.transactionDate <= expenseEnd)
+    .sort((first, second) => second.transactionDate.localeCompare(first.transactionDate));
+  const expenseStatementTotal = expenseTransactions.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const expensePdfLines = [
+    "RELVO AGENCY OS - EXPENSE STATEMENT",
+    `Period: ${expenseStart || "Start date"} to ${expenseEnd || "End date"}`,
+    `Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(now)}`,
+    "",
+    "SUMMARY",
+    `Expenses recorded: ${expenseTransactions.length}`,
+    `Total expenses: ${currency.format(expenseStatementTotal)}`,
+    "",
+    "EXPENSE DETAILS",
+    ...(expenseTransactions.length ? expenseTransactions.map((expense) => `${expense.transactionDate} | ${expense.name} | ${expense.category || "General"} | ${currency.format(Number(expense.amount) || 0)}`) : ["No expenses found for this period."]),
+  ];
 
   return <div className="space-y-5">
-    <section aria-labelledby="aos-account-summary-title" className="rounded-[40px] bg-primary/6 p-2">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
-        <h3 id="aos-account-summary-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account snapshot</h3>
-      </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
-        <AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" tone="orange" page="invoices" onNavigate={onNavigate} />
-        <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
-        <AccountMetric title="Expenses" amount={costs} note="Expenses" tone="red" page="account" onNavigate={onNavigate} />
-        <AccountMetric title="Available Funds" amount={collected - costs} note="Available" tone="lime" page="account" onNavigate={onNavigate} />
-      </div>
-    </section>
-
-    <section aria-labelledby="aos-income-overview-title" className="rounded-[40px] bg-primary/6 p-2">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 px-3 pt-3 sm:px-6 sm:pt-6">
-        <div>
-          <h3 id="aos-income-overview-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Income overview</h3>
-          <p className="mt-2 text-sm font-semibold text-white/55">Invoice revenue from sent and paid invoices.</p>
-        </div>
     <Panel title="Transaction statement" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="View or download invoice and expense activity for a year or custom date range.">
       <div className="rounded-[30px] bg-white/[.025] p-4 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] xl:items-end">
@@ -1213,14 +1213,6 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       </div>
     </Panel>
 
-      </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        <AccountMetric title="Total income" amount={totalIncome} note="Sent + paid invoices" tone="green" page="invoices" onNavigate={onNavigate} />
-        <AccountMetric title="Yearly income" amount={yearlyIncome} note={selectedYear} tone="lime" page="invoices" onNavigate={onNavigate} control={<div className="w-[120px]"><ModalDropdown ariaLabel="Income year" value={selectedYear} placeholder="Select year" options={yearOptions} onChange={setSelectedYear} /></div>} />
-        <AccountMetric title="Monthly income" amount={monthlyIncome} note={`${monthLabel} ${selectedYear}`} tone="orange" page="invoices" onNavigate={onNavigate} control={<div className="w-[150px]"><ModalDropdown ariaLabel="Income month" value={selectedMonth} placeholder="Select month" options={monthOptions} onChange={setSelectedMonth} /></div>} />
-      </div>
-    </section>
-
     <Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful." actionAbsolute action={<div className="flex flex-wrap items-center gap-2">
       <label className="sr-only" htmlFor="aos-expense-start">Expense statement start date</label>
       <input id="aos-expense-start" type="date" value={expenseStart} onChange={(event) => setExpenseStart(event.target.value)} style={{ colorScheme: "dark", accentColor: "#60a5fa" }} className="h-11 w-[145px] rounded-full bg-blue-400/15 px-3 text-sm font-semibold text-blue-300 outline-none transition focus-visible:ring-2 focus-visible:ring-blue-400/50" />
@@ -1228,18 +1220,16 @@ function AccountPage({ data, collected, outstanding, costs, onDownload, onImport
       <input id="aos-expense-end" type="date" value={expenseEnd} onChange={(event) => setExpenseEnd(event.target.value)} style={{ colorScheme: "dark", accentColor: "#60a5fa" }} className="h-11 w-[145px] rounded-full bg-blue-400/15 px-3 text-sm font-semibold text-blue-300 outline-none transition focus-visible:ring-2 focus-visible:ring-blue-400/50" />
       <button type="button" disabled={!validExpenseRange} onClick={() => downloadPdf(`Expense-Statement-${expenseStart}-to-${expenseEnd}`, expensePdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-orange-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-orange-300 transition hover:bg-orange-400/20 hover:text-orange-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-orange-400/20 text-orange-300"><Download size={19} /></span>Download expense statement</button>
     </div>}><div className={AOS_TABLE_WRAP}>{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{data.expenses.map((expense) => <tr key={expense.id} className={AOS_TABLE_ROW}><td className="px-4 py-4 font-semibold text-white">{expense.name}</td><td className="px-4 py-4 text-white/55">{expense.category || "General"}</td><td className="px-4 py-4 text-white/55">{expense.date || "—"}</td><td className="px-4 py-4 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel>
-    <Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button><label className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel>
   </div>;
 }
-
 function AccountMetric({ title, amount, note, tone, page, onNavigate, control }: { title: string; amount: number; note: string; tone: "green" | "orange" | "red" | "lime"; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void; control?: ReactNode }) {
   return <article className="relative flex min-h-[180px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
-    <div className="flex min-w-0 items-center justify-between gap-3">
-      <h4 className="min-w-0 text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{title}</h4>
-      <div className="flex shrink-0 items-center gap-2">
+    <div className="min-h-12">
+      <h4 className={`flex min-h-12 items-center text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px] ${control ? "xl:pr-[216px]" : "pr-14"}`}>{title}</h4>
+    </div>
+    <div className={`flex items-center gap-2 ${control ? "mt-3 xl:absolute xl:right-3 xl:top-10 xl:mt-0" : "absolute right-3 top-3"}`}>
         {control}
         <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} />
-      </div>
     </div>
     <div className="mt-auto flex items-end justify-between gap-3">
       <p className="truncate text-2xl leading-[1] font-semibold tracking-normal text-white sm:text-[clamp(1.5rem,2vw,1.7rem)]">{currency.format(amount)}</p>
@@ -1257,8 +1247,7 @@ function DashboardCardAction({ label, page, onNavigate }: { label: string; page:
     title={`Open ${label}`}
     onClick={() => onNavigate(page)}
     className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary/10 text-white/85 transition hover:border-primary/35
-              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60`}
-  >
+              hover:bg-primary/20 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
     <ArrowUpRight aria-hidden="true" size={20} />
   </button>;
 }

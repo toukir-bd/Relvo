@@ -81,7 +81,7 @@ export type AosData = {
   expenses: Expense[];
 };
 
-export type WorkflowPage = "dashboard" | "clients" | "projects" | "proposals" | "invoices" | "account";
+export type WorkflowPage = "dashboard" | "clients" | "projects" | "proposals" | "invoices" | "account" | "statements";
 
 export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: string }[] = [
   { id: "dashboard", label: "Dashboard", description: "A clear overview of clients, projects, proposals, invoices, and sales." },
@@ -90,6 +90,7 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send one proposal with the full project milestone schedule." },
   { id: "invoices", label: "Invoices", description: "Create a separate invoice for each milestone after the project proposal is approved." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
+  { id: "statements", label: "Statements", description: "Review and export invoice and expense activity by date range." },
 ];
 
 export const emptyAosData = (): AosData => ({ clients: [], projects: [], milestones: [], proposals: [], invoices: [], expenses: [] });
