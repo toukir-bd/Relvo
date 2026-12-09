@@ -631,7 +631,7 @@ export default function AosApp() {
               <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
             }
             {activePage === "account" &&
-              <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} />
+              <AccountPage data={filtered ? { ...data, expenses: filtered.expenses } : data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />
             }
           </div>
         </div>
@@ -1043,12 +1043,75 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
   </tr>;
 }
 
-function AccountPage({ data, collected, outstanding, costs, onDownload, onImport }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void }) {
-  return <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-3"><AccountMetric title="Collected" amount={collected} note="Paid" /><AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" /><AccountMetric title="Expenses" amount={costs} note="Expenses" /></div><Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className={AOS_TABLE_WRAP}>{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{data.expenses.map((expense) => <tr key={expense.id} className={AOS_TABLE_ROW}><td className="px-4 py-4 font-semibold text-white">{expense.name}</td><td className="px-4 py-4 text-white/55">{expense.category || "General"}</td><td className="px-4 py-4 text-white/55">{expense.date || "—"}</td><td className="px-4 py-4 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel><Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel></div>;
+function AccountPage({ data, collected, outstanding, costs, onDownload, onImport, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void; onNavigate: (page: WorkflowPage) => void }) {
+  const now = new Date();
+  const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
+  const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
+  const invoiceIncome = data.invoices.filter((invoice) => invoice.status !== "Draft");
+  const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
+  const yearOptions = Array.from(new Set([String(now.getFullYear()), ...invoiceIncome.map((invoice) => invoiceDate(invoice).slice(0, 4)).filter((year) => /^\\d{4}$/.test(year))]))
+    .sort((first, second) => Number(second) - Number(first))
+    .map((year) => ({ value: year, label: year }));
+  const monthOptions = Array.from({ length: 12 }, (_, index) => {
+    const monthNumber = String(index + 1).padStart(2, "0");
+    const label = new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2024, index, 1));
+    return { value: monthNumber, label };
+  });
+  const yearlyIncome = invoiceIncome
+    .filter((invoice) => invoiceDate(invoice).startsWith(`${selectedYear}-`))
+    .reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
+  const monthlyIncome = invoiceIncome
+    .filter((invoice) => invoiceDate(invoice).startsWith(`${selectedYear}-${selectedMonth}-`))
+    .reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
+  const totalIncome = invoiceIncome.reduce((total, invoice) => total + (Number(invoice.amount) || 0), 0);
+  const monthLabel = monthOptions.find((month) => month.value === selectedMonth)?.label ?? "Month";
+
+  return <div className="space-y-5">
+    <section aria-labelledby="aos-account-summary-title" className="rounded-[40px] bg-primary/6 p-2">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6 sm:pt-6">
+        <h3 id="aos-account-summary-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Account snapshot</h3>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+        <AccountMetric title="Collected" amount={collected} note="Paid" tone="green" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Awaiting" amount={outstanding} note="Awaiting" tone="orange" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Expenses" amount={costs} note="Expenses" tone="red" page="account" onNavigate={onNavigate} />
+      </div>
+    </section>
+
+    <section aria-labelledby="aos-income-overview-title" className="rounded-[40px] bg-primary/6 p-2">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 px-3 pt-3 sm:px-6 sm:pt-6">
+        <div>
+          <h3 id="aos-income-overview-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Income overview</h3>
+          <p className="mt-2 text-sm font-semibold text-white/55">Invoice revenue from sent and paid invoices.</p>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[340px]">
+          <ModalDropdown ariaLabel="Income year" value={selectedYear} placeholder="Select year" options={yearOptions} onChange={setSelectedYear} />
+          <ModalDropdown ariaLabel="Income month" value={selectedMonth} placeholder="Select month" options={monthOptions} onChange={setSelectedMonth} />
+        </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+        <AccountMetric title="Total income" amount={totalIncome} note="Sent + paid invoices" tone="green" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Yearly income" amount={yearlyIncome} note={selectedYear} tone="lime" page="invoices" onNavigate={onNavigate} />
+        <AccountMetric title="Monthly income" amount={monthlyIncome} note={`${monthLabel} ${selectedYear}`} tone="orange" page="invoices" onNavigate={onNavigate} />
+      </div>
+    </section>
+
+    <Panel title="Operating expenses" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="Add costs to make the account summary more useful."><div className={AOS_TABLE_WRAP}>{data.expenses.length ? <table className="w-full min-w-[640px] text-left text-base"><thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Expense</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th></tr></thead><tbody className={AOS_TABLE_BODY}>{data.expenses.map((expense) => <tr key={expense.id} className={AOS_TABLE_ROW}><td className="px-4 py-4 font-semibold text-white">{expense.name}</td><td className="px-4 py-4 text-white/55">{expense.category || "General"}</td><td className="px-4 py-4 text-white/55">{expense.date || "—"}</td><td className="px-4 py-4 text-right font-semibold text-white">{currency.format(Number(expense.amount) || 0)}</td></tr>)}</tbody></table> : <div className="grid min-h-[120px] place-items-center text-center"><div><p className="text-base font-semibold text-white/85">No expenses recorded</p><p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-white/65">Track operating costs here; they will appear in the account summary.</p></div></div>}</div></Panel>
+    <Panel title="Data & account" titleClassName="text-xl font-semibold sm:text-2xl" subtitle="The current version stores workspace records in this browser."><div className="flex flex-wrap gap-2"><button onClick={onDownload} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowDownToLine size={17} /></span>Download backup</button><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-2.5 text-base font-semibold text-secondary transition hover:bg-[#d2ff59]"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary/10"><ArrowUpRight size={17} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label></div><p className="mt-4 text-base font-semibold leading-relaxed text-white/40">For cross-device access, connect a shared database. Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p></Panel>
+  </div>;
 }
 
-function AccountMetric({ title, amount, note }: { title: string; amount: number; note: string }) {
-  return <article className="rounded-[22px] border border-white/[.08] bg-[#0b1611] p-5"><p className="text-base font-semibold text-white/50">{title}</p><p className="mt-4 text-[clamp(2.25rem,3vw,3rem)] font-semibold tracking-tight">{currency.format(amount)}</p><p className="mt-2 text-sm font-semibold text-white/35">{note}</p></article>;
+function AccountMetric({ title, amount, note, tone, page, onNavigate }: { title: string; amount: number; note: string; tone: "green" | "orange" | "red" | "lime"; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void }) {
+  return <article className="relative min-w-0 min-h-[160px] flex flex-col rounded-[36px] bg-white/.6 backdrop-blur-[.55px] p-5 sm:p-7">
+    <div className="flex items-start justify-between gap-1">
+      <h4 className="text-[14px] leading-[13px] uppercase font-[600] tracking-[.5px]">{title}</h4>
+      <DashboardCardAction label={title.toLowerCase()} page={page} onNavigate={onNavigate} />
+    </div>
+    <div className="mt-auto flex items-end justify-between gap-3">
+      <p className="truncate text-2xl leading-[1] font-semibold tracking-normal text-white sm:text-[clamp(1.5rem,2vw,1.7rem)]">{currency.format(amount)}</p>
+      <Tag tone={tone}>{note}</Tag>
+    </div>
+  </article>;
 }
 
 type SalesMonth = { key: string; label: string; invoiced: number; target: number; collected: number };
