@@ -1299,7 +1299,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
 }
 
 function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
-  return <button onClick={onClick} className="mt-5 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-sky-300/25 bg-sky-400/[.06] px-4 text-left text-base font-semibold text-sky-50/85 transition hover:border-sky-300/45 hover:bg-sky-400/10 hover:text-white"><span>{text}</span><ArrowRight size={16} className="shrink-0 text-sky-300" /></button>;
+  return <button onClick={onClick} className="mt-5 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-blue-400/15 bg-blue-500/[.025] px-4 text-left text-base font-semibold text-white/75 transition hover:border-blue-300/30 hover:bg-blue-500/[.05] hover:text-white"><span>{text}</span><ArrowRight size={16} className="shrink-0 text-blue-300/80" /></button>;
 }
 
 function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: EditorKind; id?: string; prefill?: Record<string, string>; data: AosData; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
