@@ -826,12 +826,12 @@ function ProjectFilterMenu({ projects, value, onChange }: { projects: Project[];
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="flex h-12 w-full min-w-[176px] cursor-pointer items-center justify-between gap-3 rounded-full bg-white/[.035] px-4 text-left text-base font-semibold text-white transition-colors hover:bg-white/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-44">
+    }} className="flex h-12 w-full min-w-[176px] cursor-pointer items-center justify-between gap-3 rounded-full bg-sky-400/15 px-4 text-left text-base font-semibold text-sky-100 transition-colors hover:bg-sky-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/50 sm:w-44">
       <span className="truncate">{selectedLabel}</span>
-      <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-primary/75 transition-transform ${open ? "rotate-180" : ""}`} />
+      <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-sky-300 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
     {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label="Filter invoices by project" style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="flex max-h-[min(60vh,420px)] min-w-[230px] flex-col gap-1.5 overflow-y-auto rounded-[24px] border border-white/[.06] bg-secondary p-2 text-left shadow-xl shadow-black/40">
-      {options.map((option) => <button key={option.id || "all-projects"} type="button" role="menuitemradio" aria-checked={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-left text-sm font-semibold capitalize transition-colors ${value === option.id ? "bg-primary/10 text-primary" : "bg-white/[.035] text-white/75 hover:bg-white/[.09] hover:text-white"}`}>
+      {options.map((option) => <button key={option.id || "all-projects"} type="button" role="menuitemradio" aria-checked={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-left text-sm font-semibold capitalize transition-colors ${value === option.id ? "bg-sky-400/15 text-sky-200" : "bg-white/[.035] text-white/75 hover:bg-white/[.09] hover:text-white"}`}>
         <span className="truncate">{option.label}</span>{value === option.id && <Check size={15} className="shrink-0" />}
       </button>)}
     </div>, document.body)}
@@ -1643,12 +1643,12 @@ function ModalDropdown({ ariaLabel, value, placeholder, options, onChange, requi
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.left), width: anchor.width });
       }
       setOpen((current) => !current);
-    }} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-[#101b16] px-4 text-left text-sm font-semibold outline-none transition-colors hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-[#bbff00]/40 ${open ? "bg-[#15231c]" : ""}`}>
-      <span className={selected ? "truncate text-white" : "truncate text-white/45"}>{selected?.label ?? placeholder}</span>
-      <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-white/55 transition-transform ${open ? "rotate-180" : ""}`} />
+    }} className={`mt-2 flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-sky-400/15 px-4 text-left text-sm font-semibold text-sky-100 outline-none transition-colors hover:bg-sky-400/25 focus-visible:ring-2 focus-visible:ring-sky-300/50 ${open ? "bg-sky-400/25" : ""}`}>
+      <span className={selected ? "truncate text-sky-100" : "truncate text-sky-100/50"}>{selected?.label ?? placeholder}</span>
+      <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-sky-300 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
     {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} id={listboxId} role="listbox" aria-label={ariaLabel} style={{ position: "fixed", top: position.top, left: position.left, width: position.width, zIndex: 10010 }} className="flex max-h-[min(50vh,320px)] flex-col gap-1 overflow-y-auto rounded-[24px] border border-white/[.08] bg-secondary p-2 shadow-xl shadow-black/45">
-      {options.length ? options.map((option) => <button key={option.value} type="button" role="option" aria-selected={value === option.value} onClick={() => { onChange(option.value); setOpen(false); triggerRef.current?.focus(); }} className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-left text-sm font-semibold transition-colors ${value === option.value ? "bg-primary/10 text-primary" : "text-white/80 hover:bg-white/[.08] hover:text-white"}`}><span className="truncate">{option.label}</span>{value === option.value && <Check aria-hidden="true" size={15} className="shrink-0" />}</button>) : <p className="px-4 py-3 text-sm font-semibold text-white/50">No options available</p>}
+      {options.length ? options.map((option) => <button key={option.value} type="button" role="option" aria-selected={value === option.value} onClick={() => { onChange(option.value); setOpen(false); triggerRef.current?.focus(); }} className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 text-left text-sm font-semibold transition-colors ${value === option.value ? "bg-sky-400/15 text-sky-200" : "text-white/80 hover:bg-white/[.08] hover:text-white"}`}><span className="truncate">{option.label}</span>{value === option.value && <Check aria-hidden="true" size={15} className="shrink-0" />}</button>) : <p className="px-4 py-3 text-sm font-semibold text-white/50">No options available</p>}
     </div>, document.body)}
   </>;
 }
