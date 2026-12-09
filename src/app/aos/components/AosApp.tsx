@@ -81,6 +81,22 @@ function total(rows: { amount: string }[]) {
   return rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
 }
 
+function feedbackTone(message: string): "warning" | "error" | "success" | "danger" | "info" {
+  if (/could not|failed|unable|error|cannot/i.test(message)) return "error";
+  if (/deleted|removed/i.test(message)) return "danger";
+  if (/linked records|add an email address|before sending|adjust the allocation/i.test(message)) return "warning";
+  if (/saved|approved|emailed|sent to|recorded|imported|updated/i.test(message)) return "success";
+  return "info";
+}
+
+const feedbackToneClasses = {
+  warning: "bg-orange-400/10 text-orange-300",
+  error: "bg-red-400/10 text-red-300",
+  success: "bg-emerald-400/10 text-emerald-300",
+  danger: "bg-red-400/10 text-red-300",
+  info: "bg-sky-400/10 text-sky-300",
+} satisfies Record<ReturnType<typeof feedbackTone>, string>;
+
 function parseInvoiceServiceBreakdown(value: string | undefined): InvoiceServiceLine[] {
   if (!value) return [];
   try {
@@ -487,6 +503,7 @@ export default function AosApp() {
       }
       return next;
     });
+    setNotice(`${singular[kind]} deleted.`);
   }
 
   function downloadBackup() {
@@ -605,18 +622,20 @@ export default function AosApp() {
               </div>
             </div>
             {storageError &&
-              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[.06] px-4 py-3 text-sm font-medium text-red-200">
-                <span>Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
-                <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="cursor-pointer rounded-lg border border-red-200/25 px-3 py-2 text-xs font-semibold text-red-100">Retry save</button>
+              <div role="alert" className={`mb-5 flex items-center justify-between gap-3 rounded-full px-4 pe-2 py-2 text-sm font-semibold ${feedbackToneClasses.error}`}>
+                <span className="min-w-0 flex-1">Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
+                <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="shrink-0 cursor-pointer rounded-full bg-red-400/10 px-3 py-1.5 text-sm font-semibold text-red-200 transition hover:bg-red-400/20">Retry save</button>
               </div>
             }
-            {notice &&
-              <div role="status" className={`mb-5 flex justify-between gap-3 ${notice.includes("linked records") ? "items-center rounded-full bg-orange-400/10 px-4 py-2 text-sm font-[600] text-orange-300" : "items-start rounded-2xl border border-[#bbff00]/15 bg-[#bbff00]/[.04] px-4 py-3 text-base font-semibold text-white/75"}`}>
+            {notice && (() => {
+              const tone = feedbackTone(notice);
+              return <div role={tone === "error" ? "alert" : "status"} className={`mb-5 flex items-center justify-between gap-3 rounded-full px-4 pe-2 py-2 text-sm font-semibold ${feedbackToneClasses[tone]}`}>
                 <span className="min-w-0 flex-1">{notice}</span>
-                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className={`grid shrink-0 cursor-pointer place-items-center rounded-full transition ${notice.includes("linked records") ? "size-8 bg-orange-400/10 text-orange-200 hover:bg-orange-400/20 hover:text-orange-100" : "size-9 text-white/45 hover:bg-white/5 hover:text-white"}`}>
-                  <X size={notice.includes("linked records") ? 20 : 16} />
+                <button onClick={() => setNotice("")} aria-label="Dismiss notice" className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white/[.06] text-current transition hover:bg-white/[.12]">
+                  <X size={20} />
                 </button>
-              </div>}
+              </div>;
+            })()}
             {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />}
             {activePage === "clients" &&
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
