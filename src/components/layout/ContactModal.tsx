@@ -116,7 +116,7 @@ function countrySearchInfo(name: string) {
 const fieldClassName =
   "peer h-16 w-full rounded-xl border border-primary/0 bg-secondary/60 px-4 pb-1 pt-4 text-[18px] font-[500] tracking-[1px] text-white/85 outline-none transition-colors placeholder:text-transparent focus:border-primary/40 focus:bg-secondary";
 const floatingLabelClassName =
-  "pointer-events-none absolute left-4 top-2 z-10 text-[14px] font-[600] leading-none tracking-[1px] text-primary/60 transition-all duration-200 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-[16px] peer-placeholder-shown:text-primary/70 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[14px] peer-focus:text-primary/70";
+  "pointer-events-none absolute left-4 top-2 z-10 ms-4 text-[14px] font-[600] leading-none tracking-[1px] text-primary/60 transition-all duration-200 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-[16px] peer-placeholder-shown:text-primary/70 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[14px] peer-focus:text-primary/70";
 
 function ContactForm({
   initialSelectedServices = EMPTY_SERVICE_SELECTION,
@@ -404,7 +404,7 @@ function ContactForm({
           {!isQuestionInquiry &&
             <fieldset className="mb-5">
               <label className="mb-2 block text-[18px] font-medium tracking-wide text-white/70 capitalize">
-                Interested In
+                <span className="ms-4">Interested In</span>
               </label>
               <div className="flex flex-wrap gap-3">
                 {serviceNames.map((service) => {
@@ -482,7 +482,7 @@ function ContactForm({
                       }}
                       className={`relative flex h-16 w-full cursor-pointer items-center gap-2 rounded-xl border py-3 pl-4 pr-10 text-[18px] font-[500] outline-none transition-colors ${fieldErrors.country ? "border-red-400" : "border-primary/0"} bg-secondary/60 text-white focus:border-primary/40 focus:bg-secondary`}
                     >
-                      <span className={`pointer-events-none absolute left-4 right-10 z-10 truncate text-left leading-none transition-all ${selectedCountryId ? "top-2 text-[14px] font-[600] tracking-[1px] text-primary/70" : "top-1/2 -translate-y-1/2 text-[16px] font-[600] tracking-[.8px] text-primary/70"}`}>
+                      <span className={`pointer-events-none absolute left-4 right-10 z-10 ms-4 truncate text-left leading-none transition-all ${selectedCountryId ? "top-2 text-[14px] font-[600] tracking-[1px] text-primary/70" : "top-1/2 -translate-y-1/2 text-[16px] font-[600] tracking-[.8px] text-primary/70"}`}>
                         Country Code
                       </span>
                       {selectedCountryId && (
@@ -565,7 +565,7 @@ function ContactForm({
               style={fieldErrors.project ? { borderColor: "#f87171" } : undefined}
               onChange={(event) => clearFieldError("project", event.currentTarget.value.trim().length > 0)}
             />
-              <span className="pointer-events-none absolute left-4 top-2 z-10 text-[14px] font-[600] leading-none tracking-[1px] text-primary/60 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[16px] peer-placeholder-shown:text-primary/80 peer-focus:top-2 peer-focus:text-[14px] peer-focus:text-primary/60">
+              <span className="pointer-events-none absolute left-4 top-2 z-10 ms-4 text-[14px] font-[600] leading-none tracking-[1px] text-primary/60 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[16px] peer-placeholder-shown:text-primary/80 peer-focus:top-2 peer-focus:text-[14px] peer-focus:text-primary/60">
               {isQuestionInquiry ? "Type your question" : "About The Project"}
             </span>
             {fieldErrors.project && <span role="alert" className="mt-1 block text-sm font-semibold tracking-wide text-red-400">{fieldErrors.project}</span>}
