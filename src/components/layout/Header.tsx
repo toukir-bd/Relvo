@@ -16,7 +16,7 @@ export default function Header({
 }: HeaderProps) {
   return (
     <header>
-      <Link href="/" className="absolute left-4 top-5 z-30 flex w-[124px] items-center sm:left-6 sm:top-7 sm:w-[156px] lg:left-10 lg:top-9 lg:w-[176px]">
+      <Link href="/" className="absolute left-4 top-5 z-30 flex w-[164px] items-center sm:left-6 sm:top-7 sm:w-[184px] lg:left-10 lg:top-9 lg:w-[208px]">
         <span className="relative block aspect-[32/9] w-full">
         <Image
           src="/img/elements/logo.webp"
