@@ -1355,7 +1355,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-client-card-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Clients</h4>
           {topClients.length ? <div className="mt-7 mb-6 min-w-0">
             {topClients.map((client) => <div key={client.id} className="min-w-0">
-              <p className="truncate text-[2rem] leading-[38px] font-[200] tracking-wider text-white/80">{client.name}</p>
+              <p className="truncate text-[2rem] leading-[38px] font-[200] tracking-wider text-white">{client.name}</p>
               <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">Last Added</span>
             </div>)}
           </div> : <EmptyState title="No clients yet" detail="Clients you add will appear in this overview." />}
@@ -1371,7 +1371,7 @@ function DashboardPage({ data, collected, outstanding, costs, onNavigate }: { da
           <h4 id="aos-projects-title" className="text-[15px] leading-[15px] uppercase font-[600] tracking-[.5px]">Projects</h4>
           {topProjects.length ? <div className="mt-7 mb-6 min-w-0">
             {topProjects.map((project) => <div key={project.id} className="min-w-0">
-              <p className="truncate text-[25px] leading-[2rem] font-[300] tracking-wide text-white/80">{project.name}</p>
+              <p className="truncate text-[25px] leading-[2rem] font-[300] tracking-wide text-white">{project.name}</p>
               <div className="mt-1 flex items-center gap-2">
                 <span className="truncate text-[14px] font-[500] tracking-wider text-white/65">{data.clients.find((client) => client.id === project.clientId)?.name || "Client not set"}</span>
                 <div className="flex items-center justify-end"><Tag tone={projectStatusTone(project.status)}>{project.status}</Tag></div>
