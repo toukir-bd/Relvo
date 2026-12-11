@@ -759,7 +759,7 @@ function Panel({ title, subtitle, action, actionAbsolute = false, children, show
   )
 }
 
-function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+function AddButton({ children, onClick, disabled = false, compact = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; compact?: boolean }) {
   return (
     <button disabled={disabled} onClick={onClick} className="group flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-orange-400/15 backdrop-blur-[.55px] ps-1 pe-6 text-[14px] font-[600] tracking-wide capitalize text-orange-300 transition-colors hover:text-orange-400 hover:bg-orange-400/20 disabled:cursor-not-allowed disabled:opacity-40">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-orange-400/20 text-orange-300 group-hover:text-orange-400"><Plus size={22} /></span>
@@ -1007,28 +1007,69 @@ function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { data: Ao
       </button>
     </div>
     <form onSubmit={save} className="mt-6">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <p className="pb-1 text-sm font-semibold text-white/60">{drafts.length} milestone{drafts.length === 1 ? "" : "s"} included · Project total {currency.format(projectTotal)}</p>
-      </div>
-      <div className="hidden grid-cols-[32px_minmax(180px,1.5fr)_minmax(150px,.8fr)_minmax(140px,.65fr)_80px] gap-4 px-2 pb-3 text-sm font-bold text-white/80 md:grid"><span></span><span>Milestone name</span><span>Due date</span><span>Amount</span><span></span></div>
-      <div className="space-y-4">
-        {drafts.map((row, index) => {
+      <div className={AOS_TABLE_WRAP}>
+        <table className="w-full min-w-[720px] text-left text-base">
+          <thead className={AOS_TABLE_HEAD}>
+            <tr>
+              <th className="w-16 px-2 py-1 text-center">No.</th>
+              <th className="px-2 py-1">Milestone name</th>
+              <th className="w-48 px-2 py-1">Due date</th>
+              <th className="w-36 px-2 py-1 text-right">Amount</th>
+              <th className="w-20 px-2 py-1 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className={AOS_TABLE_BODY}>
+          {drafts.map((row, index) => {
           const proposal = row.id ? data.proposals.find((item) => item.milestoneIds.includes(row.id!) || item.milestoneId === row.id) : undefined;
           const invoice = row.id ? data.invoices.find((item) => item.milestoneId === row.id) : undefined;
           const locked = Boolean(invoice || proposal);
-          return <div key={row.id ?? `new-${index}`} className="grid gap-3 rounded-xl border border-white/[.08] bg-black/10 p-4 md:grid-cols-[32px_minmax(180px,1.5fr)_minmax(150px,.8fr)_minmax(140px,.65fr)_80px] md:items-end md:gap-4 md:border-0 md:bg-transparent md:p-0">
-            <span className="hidden pb-3 text-right text-sm font-bold text-white/75 md:block">{String(index + 1).padStart(2, "0")}</span>
-            <label className="block text-sm font-bold text-white/85">
-              <span className="ms-4 md:sr-only">Milestone name</span>
-              <input required={!locked} disabled={locked} value={row.name} onChange={(event) => update(index, "name", event.target.value)} placeholder={`Milestone ${index + 1}`} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50 disabled:opacity-65" />{proposal && <span className="mt-2 block text-sm font-semibold text-white/50">Proposal · {proposal.status}</span>}{invoice && <span className="mt-2 block text-sm font-semibold text-white/50">Invoice · {invoice.status}</span>}</label>
-            <label className="block text-sm font-bold text-white/85"><span className="ms-4 md:sr-only">Due date</span><input type="date" disabled={locked} value={row.dueDate} onChange={(event) => update(index, "dueDate", event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
-            <label className="block text-sm font-bold text-white/85"><span className="ms-4 md:sr-only">Amount</span><input type="number" min="0" step="0.01" disabled={locked} value={row.amount} onChange={(event) => update(index, "amount", event.target.value)} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></label>
-            <div className="flex items-center justify-between gap-2 md:justify-end md:pb-1"><span className="text-sm font-semibold text-white/45 md:hidden">{String(index + 1).padStart(2, "0")}</span>{!locked && <button type="button" aria-label={`Remove milestone ${index + 1}`} onClick={() => setDrafts((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="grid size-9 cursor-pointer place-items-center rounded-lg text-red-400/80 hover:bg-red-400/10 hover:text-red-100"><X size={18} /></button>}</div>
-          </div>;
-        })}
+          const nameInputId = `milestone-name-${index}`;
+          return <tr key={row.id ?? `new-${index}`} className={AOS_TABLE_ROW}>
+            <td className="px-4 py-1 text-center text-sm font-semibold text-white/55">{String(index + 1).padStart(2, "0")}</td>
+            <td className="px-4 py-1">
+              <label htmlFor={nameInputId} className="sr-only">Milestone name</label>
+              <input id={nameInputId} required={!locked} disabled={locked} value={row.name} onChange={(event) => update(index, "name", event.target.value)} placeholder={`Milestone ${index + 1}`} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50 disabled:opacity-65" />
+              {proposal && <span className="mt-2 block text-sm font-semibold text-white/50">Proposal · {proposal.status}</span>}
+              {invoice && <span className="mt-2 block text-sm font-semibold text-white/50">Invoice · {invoice.status}</span>}
+            </td>
+            <td className="px-4 py-1"><input aria-label={`Due date for milestone ${index + 1}`} type="date" disabled={locked} value={row.dueDate} onChange={(event) => update(index, "dueDate", event.target.value)} style={{ colorScheme: "dark", accentColor: "#bbff00" }} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></td>
+            <td className="px-4 py-1"><input aria-label={`Amount for milestone ${index + 1}`} type="number" min="0" step="0.01" disabled={locked} value={row.amount} onChange={(event) => update(index, "amount", event.target.value)} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50 disabled:opacity-65" /></td>
+            <td className="px-4 py-1 text-center">{!locked && <button type="button" aria-label={`Remove milestone ${index + 1}`} onClick={() => setDrafts((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="mx-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500"><X size={18} /></button>}</td>
+          </tr>;
+          })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={5}>
+                <span className="-scale-5">
+                  <AddButton onClick={addMilestone}>Add milestone</AddButton>
+                </span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
-      <div className="mt-6 flex justify-end"><AddButton onClick={addMilestone}>Add milestone</AddButton></div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"><p className="text-sm font-bold text-white/80">Total price of project <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span></p><div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={onClose} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-red-400/10 ps-1 pe-6 text-base font-semibold capitalize text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15"><X size={17} /></span>Cancel</button><button type="submit" className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 ps-1 pe-6 text-base font-semibold capitalize text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15"><Check size={17} /></span>Save milestone plan</button></div></div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
+        <div className="flex items-end">
+          <div className="flex flex-col items-start justify-start">
+            <p className="text-[13px] font-[500] text-white/60 tracking-wide">{drafts.length} milestone{drafts.length === 1 ? "" : "s"} included</p>
+            <p className="text-sm font-[600] text-white/80 tracking-wider">Total Price of Project</p>
+          </div>
+          <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={onClose} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-red-400/10 ps-1 pe-6 text-base font-semibold capitalize text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15">
+              <X size={17} />
+            </span>Cancel
+          </button>
+          <button type="submit" className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 ps-1 pe-6 text-base font-semibold capitalize text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15">
+              <Check size={17} />
+            </span>Save milestone plan
+          </button>
+        </div>
+      </div>
     </form>
   </section></div>;
 }
