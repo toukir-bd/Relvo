@@ -8,6 +8,7 @@ type BuyerRequest = {
   name: string;
   email: string;
   phone: string;
+  country: string;
   request_type: "Project Inquiry" | "AI Services" | "Question";
   services: string[];
   message: string;
@@ -50,7 +51,7 @@ export function BuyerRequestsPage({ query = "" }: { query?: string }) {
           <tbody className={AOS_TABLE_BODY}>{visibleRequests.map((request) => <tr key={request.id} className={AOS_TABLE_ROW}>
             <td className="whitespace-nowrap px-4 py-4 text-white/55">{formatDate(request.created_at)}</td>
             <td className="px-4 py-4 font-semibold text-white">{request.name}</td>
-            <td className="px-4 py-4"><a className="block text-white/75 hover:text-primary" href={`mailto:${request.email}`}>{request.email}</a><a className="mt-1 block text-sm text-white/50 hover:text-primary" href={`tel:${request.phone}`}>{request.phone}</a></td>
+            <td className="px-4 py-4"><a className="block text-white/75 hover:text-primary" href={`mailto:${request.email}`}>{request.email}</a><a className="mt-1 block text-sm text-white/50 hover:text-primary" href={`tel:${request.phone}`}>{request.phone}</a>{request.country && <span className="mt-1 block text-sm text-white/40">{request.country}</span>}</td>
             <td className="px-4 py-4"><Tag tone={request.request_type === "AI Services" ? "green" : request.request_type === "Question" ? "orange" : "lime"}>{request.request_type}</Tag></td>
             <td className="max-w-52 px-4 py-4 text-white/65">{request.services.length ? request.services.join(", ") : request.request_type === "AI Services" ? "Wanted AI powered service" : "—"}</td>
             <td className="max-w-[28rem] whitespace-pre-wrap px-4 py-4 text-white/75">{request.message}</td>

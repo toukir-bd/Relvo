@@ -7,6 +7,7 @@ type ContactSubmission = {
   name?: unknown;
   email?: unknown;
   phone?: unknown;
+  country?: unknown;
   services?: unknown;
   project?: unknown;
   isAiInquiry?: unknown;
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
   const name = cleanText(submission.name, 120);
   const email = cleanText(submission.email, 254);
   const phone = cleanText(submission.phone, 80);
+  const country = cleanText(submission.country, 120);
   const project = cleanText(submission.project);
   const isAiInquiry = submission.isAiInquiry === true;
   const isQuestionInquiry = submission.isQuestionInquiry === true;
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
     `Name: ${name}`,
     `Email: ${email}`,
     `Phone: ${phone}`,
+    ...(country ? [`Country: ${country}`] : []),
     ...(!isQuestionInquiry ? [`Interested in: ${services.join(", ")}`] : []),
     ...(isAiInquiry ? ["Wanted AI powered service"] : []),
     "",
@@ -88,6 +91,7 @@ export async function POST(request: Request) {
     <p><strong>Name:</strong> ${safeName}</p>
     <p><strong>Email:</strong> ${safeEmail}</p>
     <p><strong>Phone:</strong> ${safePhone}</p>
+    ${country ? `<p><strong>Country:</strong> ${escapeHtml(country)}</p>` : ""}
     ${!isQuestionInquiry ? `<p><strong>Interested in:</strong> ${safeServices.join(", ")}</p>` : ""}
     ${isAiInquiry ? "<p><strong>Wanted AI powered service</strong></p>" : ""}
     <p><strong>${isQuestionInquiry ? "Question:" : "About the project:"}</strong></p>
@@ -136,6 +140,7 @@ export async function POST(request: Request) {
         name,
         email,
         phone,
+        country,
         request_type: isQuestionInquiry ? "Question" : isAiInquiry ? "AI Services" : "Project Inquiry",
         services,
         message: project,

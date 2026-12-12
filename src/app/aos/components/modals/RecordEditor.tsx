@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check, Plus, X } from "lucide-react";
 import type { AosData, InvoiceServiceLine } from "@/app/aos/lib/types";
 import { currency } from "@/app/aos/components/AosUI";
@@ -27,7 +27,23 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     if (Array.isArray(saved) && saved.length) return saved.map((line) => ({ category: line.category ?? "", amount: String(line.amount ?? "0") }));
     return [{ category: "", amount: String(values.amount ?? "0") }];
   });
+  const [buyerRequests, setBuyerRequests] = useState<{ id: string; name: string; email: string; phone: string; country: string; request_type: string; created_at: string }[]>([]);
+  const [selectedBuyerRequest, setSelectedBuyerRequest] = useState("");
+  const [buyerRequestsLoading, setBuyerRequestsLoading] = useState(kind === "clients" && !id);
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
+  useEffect(() => {
+    if (kind !== "clients" || id) return;
+    let active = true;
+    fetch("/aos/api/buyer-requests", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { requests?: typeof buyerRequests; error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Could not load buyer requests.");
+        if (active) setBuyerRequests(result.requests ?? []);
+      })
+      .catch((error: unknown) => { if (active) console.error("Could not load buyer requests for client form:", error); })
+      .finally(() => { if (active) setBuyerRequestsLoading(false); });
+    return () => { active = false; };
+  }, [kind, id]);
   const projectMilestones = data.milestones.filter((milestone) => milestone.projectId === values.projectId);
   const selectedMilestone = data.milestones.find((milestone) => milestone.id === values.milestoneId);
   const invoiceLineTotal = invoiceLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
@@ -53,6 +69,11 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   const area = (key: string, label: string, wide = true) => <TextArea key={key} label={label} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={wide} />;
 
   if (kind === "clients") {
+    if (!id) fields.push(<label key="buyer-request-picker" className="block min-w-0 text-sm font-semibold text-white/75 sm:col-span-2"><span className="ms-4">Fill from buyer request</span><div className="mt-2"><ModalDropdown ariaLabel="Fill from buyer request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select a website request"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
+      setSelectedBuyerRequest(value);
+      const request = buyerRequests.find((item) => item.id === value);
+      if (request) setValues((current) => ({ ...current, name: request.name, contact: request.name, email: request.email, phone: request.phone, country: request.country ?? "" }));
+    }} /></div></label>);
     fields.push(input("name", "Client / company name", { required: true }), input("contact", "Contact person"), input("email", "Email", { type: "email" }), input("phone", "Phone"), input("country", "Country"));
   } else if (kind === "projects") {
     fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), input("name", "Project name", { required: true }), input("startDate", "Start date", { type: "date" }), input("dueDate", "Due date", { type: "date" }));

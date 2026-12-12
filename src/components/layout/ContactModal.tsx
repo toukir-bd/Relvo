@@ -338,6 +338,7 @@ function ContactForm({
     const name = String(values.get("name") ?? "");
     const email = String(values.get("email") ?? "");
     const phone = `${countryCode} ${String(values.get("phone") ?? "")}`;
+    const country = countryOptions.find((option) => option.id === selectedCountryId)?.name ?? "";
     const project = String(values.get("project") ?? "");
     setIsSubmitting(true);
     setValidationMessage("");
@@ -350,6 +351,7 @@ function ContactForm({
           name,
           email,
           phone,
+          country,
           services: selectedServices,
           project,
           isAiInquiry,

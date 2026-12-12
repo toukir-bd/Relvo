@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   if (!url || !key) return json({ error: "Hosted database is not configured." }, 503);
 
   try {
-    const response = await fetch(`${url}/rest/v1/aos_buyer_requests?select=id,name,email,phone,request_type,services,message,created_at&order=created_at.desc&limit=1000`, {
+    const response = await fetch(`${url}/rest/v1/aos_buyer_requests?select=id,name,email,phone,country,request_type,services,message,created_at&order=created_at.desc&limit=1000`, {
       headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) },
       cache: "no-store",
     });
