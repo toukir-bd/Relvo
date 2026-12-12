@@ -28,3 +28,5 @@ Email delivery uses Resend with `hello@relvodev.com` as the sender. Set `RESEND_
 ## Data storage
 
 Workspace records are stored in a private Supabase table when the database is configured. See [`supabase/AOS_SETUP.md`](../../../supabase/AOS_SETUP.md) for setup and deployment steps. On the first successful connection, existing records in that browser are migrated once if the hosted workspace is empty; after that, the hosted database is the source of truth. Backups can still be downloaded or imported from the Account page. This is an internal workflow tool, not accounting, tax, or contract-signing software.
+
+Website contact-form messages are emailed to `hello@relvodev.com` and stored in the private `aos_buyer_requests` table for the Buyer Requests page. Run [`supabase/aos_buyer_requests.sql`](../../../supabase/aos_buyer_requests.sql) once in the Supabase SQL Editor to create the table. Reads require the AOS owner session and all database access stays on the server.

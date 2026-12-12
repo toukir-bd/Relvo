@@ -94,6 +94,13 @@ export async function POST(request: Request) {
     <p>${safeProject.replace(/\n/g, "<br>")}</p>
   `;
 
+  const databaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const databaseKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!databaseUrl || !databaseKey) {
+    console.error("Contact form could not save: hosted database credentials are not configured.");
+    return NextResponse.json({ error: "The contact form is temporarily unavailable. Please email hello@relvodev.com" }, { status: 503 });
+  }
+
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -115,6 +122,29 @@ export async function POST(request: Request) {
       const providerError = await response.text();
       console.error("Resend rejected contact form email:", response.status, providerError);
       return NextResponse.json({ error: "We couldn’t send your message. Please try again or email hello@relvodev.com" }, { status: 502 });
+    }
+
+    const saved = await fetch(`${databaseUrl}/rest/v1/aos_buyer_requests`, {
+      method: "POST",
+      headers: {
+        apikey: databaseKey,
+        ...(databaseKey.startsWith("eyJ") ? { Authorization: `Bearer ${databaseKey}` } : {}),
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        name,
+        email,
+        phone,
+        request_type: isQuestionInquiry ? "Question" : isAiInquiry ? "AI Services" : "Project Inquiry",
+        services,
+        message: project,
+      }),
+      cache: "no-store",
+    });
+    if (!saved.ok) {
+      console.error("Contact form email was sent, but the request could not be stored:", saved.status, await saved.text());
+      return NextResponse.json({ error: "Your email was sent, but we couldn’t save your request. Please contact hello@relvodev.com." }, { status: 502 });
     }
 
     return NextResponse.json({ success: true });

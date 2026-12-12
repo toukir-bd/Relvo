@@ -9,7 +9,7 @@ export type Client = RecordBase & {
   notes: string;
 };
 
-export type ProjectStatus = "Planning" | "In progress" | "On hold" | "Done";
+export type ProjectStatus = "Planning" | "In Progress" | "On Hold" | "Done";
 export type Project = RecordBase & {
   name: string;
   clientId: string;
@@ -19,7 +19,7 @@ export type Project = RecordBase & {
   dueDate: string;
 };
 
-export type DeliveryStatus = "Planned" | "In progress" | "Done";
+export type DeliveryStatus = "Planned" | "In Progress" | "Done";
 export type Milestone = RecordBase & {
   name: string;
   projectId: string;
@@ -81,10 +81,41 @@ export type AosData = {
   expenses: Expense[];
 };
 
-export type WorkflowPage = "dashboard" | "clients" | "projects" | "proposals" | "invoices" | "account" | "statements";
+export type WorkflowPage = "dashboard" | "buyer-requests" | "clients" | "projects" | "proposals" | "invoices" | "account" | "statements";
+
+function projectStatus(value: unknown): ProjectStatus {
+  const normalized = String(value ?? "Planning").trim().toLowerCase();
+  if (normalized === "in progress") return "In Progress";
+  if (normalized === "on hold") return "On Hold";
+  if (normalized === "done" || normalized === "complete" || normalized === "completed") return "Done";
+  return "Planning";
+}
+
+function deliveryStatus(value: unknown): DeliveryStatus {
+  const normalized = String(value ?? "Planned").trim().toLowerCase();
+  if (normalized === "in progress") return "In Progress";
+  if (normalized === "done" || normalized === "complete" || normalized === "completed") return "Done";
+  return "Planned";
+}
+
+function proposalStatus(value: unknown): ProposalStatus {
+  const normalized = String(value ?? "Draft").trim().toLowerCase();
+  if (normalized === "sent") return "Sent";
+  if (normalized === "approved" || normalized === "accepted") return "Approved";
+  if (normalized === "declined" || normalized === "rejected") return "Declined";
+  return "Draft";
+}
+
+function invoiceStatus(value: unknown): InvoiceStatus {
+  const normalized = String(value ?? "Draft").trim().toLowerCase();
+  if (normalized === "paid") return "Paid";
+  if (normalized === "sent" || normalized === "partially paid" || normalized === "overdue") return "Sent";
+  return "Draft";
+}
 
 export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: string }[] = [
   { id: "dashboard", label: "Dashboard", description: "A clear overview of clients, projects, proposals, invoices, and sales." },
+  { id: "buyer-requests", label: "Buyer Requests", description: "Messages and project inquiries submitted through the website." },
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },
@@ -115,14 +146,14 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
   const projects = list<Record<string, unknown>>(raw.projects).map((item, index) => ({
     ...base(item, index), name: String(item.name ?? ""),
     clientId: String(item.clientId ?? clients.find((client) => client.name === item.client)?.id ?? ""),
-    service: String(item.service ?? ""), status: (item.status === "Complete" ? "Done" : String(item.status ?? "Planning")) as ProjectStatus,
+    service: String(item.service ?? ""), status: projectStatus(item.status),
     startDate: String(item.startDate ?? ""), dueDate: String(item.dueDate ?? ""),
   }));
   const milestones = list<Record<string, unknown>>(raw.milestones).map((item, index) => ({
     ...base(item, index), name: String(item.name ?? ""),
     projectId: String(item.projectId ?? projects.find((project) => project.name === item.project)?.id ?? ""),
     amount: String(item.amount ?? "0"), dueDate: String(item.dueDate ?? ""),
-    deliveryStatus: (item.deliveryStatus ?? (item.status === "Done" || item.status === "Complete" ? "Done" : "Planned")) as DeliveryStatus,
+    deliveryStatus: deliveryStatus(item.deliveryStatus ?? item.status),
   }));
   const proposals = list<Record<string, unknown>>(raw.proposals).map((item, index) => {
     const projectId = String(item.projectId ?? projects.find((project) => project.name === item.project)?.id ?? "");
@@ -139,7 +170,7 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
         : Object.fromEntries(milestones.filter((milestone) => milestone.projectId === projectId).map((milestone) => [milestone.id, milestone.id === String(item.milestoneId ?? "") ? String(item.amount ?? milestone.amount) : milestone.amount])),
       amount: String(item.amount ?? item.value ?? "0"), scope: String(item.scope ?? item.description ?? ""),
       terms: String(item.terms ?? ""), validUntil: String(item.validUntil ?? ""), dueDate: String(item.dueDate ?? ""),
-      status: (item.status === "Accepted" ? "Approved" : String(item.status ?? "Draft")) as ProposalStatus,
+      status: proposalStatus(item.status),
     };
   });
   const invoices = list<Record<string, unknown>>(raw.invoices).map((item, index) => {
@@ -153,7 +184,7 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
       serviceBreakdown: Array.isArray(item.serviceBreakdown)
         ? item.serviceBreakdown.filter((line): line is Record<string, unknown> => Boolean(line) && typeof line === "object").map((line) => ({ category: String(line.category ?? ""), amount: String(line.amount ?? "0") }))
         : [],
-      status: (item.status === "Partially paid" ? "Sent" : String(item.status ?? "Draft")) as InvoiceStatus,
+      status: invoiceStatus(item.status),
       paidDate: String(item.paidDate ?? ""), invoiceSentAt: String(item.invoiceSentAt ?? ""), receiptSentAt: String(item.receiptSentAt ?? ""),
     };
   });
@@ -165,7 +196,7 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
     const projectMilestones = milestones.filter((milestone) => milestone.projectId === project.id);
     const fullyPaid = projectMilestones.length > 0 && projectMilestones.every((milestone) => invoices.some((invoice) => invoice.milestoneId === milestone.id && invoice.status === "Paid"));
     const proposalApproved = proposals.some((proposal) => proposal.projectId === project.id && proposal.status === "Approved");
-    const status: ProjectStatus = fullyPaid ? "Done" : proposalApproved || project.status === "Done" ? "In progress" : project.status;
+    const status: ProjectStatus = fullyPaid ? "Done" : proposalApproved || project.status === "Done" ? "In Progress" : project.status;
     return { ...project, status };
   });
   return { clients, projects: syncedProjects, milestones, proposals, invoices, expenses };
