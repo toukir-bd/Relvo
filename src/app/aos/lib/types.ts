@@ -115,7 +115,7 @@ function invoiceStatus(value: unknown): InvoiceStatus {
 
 export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: string }[] = [
   { id: "dashboard", label: "Dashboard", description: "A clear overview of clients, projects, proposals, invoices, and sales." },
-  { id: "buyer-requests", label: "Buyer Requests", description: "Messages and project inquiries submitted through the website." },
+  { id: "buyer-requests", label: "Requests", description: "Messages and project inquiries submitted through the website." },
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },

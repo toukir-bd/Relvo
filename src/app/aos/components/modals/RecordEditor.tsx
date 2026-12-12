@@ -9,6 +9,19 @@ import { serviceOptions } from "@/data/services";
 import { today, plusDays } from "@/app/aos/lib/date";
 import { singular, type EditorKind } from "@/app/aos/lib/editor";
 
+const callingCodeCountries: Record<string, string> = {
+  "1": "United States", "20": "Egypt", "27": "South Africa", "30": "Greece", "31": "Netherlands", "32": "Belgium", "33": "France", "34": "Spain", "36": "Hungary", "39": "Italy", "40": "Romania", "41": "Switzerland", "43": "Austria", "44": "United Kingdom", "45": "Denmark", "46": "Sweden", "47": "Norway", "48": "Poland", "49": "Germany", "51": "Peru", "52": "Mexico", "54": "Argentina", "55": "Brazil", "56": "Chile", "57": "Colombia", "58": "Venezuela", "60": "Malaysia", "61": "Australia", "62": "Indonesia", "63": "Philippines", "64": "New Zealand", "65": "Singapore", "66": "Thailand", "81": "Japan", "82": "South Korea", "84": "Vietnam", "86": "China", "90": "Turkey", "91": "India", "92": "Pakistan", "93": "Afghanistan", "94": "Sri Lanka", "95": "Myanmar",
+  "98": "Iran", "211": "South Sudan", "212": "Morocco", "213": "Algeria", "216": "Tunisia", "218": "Libya", "220": "Gambia", "221": "Senegal", "234": "Nigeria", "254": "Kenya", "351": "Portugal", "353": "Ireland", "358": "Finland", "380": "Ukraine", "420": "Czechia", "852": "Hong Kong", "880": "Bangladesh", "886": "Taiwan", "966": "Saudi Arabia", "971": "United Arab Emirates", "972": "Israel", "977": "Nepal",
+};
+
+function countryFromPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  const international = phone.trim().startsWith("+") ? digits : "";
+  if (!international) return "";
+  const callingCode = Object.keys(callingCodeCountries).sort((a, b) => b.length - a.length).find((code) => international.startsWith(code));
+  return callingCode ? callingCodeCountries[callingCode] : "";
+}
+
 export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: EditorKind; id?: string; prefill?: Record<string, string>; data: AosData; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
   const existing = id ? (data[kind].find((item) => item.id === id) as unknown as Record<string, string> | undefined) : undefined;
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -69,11 +82,6 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   const area = (key: string, label: string, wide = true) => <TextArea key={key} label={label} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={wide} />;
 
   if (kind === "clients") {
-    if (!id) fields.push(<label key="buyer-request-picker" className="block min-w-0 text-sm font-semibold text-white/75 sm:col-span-2"><span className="ms-4">Fill from buyer request</span><div className="mt-2"><ModalDropdown ariaLabel="Fill from buyer request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select a website request"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
-      setSelectedBuyerRequest(value);
-      const request = buyerRequests.find((item) => item.id === value);
-      if (request) setValues((current) => ({ ...current, name: request.name, contact: request.name, email: request.email, phone: request.phone, country: request.country ?? "" }));
-    }} /></div></label>);
     fields.push(input("name", "Client / company name", { required: true }), input("contact", "Contact person"), input("email", "Email", { type: "email" }), input("phone", "Phone"), input("country", "Country"));
   } else if (kind === "projects") {
     fields.push(select("clientId", "Client", data.clients.map((client) => ({ value: client.id, label: client.name }))), input("name", "Project name", { required: true }), input("startDate", "Start date", { type: "date" }), input("dueDate", "Due date", { type: "date" }));
@@ -146,9 +154,14 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       }}
     />
     <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-black/45 backdrop-blur-[40px] p-5 sm:rounded-[42px] sm:p-10">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
           <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
+          {kind === "clients" && !id && <div className="w-full min-w-[220px] sm:w-[300px]"><ModalDropdown ariaLabel="Optional request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select request (optional)"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
+            setSelectedBuyerRequest(value);
+            const request = buyerRequests.find((item) => item.id === value);
+            if (request) setValues((current) => ({ ...current, name: "", contact: request.name, email: request.email, phone: request.phone, country: request.country || countryFromPhone(request.phone) }));
+          }} /></div>}
         </div>
         <button onClick={onClose} aria-label="Close form" className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 hover:bg-red-400/30 hover:text-red-500">
           <X size={21} />

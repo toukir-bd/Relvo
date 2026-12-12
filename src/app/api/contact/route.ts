@@ -128,28 +128,47 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "We couldn’t send your message. Please try again or email hello@relvodev.com" }, { status: 502 });
     }
 
-    const saved = await fetch(`${databaseUrl}/rest/v1/aos_buyer_requests`, {
+    const requestRecord = {
+      name,
+      email,
+      phone,
+      country,
+      request_type: isQuestionInquiry ? "Question" : isAiInquiry ? "AI Services" : "Project Inquiry",
+      services,
+      message: project,
+    };
+    const databaseHeaders = {
+      apikey: databaseKey,
+      ...(databaseKey.startsWith("eyJ") ? { Authorization: `Bearer ${databaseKey}` } : {}),
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    };
+    let saved = await fetch(`${databaseUrl}/rest/v1/aos_buyer_requests`, {
       method: "POST",
-      headers: {
-        apikey: databaseKey,
-        ...(databaseKey.startsWith("eyJ") ? { Authorization: `Bearer ${databaseKey}` } : {}),
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        name,
-        email,
-        phone,
-        country,
-        request_type: isQuestionInquiry ? "Question" : isAiInquiry ? "AI Services" : "Project Inquiry",
-        services,
-        message: project,
-      }),
+      headers: databaseHeaders,
+      body: JSON.stringify(requestRecord),
       cache: "no-store",
     });
     if (!saved.ok) {
-      console.error("Contact form email was sent, but the request could not be stored:", saved.status, await saved.text());
-      return NextResponse.json({ error: "Your email was sent, but we couldn’t save your request. Please contact hello@relvodev.com." }, { status: 502 });
+      let saveError = await saved.text();
+      // Keep submissions flowing if the older table is missing only the newer
+      // country column; the updated SQL adds it so future requests retain it.
+      if (/country/i.test(saveError) && /column|schema cache|does not exist|could not find/i.test(saveError)) {
+        const legacyRecord: Omit<typeof requestRecord, "country"> = {
+          name, email, phone,
+          request_type: requestRecord.request_type,
+          services,
+          message: project,
+        };
+        saved = await fetch(`${databaseUrl}/rest/v1/aos_buyer_requests`, {
+          method: "POST", headers: databaseHeaders, body: JSON.stringify(legacyRecord), cache: "no-store",
+        });
+        if (!saved.ok) saveError = await saved.text();
+      }
+      if (!saved.ok) {
+        console.error("Contact form email was sent, but the request could not be stored:", saved.status, saveError);
+        return NextResponse.json({ error: "Your email was sent, but we couldn’t save your request. Please contact hello@relvodev.com." }, { status: 502 });
+      }
     }
 
     return NextResponse.json({ success: true });

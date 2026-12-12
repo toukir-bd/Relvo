@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Menu, Users, X, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bell, Menu, Users, X, Search } from "lucide-react";
 import { ProjectFilterMenu } from "@/app/aos/components/shared/ProjectFilterMenu";
 import { Login } from "@/app/aos/components/Login";
 import { WorkspaceSidebar } from "@/app/aos/components/navigation/WorkspaceSidebar";
@@ -42,6 +42,8 @@ export default function AosApp() {
   const [notice, setNotice] = useState("");
   const [emailBusyId, setEmailBusyId] = useState("");
   const [query, setQuery] = useState("");
+  const [unreadRequestCount, setUnreadRequestCount] = useState(0);
+  const markRequestsRead = useCallback(() => setUnreadRequestCount(0), []);
   const { openEditor, saveRecord, saveProjectMilestones, updateProposalStatus, sendProposalEmail, sendInvoiceEmail, markInvoicePaid, deleteRecord, downloadBackup, importBackup } = useAosActions({ data, setData, setActivePage, setEditor, setMilestoneProjectId, setNotice, setEmailBusyId });
 
   useEffect(() => {
@@ -57,6 +59,28 @@ export default function AosApp() {
     const timer = window.setInterval(update, 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!authenticated || !dataReady) return;
+    let active = true;
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await fetch("/aos/api/buyer-requests?count=unread", { cache: "no-store" });
+        const result = await response.json() as { count?: number };
+        if (active && response.ok) setUnreadRequestCount(result.count ?? 0);
+      } catch {
+        // Keep the last known count when the notification request is temporarily unavailable.
+      }
+    };
+    void refreshUnreadCount();
+    const interval = window.setInterval(() => { void refreshUnreadCount(); }, 30_000);
+    window.addEventListener("focus", refreshUnreadCount);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshUnreadCount);
+    };
+  }, [authenticated, dataReady, activePage]);
 
   const collected = total(data.invoices.filter((invoice) => invoice.status === "Paid"));
   const outstanding = total(data.invoices.filter((invoice) => invoice.status !== "Paid"));
@@ -122,6 +146,10 @@ export default function AosApp() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <button type="button" onClick={() => setActivePage("buyer-requests")} aria-label={`Requests${unreadRequestCount ? `, ${unreadRequestCount} unchecked` : ""}`} title="Requests" className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-primary/8 text-white/75 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                <Bell size={20} strokeWidth={1.7} />
+                {unreadRequestCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-secondary">{unreadRequestCount > 99 ? "99+" : unreadRequestCount}</span>}
+              </button>
               <label className="hidden h-12 w-[min(42vw,420px)] items-center gap-2 rounded-full border border-white/0 ps-1 pe-4 text-white/75 transition focus-within:border-primary/25 md:flex bg-secondary">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white">
                   <Search size={20} strokeWidth={1.65} />
@@ -180,7 +208,7 @@ export default function AosApp() {
               </div>;
             })()}
             {activePage === "dashboard" && <DashboardPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />}
-            {activePage === "buyer-requests" && <BuyerRequestsPage query={query} />}
+            {activePage === "buyer-requests" && <BuyerRequestsPage query={query} onRequestsRead={markRequestsRead} />}
             {activePage === "clients" &&
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
             }
@@ -212,4 +240,4 @@ export default function AosApp() {
   );
 }
 
-const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", "buyer-requests": "Buyer Requests", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow", statements: "Statements" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", "buyer-requests": "Requests", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow", statements: "Statements" };

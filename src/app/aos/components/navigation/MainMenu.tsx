@@ -14,7 +14,7 @@ import type { WorkflowPage } from "@/app/aos/lib/types";
 
 const menuItems = [
   { id: "dashboard", label: "Dashboard", Icon: LayoutDashboard },
-  { id: "buyer-requests", label: "Buyer Requests", Icon: MessageSquareText },
+  { id: "buyer-requests", label: "Requests", Icon: MessageSquareText },
   { id: "clients", label: "Clients", Icon: Users },
   { id: "projects", label: "Projects", Icon: FolderKanban },
   { id: "proposals", label: "Proposals", Icon: FileText },

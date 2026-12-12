@@ -18,11 +18,15 @@ create table if not exists public.aos_buyer_requests (
   request_type text not null check (request_type in ('Project Inquiry', 'AI Services', 'Question')),
   services jsonb not null default '[]'::jsonb,
   message text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  read_at timestamptz
 );
 
 alter table public.aos_buyer_requests
   add column if not exists country text not null default '';
+
+alter table public.aos_buyer_requests
+  add column if not exists read_at timestamptz;
 
 create index if not exists aos_buyer_requests_created_at_idx
   on public.aos_buyer_requests (created_at desc);
