@@ -113,17 +113,21 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
     fitCanvasText(ctx, details.milestoneNames[0] || "Project services", 2010, 1095, 1450, "left", 600, 68);
   }
 
-  // The reference has four equal table rows. Keep the same footprint and divider rhythm,
-  // distributing additional milestone/category rows evenly inside that same table area.
+  // Clear the fixed totals artwork; totals are redrawn after the variable-height table.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(1900, 1960, 1610, 480);
+
+  // Keep the reference row rhythm while allowing the table and totals block to grow together.
   const rows = invoiceRows(invoice, details);
   const tableTop = 1348;
-  const tableBottom = 1978;
-  const rowHeight = rows.length <= 4 ? (tableBottom - tableTop) / 4 : (tableBottom - tableTop) / rows.length;
-  const compact = rows.length > 4;
+  const nominalRowHeight = (1978 - tableTop) / 4;
+  const maxTableHeight = 3900 - tableTop - 367;
+  const rowHeight = Math.min(nominalRowHeight, maxTableHeight / rows.length);
+  const tableBottom = tableTop + rowHeight * rows.length;
   ctx.fillStyle = "#444444";
   rows.forEach((row, index) => {
     const baseline = tableTop + rowHeight * (index + 0.53);
-    const fontSize = compact ? Math.max(26, Math.min(48, rowHeight * 0.31)) : 48;
+    const fontSize = Math.max(26, Math.min(48, rowHeight * 0.31));
     ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
@@ -144,12 +148,24 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
   });
 
   const amount = Number(invoice.amount) || 0;
+  const subtotalY = tableBottom + 102;
+  const vatY = tableBottom + 222;
+  const totalY = tableBottom + 367;
+  const totalBandTop = totalY - 67;
+  ctx.fillStyle = "#e9e9e9";
+  ctx.fillRect(1960, totalBandTop, 1545, 139);
   ctx.fillStyle = "#444444";
   ctx.textBaseline = "middle";
   ctx.font = `600 48px ${invoiceFontFamily}`;
-  rightText(invoiceMoney(amount), 3485, 2080, 460);
-  rightText("USD 0.00", 3485, 2200, 460);
-  rightText(invoiceMoney(amount), 3485, 2345, 460);
+  ctx.textAlign = "left";
+  ctx.fillText("Subtotal", 2020, subtotalY);
+  rightText(invoiceMoney(amount), 3485, subtotalY, 460);
+  ctx.textAlign = "left";
+  ctx.fillText("Total VAT (0%)", 2020, vatY);
+  rightText("USD 0.00", 3485, vatY, 460);
+  ctx.textAlign = "left";
+  ctx.fillText("Total (USD)", 2020, totalY);
+  rightText(invoiceMoney(amount), 3485, totalY, 460);
 
   ctx.fillStyle = "#000000";
   ctx.textBaseline = "alphabetic";
