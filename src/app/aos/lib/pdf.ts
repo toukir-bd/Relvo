@@ -1,5 +1,7 @@
 import type { Client, Invoice, Milestone, Proposal } from "@/app/aos/lib/types";
 import { currency } from "@/app/aos/components/AosUI";
+import milestoneInvoiceTemplate from "./templates/milestone.png";
+import proposalInvoiceTemplate from "./templates/proposal.png";
 
 export function proposalPdfLines(proposal: Proposal, client: Client | undefined, milestones: Milestone[]) {
   const included = proposal.milestoneIds.map((id) => milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item));
@@ -8,123 +10,183 @@ export function proposalPdfLines(proposal: Proposal, client: Client | undefined,
 
 export type InvoicePdfDetails = { client?: Client; projectName?: string; milestoneNames: string[]; milestones: Milestone[]; proposalTitle?: string; proposalTerms?: string };
 
-/** Builds the branded, table-based invoice used for preview, download, and email attachments. */
-export function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetails) {
-  const width = 595;
-  let height = 842;
-  const commands: string[] = [];
-  const color = (r: number, g: number, b: number) => `${r} ${g} ${b}`;
-  const safe = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
-  const text = (value: unknown, x: number, y: number, size = 10, fill = color(.08, .1, .08), bold = false) => {
-    const line = String(value ?? "");
-    commands.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${fill} rg 1 0 0 1 ${x} ${height - y} Tm (${safe(line)}) Tj ET`);
-  };
-  const rect = (x: number, y: number, w: number, h: number, fill: string) => commands.push(`${fill} rg ${x} ${height - y - h} ${w} ${h} re f`);
-  const rule = (x: number, y: number, w: number, stroke = color(.83, .86, .82)) => commands.push(`${stroke} RG .55 w ${x} ${height - y} m ${x + w} ${height - y} l S`);
-  const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number.isFinite(value) ? value : 0);
-  const client = details.client;
-  const milestoneIds = invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId].filter(Boolean);
-  const rows = invoice.invoiceType === "proposal"
-    ? milestoneIds.map((id) => {
+const invoicePage = { width: 3789, height: 5360, pdfWidth: 2480, pdfHeight: 3508.29 };
+
+type InvoiceRow = { description: string; amount: number };
+
+function invoiceRows(invoice: Invoice, details: InvoicePdfDetails): InvoiceRow[] {
+  const ids = invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId].filter(Boolean);
+  if (invoice.invoiceType === "proposal") {
+    const milestones = ids.map((id) => {
       const milestone = details.milestones.find((item) => item.id === id);
       return { description: milestone?.name || "Project milestone", amount: Number(milestone?.amount ?? invoice.amount) || 0 };
-    })
-    : invoice.serviceBreakdown?.length
-      ? invoice.serviceBreakdown.map((line) => ({ description: `${details.milestoneNames[0] || "Milestone"} · ${line.category || "Service"}`, amount: Number(line.amount) || 0 }))
-      : [{ description: details.milestoneNames[0] || "Project services", amount: Number(invoice.amount) || 0 }];
-  if (rows.length > 8) height = rows.length * 36 + 600;
+    });
+    return milestones.length ? milestones : [{ description: "Project milestone", amount: Number(invoice.amount) || 0 }];
+  }
+  if (invoice.serviceBreakdown?.length) {
+    return invoice.serviceBreakdown.map((line) => ({ description: line.category || "Service", amount: Number(line.amount) || 0 }));
+  }
+  return [{ description: details.milestoneNames[0] || "Project services", amount: Number(invoice.amount) || 0 }];
+}
 
-  // Wordmark and the bright title strip follow the supplied Relvo invoice references.
-  text("Relvo", 42, 42, 22, color(.1, .13, .1), true);
-  text("DEV", 98, 42, 8, color(.25, .4, .02), true);
-  text("INVOICE", 42, 88, 30, color(.08, .1, .08), true);
-  rect(0, 104, width, 7, color(.73, 1, 0));
+function fitCanvasText(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "left", weight = 600, baseSize = 48) {
+  ctx.textAlign = align;
+  let size = baseSize;
+  ctx.font = `${weight} ${size}px Arial, sans-serif`;
+  while (ctx.measureText(value).width > maxWidth && size > 24) {
+    size -= 1;
+    ctx.font = `${weight} ${size}px Arial, sans-serif`;
+  }
+  ctx.fillText(value, x, y);
+}
 
-  text("BILLING TO", 42, 143, 8, color(.36, .4, .36), true);
-  text(client?.name || "Client", 42, 162, 12, color(.08, .1, .08), true);
-  text(client?.contact || "", 42, 179, 9);
-  text(client?.email || "", 42, 194, 9);
-  text(client?.phone || "", 42, 209, 9);
-  text("INVOICE NUMBER", 365, 143, 8, color(.36, .4, .36), true);
-  text(invoice.number, 365, 162, 11, color(.08, .1, .08), true);
-  text("ISSUE DATE", 365, 185, 8, color(.36, .4, .36), true);
-  text(invoice.issueDate || "-", 365, 201, 9);
-  text("DUE DATE", 470, 185, 8, color(.36, .4, .36), true);
-  text(invoice.dueDate || "-", 470, 201, 9);
+function formatInvoiceDate(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? value || "-" : `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
+}
 
-  rule(42, 229, 511);
-  text("PROJECT", 42, 250, 8, color(.36, .4, .36), true);
-  text(details.projectName || "Service", 42, 269, 12, color(.08, .1, .08), true);
-  text(invoice.invoiceType === "proposal" ? "PROPOSAL" : "MILESTONE", 365, 250, 8, color(.36, .4, .36), true);
-  text(details.proposalTitle || details.milestoneNames[0] || "Project work", 365, 269, 10, color(.08, .1, .08), true);
+function invoiceMoney(value: number) {
+  return `USD ${(Number.isFinite(value) ? value : 0).toFixed(2)}`;
+}
 
-  const top = 300;
-  rect(42, top, 511, 28, color(.08, .12, .09));
-  text("#", 50, top + 18, 8, color(.2, .24, .2), true);
-  text(invoice.invoiceType === "proposal" ? "PROJECT MILESTONE" : "MILESTONE CATEGORIES", 75, top + 18, 8, color(.2, .24, .2), true);
-  text("QTY", 330, top + 18, 8, color(.2, .24, .2), true);
-  text("PRICE (USD)", 365, top + 18, 8, color(.2, .24, .2), true);
-  text("VAT", 452, top + 18, 8, color(.2, .24, .2), true);
-  text("AMOUNT (USD)", 483, top + 18, 8, color(.2, .24, .2), true);
-  let rowY = top + 28;
-  const rowHeight = Math.min(36, Math.max(25, 310 / Math.max(rows.length, 1)));
-  rows.forEach((row, index) => {
-    if (index % 2 === 1) rect(42, rowY, 511, rowHeight, color(.96, .97, .95));
-    text(String(index + 1).padStart(2, "0"), 50, rowY + rowHeight / 2 + 3, 8, color(.36, .4, .36));
-    text(row.description.slice(0, 47), 75, rowY + rowHeight / 2 + 3, 8.5);
-    text("1", 336, rowY + rowHeight / 2 + 3, 8.5);
-    text(money(row.amount), 365, rowY + rowHeight / 2 + 3, 8.5);
-    text("-", 456, rowY + rowHeight / 2 + 3, 8.5);
-    text(money(row.amount), 483, rowY + rowHeight / 2 + 3, 8.5, color(.08, .1, .08), true);
-    rowY += rowHeight;
-    rule(42, rowY, 511, color(.88, .9, .87));
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load the invoice template."));
+    image.src = src;
   });
-  const subtotalY = rowY + 20;
-  text("Subtotal", 377, subtotalY, 9, color(.36, .4, .36));
-  text(money(Number(invoice.amount) || 0), 483, subtotalY, 9, color(.08, .1, .08), true);
-  rect(365, subtotalY + 30, 188, 34, color(.08, .12, .09));
-  text("TOTAL", 377, subtotalY + 51, 9, color(.73, 1, 0), true);
-  text(money(Number(invoice.amount) || 0), 475, subtotalY + 51, 10, color(.73, 1, 0), true);
-
-  const footerY = subtotalY + 95;
-  const paid = invoice.status === "Paid";
-  rect(42, footerY - 17, 80, 23, paid ? color(.88, .96, .9) : color(1, .94, .83));
-  text(paid ? "PAID" : "DUE", 58, footerY - 2, 9, paid ? color(.05, .45, .25) : color(.62, .35, .02), true);
-  text("PAYMENT TERMS", 42, footerY + 31, 8, color(.36, .4, .36), true);
-  text((details.proposalTerms || "Please contact hello@relvodev.com if you have questions about this invoice.").slice(0, 92), 42, footerY + 48, 8.5);
-  rule(42, footerY + 66, 511);
-  text("RELVO DEV", 42, footerY + 84, 9, color(.08, .1, .08), true);
-  text("hello@relvodev.com · relvodev.com", 42, footerY + 99, 8, color(.36, .4, .36));
-
-  const stream = commands.join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((object, index) => { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, "0")} 00000 n \n`; });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return new Blob([pdf], { type: "application/pdf" });
 }
 
-export function downloadInvoicePdf(filename: string, invoice: Invoice, details: InvoicePdfDetails) {
-  downloadBlobPdf(filename, buildInvoicePdf(invoice, details));
+/** Fills the supplied invoice artwork and preserves its page composition and styling. */
+export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetails) {
+  const isProposalInvoice = invoice.invoiceType === "proposal";
+  const template = isProposalInvoice ? proposalInvoiceTemplate : milestoneInvoiceTemplate;
+  const image = await loadImage(template.src);
+  const canvas = document.createElement("canvas");
+  canvas.width = invoicePage.width;
+  canvas.height = invoicePage.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not render the invoice.");
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#000000";
+  ctx.textBaseline = "alphabetic";
+
+  const client = details.client;
+  const rightText = (value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "right") => fitCanvasText(ctx, value, x, y, maxWidth, align);
+  fitCanvasText(ctx, client?.name || "Client", 590, 735, 1110);
+  fitCanvasText(ctx, client?.contact || "", 755, 830, 700, "left", 400);
+  fitCanvasText(ctx, client?.email || "", 470, 900, 1150, "left", 400);
+  fitCanvasText(ctx, client?.phone || "", 790, 985, 980, "left", 400);
+  rightText(`#${invoice.number}`, 3670, 735, 620);
+  fitCanvasText(ctx, formatInvoiceDate(invoice.issueDate), 3670, 845, 550, "right", 400);
+  fitCanvasText(ctx, details.projectName || "Service", 750, 1120, isProposalInvoice ? 2700 : 850);
+  if (!isProposalInvoice) {
+    ctx.font = "400 48px Arial, sans-serif";
+    ctx.fillText("Milestone:", 1658, 1120);
+    fitCanvasText(ctx, details.milestoneNames[0] || "Project services", 2030, 1120, 1450);
+  }
+
+  // The reference has four equal table rows. Keep the same footprint and divider rhythm,
+  // distributing additional milestone/category rows evenly inside that same table area.
+  const rows = invoiceRows(invoice, details);
+  const tableTop = 1348;
+  const tableBottom = 1978;
+  const rowHeight = rows.length <= 4 ? (tableBottom - tableTop) / 4 : (tableBottom - tableTop) / rows.length;
+  const compact = rows.length > 4;
+  ctx.fillStyle = "#444444";
+  rows.forEach((row, index) => {
+    const baseline = tableTop + rowHeight * (index + 0.53);
+    const fontSize = compact ? Math.max(26, Math.min(48, rowHeight * 0.31)) : 48;
+    ctx.font = `600 ${fontSize}px Arial, sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(String(index + 1), 345, baseline);
+    fitCanvasText(ctx, row.description, 515, baseline, 1050, "left", 600, fontSize);
+    ctx.font = `600 ${fontSize}px Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText("1", 1695, baseline);
+    ctx.textAlign = "right";
+    ctx.fillText(invoiceMoney(row.amount), 2280, baseline);
+    ctx.textAlign = "center";
+    ctx.fillText("0%", 2490, baseline);
+    ctx.textAlign = "right";
+    ctx.fillText(invoiceMoney(row.amount), 3485, baseline);
+    ctx.fillStyle = "#666666";
+    ctx.fillRect(285, tableTop + rowHeight * (index + 1) - 1.5, 3220, 2);
+    ctx.fillStyle = "#444444";
+  });
+
+  const amount = Number(invoice.amount) || 0;
+  ctx.fillStyle = "#444444";
+  ctx.textBaseline = "middle";
+  ctx.font = "600 48px Arial, sans-serif";
+  rightText(invoiceMoney(amount), 3485, 2080, 460);
+  rightText("USD 0.00", 3485, 2200, 460);
+  rightText(invoiceMoney(amount), 3485, 2345, 460);
+
+  const isPaid = invoice.status === "Paid";
+  ctx.fillStyle = isPaid ? "#bbff00" : "#d9d9d9";
+  ctx.fillRect(287, 4084, 286, 122);
+  ctx.fillStyle = "#000000";
+  ctx.font = "700 104px Arial, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(isPaid ? "PAID" : "DUE", 323, 4145);
+  ctx.fillStyle = "#666666";
+  ctx.font = "500 44px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`1 of 1 for Invoice #${invoice.number}`, 1894, 5180);
+
+  const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not encode the invoice page.")), "image/jpeg", 0.98));
+  return pdfFromJpeg(jpeg);
 }
 
-export function previewInvoicePdf(invoice: Invoice, details: InvoicePdfDetails) {
-  previewBlobPdf(buildInvoicePdf(invoice, details));
+async function pdfFromJpeg(jpeg: Blob) {
+  const imageBytes = new Uint8Array(await jpeg.arrayBuffer());
+  const encoder = new TextEncoder();
+  const parts: Uint8Array[] = [];
+  let byteLength = 0;
+  const append = (part: Uint8Array) => { parts.push(part); byteLength += part.length; };
+  const appendText = (value: string) => append(encoder.encode(value));
+  const offsets: number[] = [0];
+  appendText("%PDF-1.4\n");
+  const object = (id: number, content: string) => {
+    offsets[id] = byteLength;
+    appendText(`${id} 0 obj\n${content}\nendobj\n`);
+  };
+  object(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  object(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${invoicePage.pdfWidth} ${invoicePage.pdfHeight}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offsets[4] = byteLength;
+  appendText(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${invoicePage.width} /Height ${invoicePage.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+  append(imageBytes);
+  appendText("\nendstream\nendobj\n");
+  const stream = `q\n${invoicePage.pdfWidth} 0 0 ${invoicePage.pdfHeight} 0 0 cm\n/Im0 Do\nQ`;
+  object(5, `<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+  const xrefOffset = byteLength;
+  appendText("xref\n0 6\n0000000000 65535 f \n");
+  for (let id = 1; id <= 5; id += 1) appendText(`${String(offsets[id]).padStart(10, "0")} 00000 n \n`);
+  appendText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  return new Blob(parts as BlobPart[], { type: "application/pdf" });
+}
+
+export async function downloadInvoicePdf(filename: string, invoice: Invoice, details: InvoicePdfDetails) {
+  downloadBlobPdf(filename, await buildInvoicePdf(invoice, details));
+}
+
+export async function previewInvoicePdf(invoice: Invoice, details: InvoicePdfDetails) {
+  const tab = window.open("about:blank", "_blank");
+  const blob = await buildInvoicePdf(invoice, details);
+  if (!tab) return;
+  tab.opener = null;
+  const url = URL.createObjectURL(blob);
+  tab.location.href = url;
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export async function makeInvoicePdfAttachment(filename: string, invoice: Invoice, details: InvoicePdfDetails) {
-  return makeBlobPdfAttachment(filename, buildInvoicePdf(invoice, details));
+  return makeBlobPdfAttachment(filename, await buildInvoicePdf(invoice, details));
 }
 
 function downloadBlobPdf(filename: string, blob: Blob) {
