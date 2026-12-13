@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { invoicePdfLines, makePdfAttachment, proposalPdfLines } from "@/app/aos/lib/pdf";
-import { today } from "@/app/aos/lib/date";
+import { plusDays, today } from "@/app/aos/lib/date";
 import { singular, type EditorKind, type EditorState } from "@/app/aos/lib/editor";
 import { makeId, parseInvoiceServiceBreakdown, recordBase, syncProjectPaymentStatus, upsert } from "@/app/aos/lib/workspace";
 import { normalizeAosData, type AosData, type Client, type Expense, type Invoice, type Milestone, type Project, type Proposal, type WorkflowPage } from "@/app/aos/lib/types";
@@ -70,6 +70,50 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     setEditor(null);
     if (newProjectBase) setMilestoneProjectId(newProjectBase.id);
     setNotice(kind === "proposals" ? "Proposal saved. Preview it, download the PDF, or send it to your client." : kind === "invoices" ? "Milestone invoice saved. Preview the PDF or send it to your client." : `${kind === "expenses" ? "Expense" : singular[kind]} saved.`);
+  }
+
+  function createInvoicesForMilestones(milestones: Milestone[]) {
+    const invoiceYear = new Date().getFullYear();
+    let sequence = data.invoices.reduce((highest, invoice) => {
+      const match = invoice.number.match(new RegExp(`^REL-${invoiceYear}-(\\d+)$`));
+      return Math.max(highest, match ? Number(match[1]) : 0);
+    }, 0);
+    const newInvoices = milestones.flatMap((milestone) => {
+      if (data.invoices.some((invoice) => invoice.milestoneId === milestone.id)) return [];
+      const approvedProposal = data.proposals.find((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id));
+      const project = data.projects.find((item) => item.id === milestone.projectId);
+      if (!approvedProposal || !project || !data.clients.some((client) => client.id === project.clientId)) return [];
+      sequence += 1;
+      const amount = approvedProposal.milestoneAmounts[milestone.id] ?? milestone.amount ?? "0";
+      return [{
+        ...recordBase(),
+        number: `REL-${invoiceYear}-${String(sequence).padStart(4, "0")}`,
+        proposalId: approvedProposal.id,
+        projectId: project.id,
+        milestoneId: milestone.id,
+        clientId: project.clientId,
+        amount,
+        serviceBreakdown: [],
+        issueDate: today(),
+        dueDate: milestone.dueDate || plusDays(14),
+        status: "Draft" as const,
+        paidDate: "",
+        invoiceSentAt: "",
+        receiptSentAt: "",
+      } satisfies Invoice];
+    });
+
+    if (!newInvoices.length) {
+      setNotice("There are no approved milestones left to invoice.");
+      return;
+    }
+
+    setData((current) => {
+      const existingMilestones = new Set(current.invoices.map((invoice) => invoice.milestoneId));
+      const invoicesToAdd = newInvoices.filter((invoice) => !existingMilestones.has(invoice.milestoneId));
+      return invoicesToAdd.length ? { ...current, invoices: [...current.invoices, ...invoicesToAdd] } : current;
+    });
+    setNotice(`${newInvoices.length} draft invoice${newInvoices.length === 1 ? "" : "s"} saved, one for each eligible milestone.`);
   }
 
   function saveProjectMilestones(projectId: string, rows: { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] }[]) {
@@ -212,5 +256,5 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     reader.readAsText(file);
   }
 
-  return { openEditor, saveRecord, saveProjectMilestones, approveProposal, updateProposalStatus, sendProposalEmail, sendInvoiceEmail, markInvoicePaid, deleteRecord, downloadBackup, importBackup };
+  return { openEditor, saveRecord, saveProjectMilestones, createInvoicesForMilestones, approveProposal, updateProposalStatus, sendProposalEmail, sendInvoiceEmail, markInvoicePaid, deleteRecord, downloadBackup, importBackup };
 }
