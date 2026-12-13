@@ -29,7 +29,7 @@ function invoiceRows(invoice: Invoice, details: InvoicePdfDetails): InvoiceRow[]
   return [{ description: details.milestoneNames[0] || "Project services", amount: Number(invoice.amount) || 0 }];
 }
 
-const invoiceFontFamily = "Urbanist, Arial, sans-serif";
+const invoiceFontFamily = '"Inter Invoice", Arial, sans-serif';
 
 function fitCanvasText(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "left", weight = 600, baseSize = 48) {
   ctx.textAlign = align;
@@ -83,13 +83,13 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
 
   const client = details.client;
   const rightText = (value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "right") => fitCanvasText(ctx, value, x, y, maxWidth, align);
-  fitCanvasText(ctx, client?.name || "Client", 550, 735, 1110, "left", 600, 68);
-  fitCanvasText(ctx, client?.contact || "", 720, 830, 700, "left", 400, 68);
-  fitCanvasText(ctx, client?.email || "", 440, 900, 1150, "left", 400, 68);
+  fitCanvasText(ctx, client?.name || "Client", 570, 735, 1110, "left", 600, 68);
+  fitCanvasText(ctx, client?.contact || "", 735, 830, 700, "left", 400, 68);
+  fitCanvasText(ctx, client?.email || "", 455, 900, 1150, "left", 400, 68);
   fitCanvasText(ctx, client?.phone || "", 790, 985, 980, "left", 400, 68);
   fitCanvasText(ctx, `#${invoice.number}`, 3670, 735, 620, "right", 600, 68);
   fitCanvasText(ctx, formatInvoiceDate(invoice.issueDate), 3670, 845, 550, "right", 400, 68);
-  fitCanvasText(ctx, details.projectName || "Service", 720, 1120, isProposalInvoice ? 2700 : 850, "left", 600, 68);
+  fitCanvasText(ctx, details.projectName || "Service", 740, 1120, isProposalInvoice ? 2700 : 850, "left", 600, 68);
   if (!isProposalInvoice) {
     ctx.font = `400 68px ${invoiceFontFamily}`;
     ctx.fillText("Milestone:", 1658, 1120);
