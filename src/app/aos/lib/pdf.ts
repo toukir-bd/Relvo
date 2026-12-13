@@ -83,13 +83,13 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
 
   const client = details.client;
   const rightText = (value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "right") => fitCanvasText(ctx, value, x, y, maxWidth, align);
-  fitCanvasText(ctx, client?.name || "Client", 570, 735, 1110, "left", 600, 68);
-  fitCanvasText(ctx, client?.contact || "", 735, 830, 700, "left", 400, 68);
-  fitCanvasText(ctx, client?.email || "", 455, 900, 1150, "left", 400, 68);
+  fitCanvasText(ctx, client?.name || "Client", 590, 735, 1110, "left", 600, 68);
+  fitCanvasText(ctx, client?.contact || "", 780, 830, 700, "left", 400, 68);
+  fitCanvasText(ctx, client?.email || "", 475, 900, 1150, "left", 400, 68);
   fitCanvasText(ctx, client?.phone || "", 790, 985, 980, "left", 400, 68);
-  fitCanvasText(ctx, `#${invoice.number}`, 3485, 735, 620, "right", 600, 68);
+  fitCanvasText(ctx, `#${invoice.number}`, 3485, 735, 460, "right", 600, 68);
   fitCanvasText(ctx, formatInvoiceDate(invoice.issueDate), 3485, 845, 550, "right", 400, 68);
-  fitCanvasText(ctx, details.projectName || "Service", 740, 1120, isProposalInvoice ? 2700 : 850, "left", 600, 68);
+  fitCanvasText(ctx, details.projectName || "Service", 790, 1120, isProposalInvoice ? 2700 : 850, "left", 600, 68);
   if (!isProposalInvoice) {
     ctx.font = `400 68px ${invoiceFontFamily}`;
     ctx.fillText("Milestone:", 1658, 1120);
@@ -109,9 +109,9 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
     const fontSize = compact ? Math.max(26, Math.min(48, rowHeight * 0.31)) : 48;
     ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
     ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.fillText(String(index + 1), 310, baseline);
-    fitCanvasText(ctx, row.description, 480, baseline, 1050, "left", 600, fontSize);
+    ctx.textAlign = "center";
+    ctx.fillText(String(index + 1), 360, baseline);
+    fitCanvasText(ctx, row.description, 520, baseline, 1050, "left", 600, fontSize);
     ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
     ctx.textAlign = "center";
     ctx.fillText("1", 1660, baseline);
