@@ -29,9 +29,9 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
     ...data.invoices.map((invoice) => {
       const client = data.clients.find((item) => item.id === invoice.clientId);
       const project = data.projects.find((item) => item.id === invoice.projectId);
-      const milestone = data.milestones.find((item) => item.id === invoice.milestoneId);
+      const coveredMilestones = (invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]).map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
       const date = invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice);
-      return { id: `invoice-${invoice.id}`, date, kind: "Invoice" as const, title: `${project?.name || "Service"} · ${milestone?.name || "Invoice"}`, detail: `${client?.name ?? "Client"} · ${invoice.number}`, status: invoice.status, amount: Number(invoice.amount) || 0 };
+      return { id: `invoice-${invoice.id}`, date, kind: "Invoice" as const, title: `${project?.name || "Service"} · ${coveredMilestones.map((item) => item.name).join(", ") || "Invoice"}`, detail: `${client?.name ?? "Client"} · ${invoice.number}`, status: invoice.status, amount: Number(invoice.amount) || 0 };
     }),
     ...data.expenses.map((expense) => ({ id: `expense-${expense.id}`, date: expense.date || expense.createdAt.slice(0, 10), kind: "Expense" as const, title: expense.name, detail: expense.category || "General", status: "Recorded", amount: -(Number(expense.amount) || 0) })),
   ].filter((row) => validStatementRange && row.date >= periodStart && row.date <= periodEnd).sort((first, second) => second.date.localeCompare(first.date));

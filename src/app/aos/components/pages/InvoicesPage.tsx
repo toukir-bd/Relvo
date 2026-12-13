@@ -3,30 +3,36 @@ import { Check, Download, Eye, Mail, Trash2 } from "lucide-react";
 import type { Invoice, Milestone, Proposal } from "@/app/aos/lib/types";
 import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, AddButton, currency, EmptyState, Panel, Tag, today } from "@/app/aos/components/AosUI";
 import { MenuAction, RowActionMenu } from "@/app/aos/components/shared/RowActionMenu";
-export function InvoicesPage({ rows, projectFilter, milestones, proposals, invoiceFor, clientName, projectName, milestoneName, busyId, onCreateInvoice, onCreateAllInvoices, onSend, onMarkPaid, onDelete, onPreview, onDownload }: { rows: Invoice[]; projectFilter: string; milestones: Milestone[]; proposals: Proposal[]; invoiceFor: (id: string) => Invoice | undefined; clientName: (id: string) => string; projectName: (id: string) => string; milestoneName: (id: string) => string; busyId: string; onCreateInvoice: (milestone: Milestone) => void; onCreateAllInvoices: (milestones: Milestone[]) => void; onSend: (invoice: Invoice, action: "invoice" | "receipt") => void; onMarkPaid: (invoice: Invoice) => void; onDelete: (id: string) => void; onPreview: (invoice: Invoice) => void; onDownload: (invoice: Invoice) => void }) {
+export function InvoicesPage({ rows, projectFilter, milestones, proposals, invoiceFor, clientName, projectName, milestoneName, busyId, onCreateInvoice, onCreateAllInvoices, onSend, onMarkPaid, onDelete, onPreview, onDownload }: { rows: Invoice[]; projectFilter: string; milestones: Milestone[]; proposals: Proposal[]; invoiceFor: (id: string) => Invoice | undefined; clientName: (id: string) => string; projectName: (id: string) => string; milestoneName: (id: string) => string; busyId: string; onCreateInvoice: (milestone: Milestone) => void; onCreateAllInvoices: (proposals: Proposal[]) => void; onSend: (invoice: Invoice, action: "invoice" | "receipt") => void; onMarkPaid: (invoice: Invoice) => void; onDelete: (id: string) => void; onPreview: (invoice: Invoice) => void; onDownload: (invoice: Invoice) => void }) {
   const visibleRows = projectFilter ? rows.filter((invoice) => invoice.projectId === projectFilter) : rows;
-  const readyMilestones = milestones.filter((milestone) => (!projectFilter || milestone.projectId === projectFilter) && !invoiceFor(milestone.id) && proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id)));
+  const invoicedMilestone = (id: string) => Boolean(invoiceFor(id));
+  const readyProposals = proposals.filter((proposal) => {
+    const proposalMilestones = proposal.milestoneIds.map((id) => milestones.find((item) => item.id === id)).filter((item): item is Milestone => Boolean(item));
+    return proposal.status === "Approved" && (!projectFilter || proposal.projectId === projectFilter) && proposalMilestones.length > 0
+      && !visibleRows.some((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal")
+      && proposalMilestones.some((milestone) => !invoicedMilestone(milestone.id));
+  });
   const invoicesByProject = Array.from(visibleRows.reduce((groups, invoice) => {
     const projectInvoices = groups.get(invoice.projectId) ?? [];
     projectInvoices.push(invoice);
     groups.set(invoice.projectId, projectInvoices);
     return groups;
   }, new Map<string, Invoice[]>()));
-  const milestonesByProject = Array.from(readyMilestones.reduce((groups, milestone) => {
-    const projectMilestones = groups.get(milestone.projectId) ?? [];
-    projectMilestones.push(milestone);
-    groups.set(milestone.projectId, projectMilestones);
+  const proposalsByProject = Array.from(readyProposals.reduce((groups, proposal) => {
+    const projectProposals = groups.get(proposal.projectId) ?? [];
+    projectProposals.push(proposal);
+    groups.set(proposal.projectId, projectProposals);
     return groups;
-  }, new Map<string, Milestone[]>()));
-  return <div id="aos-invoices-content" className="space-y-5">{milestonesByProject.length > 0 && <Panel id="aos-ready-invoices" title="Milestones ready to invoice" showHeading={false}>
+  }, new Map<string, Proposal[]>()));
+  return <div id="aos-invoices-content" className="space-y-5">{proposalsByProject.length > 0 && <Panel id="aos-ready-invoices" title="Milestones ready to invoice" showHeading={false}>
     <div className={AOS_TABLE_WRAP}>
       <table className="w-full min-w-[850px] text-left">
         <thead className={AOS_TABLE_HEAD}>
           <tr>
             <th colSpan={5} className="px-4 py-3 normal-case">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-white">Milestones ready to invoice</h3>
-                <AddButton onClick={() => onCreateAllInvoices(readyMilestones)}>Create all invoices</AddButton>
+                <h3 className="text-lg font-semibold text-white">Approved proposals ready to invoice</h3>
+                <AddButton onClick={() => onCreateAllInvoices(readyProposals)}>Create proposal invoices</AddButton>
               </div>
             </th>
           </tr>
@@ -38,8 +44,8 @@ export function InvoicesPage({ rows, projectFilter, milestones, proposals, invoi
             <th className="w-44 px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
-        {milestonesByProject.map(([projectId, projectMilestones]) => {
-          const approvedProposal = proposals.find((proposal) => proposal.status === "Approved" && projectMilestones.some((milestone) => proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id));
+        {proposalsByProject.map(([projectId, projectProposals]) => {
+          const approvedProposal = projectProposals[0];
           return <tbody key={projectId} className={AOS_TABLE_BODY}>
             <tr className="bg-primary/[.045]">
               <th colSpan={5} className="px-4 py-3 text-left">
@@ -50,24 +56,30 @@ export function InvoicesPage({ rows, projectFilter, milestones, proposals, invoi
                   </div>
                   <div className="flex items-center gap-3">
                     <Tag tone="green">Proposal approved</Tag>
-                    <span className="text-sm font-semibold text-white/65">{projectMilestones.length} milestone{projectMilestones.length === 1 ? "" : "s"}</span>
+                    <span className="text-sm font-semibold text-white/65">{projectProposals.length} proposal{projectProposals.length === 1 ? "" : "s"}</span>
                   </div>
                 </div>
               </th>
             </tr>
-            {projectMilestones.map((milestone) => <tr key={milestone.id} className={AOS_TABLE_ROW}>
+            {projectProposals.flatMap((proposal) => {
+              const proposalMilestones = proposal.milestoneIds.map((id) => milestones.find((item) => item.id === id)).filter((item): item is Milestone => Boolean(item));
+              const canCreateProposalInvoice = proposalMilestones.every((milestone) => !invoicedMilestone(milestone.id));
+              return [<tr key={`proposal-${proposal.id}`} className="bg-white/[.025]">
+                <td colSpan={5} className="px-4 py-3"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold text-white">{proposal.title} <span className="ml-1 text-sm font-medium text-white/50">v{proposal.version || 1}</span></p><p className="mt-1 text-sm font-medium text-white/55">{proposalMilestones.length} milestones · {currency.format(Number(proposal.amount) || 0)}</p>{!canCreateProposalInvoice && <p className="mt-1 text-sm font-semibold text-amber-200/80">Some milestones already have individual invoices; continue with the unbilled milestones below.</p>}</div><AddButton disabled={!canCreateProposalInvoice} onClick={() => onCreateAllInvoices([proposal])}>Create one invoice · all milestones</AddButton></div></td>
+              </tr>, ...proposalMilestones.filter((milestone) => !invoicedMilestone(milestone.id)).map((milestone) => <tr key={milestone.id} className={AOS_TABLE_ROW}>
               <td className="px-4 py-4 font-semibold text-white">{milestone.name}</td>
               <td className="px-4 py-4 text-white/60">{milestone.dueDate || "—"}</td>
               <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(milestone.amount) || 0)}</td>
               <td className="px-4 py-4"><Tag tone="lime">Ready</Tag></td>
-              <td className="px-4 py-3 text-right"><AddButton onClick={() => onCreateInvoice(milestone)}>Create invoice</AddButton></td>
-            </tr>)}
+              <td className="px-4 py-3 text-right"><AddButton onClick={() => onCreateInvoice(milestone)}>Individual invoice</AddButton></td>
+            </tr>)];
+            })}
           </tbody>;
         })}
       </table>
     </div>
   </Panel>}
-    <Panel title="Invoices" subtitle="Send each milestone invoice, track due dates, and record payments." showHeading={false}>
+    <Panel title="Invoices" subtitle="Invoice every milestone together by proposal or send milestones individually; track due dates and payments." showHeading={false}>
       {visibleRows.length ? <div className={AOS_TABLE_WRAP}>
         <table className="w-full min-w-[900px] text-left">
           <thead className={AOS_TABLE_HEAD}>
@@ -95,7 +107,7 @@ export function InvoicesPage({ rows, projectFilter, milestones, proposals, invoi
           </tbody>)}
         </table>
       </div> : 
-      <EmptyState title={projectFilter ? "No invoices for this project" : readyMilestones.length ? "Create your first milestone invoice" : "No invoices yet"} detail={projectFilter && !readyMilestones.length ? "No invoices or approved milestones are recorded for this project yet." : readyMilestones.length ? "Start with the approved milestones above. Each one gets its own invoice." : "When a proposal is approved, its milestones will appear here for individual invoicing."} />}
+      <EmptyState title={projectFilter ? "No invoices for this project" : readyProposals.length ? "Create your first invoice" : "No invoices yet"} detail={projectFilter && !readyProposals.length ? "No invoices or approved proposals are ready for this project yet." : readyProposals.length ? "Choose one invoice for a whole proposal or invoice milestones individually." : "When a proposal is approved, its milestones will appear here for invoicing."} />}
     </Panel></div>;
 }
 
@@ -103,7 +115,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
   const late = invoice.status !== "Paid" && Boolean(invoice.dueDate) && invoice.dueDate < today();
   return <tr className={AOS_TABLE_ROW}>
     <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
-    <td className="px-4 py-4 text-white/65"><p>{milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
+    <td className="px-4 py-4 text-white/65"><p>{invoice.milestoneIds?.length && invoice.milestoneIds.length > 1 ? `${invoice.milestoneIds.length} milestones · ${invoice.invoiceType === "proposal" ? "Proposal invoice" : "Combined invoice"}` : milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
     <td className="px-4 py-4 text-white/55">{invoice.issueDate || "—"}</td>
     <td className="px-4 py-4 text-white/55">{invoice.dueDate || "—"}</td>
     <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
