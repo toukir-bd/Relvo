@@ -87,7 +87,7 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
   fitCanvasText(ctx, client?.contact || "", 780, 830, 700, "left", 400, 68);
   fitCanvasText(ctx, client?.email || "", 475, 900, 1150, "left", 400, 68);
   fitCanvasText(ctx, client?.phone || "", 790, 985, 980, "left", 400, 68);
-  fitCanvasText(ctx, `#${invoice.number}`, 3485, 735, 460, "right", 600, 68);
+  fitCanvasText(ctx, `#${invoice.number}`, 3485, 735, 420, "right", 600, 68);
   fitCanvasText(ctx, formatInvoiceDate(invoice.issueDate), 3485, 845, 550, "right", 400, 68);
   fitCanvasText(ctx, details.projectName || "Service", 790, 1120, isProposalInvoice ? 2700 : 850, "left", 600, 68);
   if (!isProposalInvoice) {
