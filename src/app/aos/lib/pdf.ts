@@ -88,25 +88,29 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
   const client = details.client;
   const rightText = (value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "right") => fitCanvasText(ctx, value, x, y, maxWidth, align);
   const leftLabelX = 285;
-  const leftValueX = (label: string) => {
-    ctx.font = `400 68px ${invoiceFontFamily}`;
-    return leftLabelX + ctx.measureText(label).width + 18;
-  };
+  // Replace the template's raster labels with live Inter text so each value can
+  // start at the measured end of its label instead of relying on guessed offsets.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(280, 650, 1365, 520);
+  ctx.fillStyle = "#000000";
   const drawLeftValue = (label: string, value: string, y: number, weight: number) => {
-    const x = leftValueX(label);
+    ctx.font = `400 68px ${invoiceFontFamily}`;
+    ctx.textAlign = "left";
+    ctx.fillText(label, leftLabelX, y);
+    const x = leftLabelX + ctx.measureText(label).width + 10;
     fitCanvasText(ctx, value, x, y, Math.max(24, 1625 - x), "left", weight, 68);
   };
   drawLeftValue("Billing to:", client?.name || "Client", 735, 600);
-  drawLeftValue("Contact Person:", client?.contact || "", 830, 400);
-  drawLeftValue("Email:", client?.email || "", 900, 400);
-  drawLeftValue("Contact Number:", client?.phone || "", 985, 400);
+  drawLeftValue("Contact Person:", client?.contact || "", 840, 400);
+  drawLeftValue("Email:", client?.email || "", 920, 400);
+  drawLeftValue("Contact Number:", client?.phone || "", 1000, 400);
   fitCanvasText(ctx, formatInvoiceDocumentNumber(invoice.number), 3485, 735, 420, "right", 600, 72);
   fitCanvasText(ctx, formatInvoiceDate(invoice.issueDate), 3485, 845, 550, "right", 400, 68);
-  drawLeftValue("Project Name:", details.projectName || "Service", 1120, 600);
+  drawLeftValue("Project Name:", details.projectName || "Service", 1095, 600);
   if (!isProposalInvoice) {
     ctx.font = `400 68px ${invoiceFontFamily}`;
-    ctx.fillText("Milestone:", 1658, 1120);
-    fitCanvasText(ctx, details.milestoneNames[0] || "Project services", 2010, 1120, 1450, "left", 600, 68);
+    ctx.fillText("Milestone:", 1658, 1095);
+    fitCanvasText(ctx, details.milestoneNames[0] || "Project services", 2010, 1095, 1450, "left", 600, 68);
   }
 
   // The reference has four equal table rows. Keep the same footprint and divider rhythm,
