@@ -54,12 +54,13 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
           updated.milestones = updated.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone);
         }
       } else if (kind === "invoices") {
+        const prior = existing as Invoice | undefined;
         const milestone = current.milestones.find((item) => item.id === values.milestoneId);
         const project = current.projects.find((item) => item.id === milestone?.projectId);
         const approvedProposal = milestone && current.proposals.find((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id));
         if (!milestone || !project || !approvedProposal || !current.clients.some((client) => client.id === project.clientId)) return current;
-        if (current.invoices.some((item) => item.milestoneId === milestone.id || item.milestoneIds?.includes(milestone.id))) return current;
-        const invoice: Invoice = { ...base, number: (values.number ?? "").trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`, proposalId: approvedProposal.id, projectId: project.id, milestoneId: milestone.id, milestoneIds: [milestone.id], invoiceType: "milestone", clientId: project.clientId, amount: values.amount || milestone.amount || "0", serviceBreakdown: parseInvoiceServiceBreakdown(values.serviceBreakdown), issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "", status: (values.status || "Draft") as Invoice["status"], paidDate: "", invoiceSentAt: "", receiptSentAt: "" };
+        if (current.invoices.some((item) => item.id !== prior?.id && (item.milestoneId === milestone.id || item.milestoneIds?.includes(milestone.id)))) return current;
+        const invoice: Invoice = { ...base, number: (values.number ?? "").trim() || prior?.number || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`, proposalId: approvedProposal.id, projectId: project.id, milestoneId: milestone.id, milestoneIds: [milestone.id], invoiceType: "milestone", clientId: project.clientId, amount: values.amount || milestone.amount || "0", serviceBreakdown: parseInvoiceServiceBreakdown(values.serviceBreakdown), issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "", status: prior?.status ?? (values.status || "Draft") as Invoice["status"], paidDate: prior?.paidDate ?? "", invoiceSentAt: prior?.invoiceSentAt ?? "", receiptSentAt: prior?.receiptSentAt ?? "" };
         updated.invoices = upsert(current.invoices, invoice);
       } else {
         const expense: Expense = { ...base, name: (values.name ?? "").trim(), category: (values.category ?? "").trim(), amount: values.amount || "0", date: values.date || today(), notes: (values.notes ?? "").trim() };

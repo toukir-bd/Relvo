@@ -105,6 +105,7 @@ export default function AosApp() {
     };
   }, [data, query]);
   const hasInvoiceReadyMilestones = data.proposals.some((proposal) => proposal.status === "Approved" && (!invoiceProjectFilter || proposal.projectId === invoiceProjectFilter) && proposal.milestoneIds.length > 0 && !data.invoices.some((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal") && proposal.milestoneIds.some((id) => !data.invoices.some((invoice) => invoice.milestoneId === id || invoice.milestoneIds?.includes(id))));
+  const readyProposalInvoices = data.proposals.filter((proposal) => proposal.status === "Approved" && (!invoiceProjectFilter || proposal.projectId === invoiceProjectFilter) && proposal.milestoneIds.length > 0 && !data.invoices.some((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal") && proposal.milestoneIds.every((id) => !data.invoices.some((invoice) => invoice.milestoneId === id || invoice.milestoneIds?.includes(id))));
 
   async function signOut() {
     await signOutSession();
@@ -161,7 +162,7 @@ export default function AosApp() {
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-14 lg:pb-24">
             {activePage !== "statements" && <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h4 className="text-[47px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
+                <h4 className="text-[45px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
                 <p className="max-w-5xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
@@ -173,22 +174,35 @@ export default function AosApp() {
                 {activePage === "invoices" ?
                   <div className="flex h-12 w-full items-center justify-end gap-2 sm:w-auto">
                     <ProjectFilterMenu projects={data.projects} value={invoiceProjectFilter} onChange={setInvoiceProjectFilter} />
-                    <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
-                      Create invoice
+                    <AddButton onClick={() => openEditor("invoices")} disabled={!hasInvoiceReadyMilestones}>
+                      Individual invoice
                     </AddButton>
-                  </div> : <>{activePage === "clients" &&
-                    <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
-                      Add client
-                    </AddButton>}{activePage === "projects" &&
+                    <AddButton onClick={() => createInvoicesForProposals(readyProposalInvoices)} disabled={!readyProposalInvoices.length}>
+                      Proposal invoice
+                    </AddButton>
+                  </div> :
+                  <>
+                    {activePage === "clients" &&
+                      <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
+                        Add client
+                      </AddButton>
+                    }
+                    {activePage === "projects" &&
                       <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
                         New project
-                      </AddButton>}{activePage === "proposals" &&
-                        <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
-                          Create proposal
-                        </AddButton>}{activePage === "account" &&
-                          <AddButton onClick={() => openEditor("expenses")}>
-                            Add expense
-                          </AddButton>}</>
+                      </AddButton>
+                    }
+                    {activePage === "proposals" &&
+                      <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
+                        Create proposal
+                      </AddButton>
+                    }
+                    {activePage === "account" &&
+                      <AddButton onClick={() => openEditor("expenses")}>
+                        Add expense
+                      </AddButton>
+                    }
+                  </>
                 }
               </div>
             </div>}
@@ -219,7 +233,7 @@ export default function AosApp() {
               <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
             }
             {activePage === "invoices" &&
-              <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id || invoice.milestoneIds?.includes(id))} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onCreateAllInvoices={createInvoicesForProposals} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => {
+              <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onEditCategories={(invoice) => openEditor("invoices", invoice.id)} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => {
                 const invoiceMilestones = (invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]).map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
                 const proposal = data.proposals.find((item) => item.id === invoice.proposalId);
                 previewInvoicePdf(invoice, { client: currentClient(invoice.clientId), projectName: data.projects.find((project) => project.id === invoice.projectId)?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name), proposalTitle: proposal?.title, proposalTerms: proposal?.terms });
