@@ -50,7 +50,7 @@ function proposalMilestoneDate(value: string) {
   if (!value) return "To be agreed";
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  return `${String(date.getDate()).padStart(2, "0")} ${new Intl.DateTimeFormat("en-US", { month: "short" }).format(date)}, ${date.getFullYear()}`;
+  return `${String(date.getDate()).padStart(2, "0")} ${new Intl.DateTimeFormat("en-US", { month: "short" }).format(date).toUpperCase()}, ${date.getFullYear()}`;
 }
 
 /** Builds a proposal using the supplied branded proposal artwork as its page template. */
@@ -120,7 +120,7 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
     ctx.textAlign = "center";
     ctx.fillText(String(index + 1), 340, baseline);
     fitCanvasText(ctx, milestone.name, 520, baseline, 1020, "left", 600, fontSize, fontFamily);
-    fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1690, baseline, 330, "center", 600, Math.min(fontSize, 42), fontFamily);
+    fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1690, baseline, 330, "center", 600, fontSize, fontFamily);
     ctx.font = `600 ${fontSize}px ${fontFamily}`;
     ctx.textAlign = "right";
     ctx.fillText(`USD ${amount.toFixed(2)}`, 2220, baseline);
@@ -146,6 +146,7 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   ctx.textAlign = "left";
   ctx.fillText("Total VAT (0%)", 2020, vatY);
   fitCanvasText(ctx, "USD 0.00", 3445, vatY, 460, "right", 600, 48, fontFamily);
+  ctx.textAlign = "left";
   ctx.fillText("Total (USD)", 2020, totalY);
   fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3445, totalY, 460, "right", 600, 48, fontFamily);
 
@@ -160,7 +161,7 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   sectionY = Math.max(scopeEnd + 125, totalY + 430);
   ctx.fillStyle = gray;
   ctx.font = `700 54px ${fontFamily}`;
-  ctx.fillText("CONDITIONS NOTES", 285, sectionY);
+  ctx.fillText("CONDITIONS / NOTES", 285, sectionY);
   ctx.fillStyle = dark;
   const conditions = proposal.terms?.trim() || "If all things are going perfect. We can move forward to our project by your accept or confirmation.";
   const conditionsEnd = drawProposalParagraph(ctx, conditions, 285, sectionY + 95, 3220, 48, 64, fontFamily, 600);
