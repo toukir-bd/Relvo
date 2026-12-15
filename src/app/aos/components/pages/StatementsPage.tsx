@@ -34,11 +34,11 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
     }),
     ...data.expenses.map((expense) => ({ id: `expense-${expense.id}`, date: expense.date || expense.createdAt.slice(0, 10), kind: "Expense" as const, title: expense.name, detail: expense.category || "General", clientCategory: expense.category || "General", status: "Recorded", amount: -(Number(expense.amount) || 0) })),
   ].filter((row) => validStatementRange && row.date >= periodStart && row.date <= periodEnd).sort((first, second) => first.date.localeCompare(second.date));
-  let runningBalance = 0;
-  const statementRows = chronologicalStatementRows.map((row) => {
-    runningBalance += row.amount;
-    return { ...row, balance: runningBalance };
-  }).sort((first, second) => second.date.localeCompare(first.date));
+  type StatementRow = (typeof chronologicalStatementRows)[number] & { balance: number };
+  const statementRows = chronologicalStatementRows.reduce<{ balance: number; rows: StatementRow[] }>((summary, row) => {
+    const balance = summary.balance + row.amount;
+    return { balance, rows: [...summary.rows, { ...row, balance }] };
+  }, { balance: 0, rows: [] }).rows.sort((first, second) => second.date.localeCompare(first.date));
   const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
   const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
   const statementPeriodLabel = statementRange === "year" ? statementYear : `${statementStart || "Start date"} to ${statementEnd || "End date"}`;

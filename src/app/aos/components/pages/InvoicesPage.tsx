@@ -1,8 +1,9 @@
 "use client";
 import { Check, Download, Eye, FileText, ListPlus, Mail, Trash2 } from "lucide-react";
 import type { Invoice, Project } from "@/app/aos/lib/types";
-import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, currency, EmptyState, Panel, Tag, today } from "@/app/aos/components/AosUI";
+import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, currency, EmptyState, Panel, Tag } from "@/app/aos/components/AosUI";
 import { MenuAction, RowActionMenu } from "@/app/aos/components/shared/RowActionMenu";
+import { today } from "@/app/aos/lib/date";
 
 export function InvoicesPage({ rows, projects, projectFilter, clientName, projectName, milestoneName, busyId, onOpenProposalInvoice, onEmailProposalInvoice, onSend, onMarkPaid, onDelete, onPreview, onDownload, onEditCategories }: {
   rows: Invoice[];

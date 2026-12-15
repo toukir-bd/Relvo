@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { makeInvoicePdfAttachment, makeProposalPdfAttachment } from "@/app/aos/lib/pdf";
-import { plusDays, today } from "@/app/aos/lib/date";
+import { today } from "@/app/aos/lib/date";
 import { singular, type EditorKind, type EditorState } from "@/app/aos/lib/editor";
 import { makeId, parseInvoiceServiceBreakdown, recordBase, syncProjectPaymentStatus, upsert } from "@/app/aos/lib/workspace";
 import { normalizeAosData, type AosData, type Client, type Expense, type Invoice, type Milestone, type Project, type Proposal, type WorkflowPage } from "@/app/aos/lib/types";
@@ -71,50 +71,6 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     setEditor(null);
     if (newProjectBase) setMilestoneProjectId(newProjectBase.id);
     setNotice(kind === "proposals" ? "Proposal saved. Preview it, download the PDF, or send it to your client." : kind === "invoices" ? "Milestone invoice saved. Preview the PDF or send it to your client." : `${kind === "expenses" ? "Expense" : singular[kind]} saved.`);
-  }
-
-  function createInvoicesForProposals(proposals: Proposal[]) {
-    const invoiceYear = new Date().getFullYear();
-    let sequence = data.invoices.reduce((highest, invoice) => {
-      const match = invoice.number.match(new RegExp(`^REL-${invoiceYear}-(\\d+)$`));
-      return Math.max(highest, match ? Number(match[1]) : 0);
-    }, 0);
-    const newInvoices = proposals.flatMap((proposal) => {
-      if (proposal.status !== "Approved") return [];
-      const includedMilestones = proposal.milestoneIds.map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is Milestone => item !== undefined);
-      const project = data.projects.find((item) => item.id === proposal.projectId);
-      if (!includedMilestones.length || !project || !data.clients.some((client) => client.id === project.clientId)) return [];
-      const existing = data.invoices.find((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal");
-      if (!existing) sequence += 1;
-      const amount = includedMilestones.reduce((sum, milestone) => sum + (Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0), 0).toFixed(2);
-      const dueDates = includedMilestones.map((milestone) => milestone.dueDate).filter(Boolean).sort();
-      return [{
-        ...recordBase(existing),
-        number: existing?.number ?? `REL-${invoiceYear}-${String(sequence).padStart(4, "0")}`,
-        proposalId: proposal.id,
-        projectId: project.id,
-        milestoneId: includedMilestones[0].id,
-        milestoneIds: includedMilestones.map((milestone) => milestone.id),
-        invoiceType: "proposal" as const,
-        clientId: project.clientId,
-        amount,
-        serviceBreakdown: [],
-        issueDate: existing?.issueDate || today(),
-        dueDate: dueDates[0] || existing?.dueDate || plusDays(14),
-        status: existing?.status ?? "Draft" as const,
-        paidDate: existing?.paidDate ?? "",
-        invoiceSentAt: existing?.invoiceSentAt ?? "",
-        receiptSentAt: existing?.receiptSentAt ?? "",
-      } satisfies Invoice];
-    });
-
-    if (!newInvoices.length) {
-      setNotice("This project has no approved proposal milestones available for a proposal invoice.");
-      return;
-    }
-
-    setData((current) => ({ ...current, invoices: newInvoices.reduce((invoices, invoice) => upsert(invoices, invoice), current.invoices) }));
-    setNotice(`${newInvoices.length} full proposal invoice${newInvoices.length === 1 ? "" : "s"} generated with all approved milestones.`);
   }
 
   function saveProjectMilestones(projectId: string, rows: { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] }[]) {
@@ -199,7 +155,7 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     setEmailBusyId(invoice.id);
     setNotice("");
     try {
-      const attachment = action === "invoice" ? await makeInvoicePdfAttachment(`Invoice-${invoice.number}`, invoice, { client, projectName: project?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name), proposalTitle: proposal?.title, proposalTerms: proposal?.terms }) : undefined;
+      const attachment = action === "invoice" ? await makeInvoicePdfAttachment(`Invoice-${invoice.number}`, invoice, { client, projectName: project?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name) }) : undefined;
       const milestoneName = invoiceMilestones.map((item) => item.name).join(", ") || "Agreed scope";
       const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, recipient: client.email, clientName: client.contact || client.name, invoiceNumber: invoice.number, amount: invoice.amount, issueDate: invoice.issueDate, dueDate: invoice.dueDate, paidDate: invoice.paidDate || today(), projectName: project?.name ?? proposal?.title ?? "Service", milestoneName, serviceBreakdown: invoice.serviceBreakdown, attachment }) });
       const result = await response.json() as { error?: string };

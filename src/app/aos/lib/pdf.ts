@@ -1,5 +1,4 @@
 import type { Client, Invoice, Milestone, Proposal } from "@/app/aos/lib/types";
-import { currency } from "@/app/aos/components/AosUI";
 import milestoneInvoiceTemplate from "./templates/milestone.png";
 import proposalInvoiceTemplate from "./templates/proposal.png";
 import proposalDocumentTemplate from "./templates/proposal-document.jpg";
@@ -199,7 +198,7 @@ export async function makeProposalPdfAttachment(filename: string, proposal: Prop
   return makeBlobPdfAttachment(filename, await buildProposalPdf(proposal, details));
 }
 
-export type InvoicePdfDetails = { client?: Client; projectName?: string; milestoneNames: string[]; milestones: Milestone[]; proposalTitle?: string; proposalTerms?: string };
+export type InvoicePdfDetails = { client?: Client; projectName?: string; milestoneNames: string[]; milestones: Milestone[] };
 
 const invoicePage = { width: 3789, height: 5360, pdfWidth: 2480, pdfHeight: 3508.29 };
 
@@ -447,12 +446,6 @@ function downloadBlobPdf(filename: string, blob: Blob) {
   URL.revokeObjectURL(url);
 }
 
-function previewBlobPdf(blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  window.open(url, "_blank", "noopener,noreferrer");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 async function makeBlobPdfAttachment(filename: string, blob: Blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
@@ -500,13 +493,6 @@ export function previewPdf(contentLines: string[]) {
   const url = URL.createObjectURL(buildPdf(contentLines));
   window.open(url, "_blank", "noopener,noreferrer");
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-export async function makePdfAttachment(filename: string, contentLines: string[]) {
-  const bytes = new Uint8Array(await buildPdf(contentLines).arrayBuffer());
-  let binary = "";
-  for (let start = 0; start < bytes.length; start += 0x8000) binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
-  return { filename: `${filename}.pdf`, content: btoa(binary) };
 }
 
 function wrapPdfLine(line: string) {
