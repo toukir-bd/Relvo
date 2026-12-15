@@ -81,7 +81,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
   onEditCategories: (invoice: Invoice) => void;
 }) {
   const late = invoice.status !== "Paid" && Boolean(invoice.dueDate) && invoice.dueDate < today();
-  const isIndividualDraft = invoice.status === "Draft" && invoice.invoiceType !== "proposal" && (invoice.milestoneIds?.length ?? 1) <= 1;
+  const isEditableIndividualInvoice = invoice.status !== "Paid" && invoice.invoiceType !== "proposal" && (invoice.milestoneIds?.length ?? 1) <= 1;
   return <tr className={AOS_TABLE_ROW}>
     <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
     <td className="px-4 py-4 text-white/65"><p>{invoice.milestoneIds?.length && invoice.milestoneIds.length > 1 ? `${invoice.milestoneIds.length} milestones · ${invoice.invoiceType === "proposal" ? "Proposal invoice" : "Combined invoice"}` : milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
@@ -90,10 +90,11 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
     <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
     <td className="px-4 py-4"><div className="flex items-center gap-2"><Tag tone={invoice.status === "Paid" ? "green" : late ? "amber" : invoice.status === "Sent" ? "lime" : "default"}>{late ? "Overdue" : invoice.status}</Tag>{invoice.status === "Paid" && <span className="text-sm font-semibold text-white/45">{invoice.paidDate || "—"}</span>}</div></td>
     <td className="px-4 py-3 text-right"><RowActionMenu label={`invoice ${invoice.number}`}>
-      {isIndividualDraft && <MenuAction tone="info" onClick={() => onEditCategories(invoice)}><ListPlus size={15} />{invoice.serviceBreakdown?.length ? "Edit categories" : "Add categories"}</MenuAction>}
+      {isEditableIndividualInvoice && <MenuAction tone="info" onClick={() => onEditCategories(invoice)}><ListPlus size={15} />{invoice.serviceBreakdown?.length ? "Edit categories" : "Add categories"}</MenuAction>}
       <MenuAction tone="info" onClick={() => onPreview(invoice)}><Eye size={15} />View invoice</MenuAction>
       <MenuAction tone="orange" onClick={() => onDownload(invoice)}><Download size={15} />Download PDF</MenuAction>
       {invoice.status === "Draft" && <MenuAction tone="purple" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "invoice")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Email invoice"}</MenuAction>}
+      {invoice.status === "Sent" && <MenuAction tone="purple" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "invoice")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Resend invoice"}</MenuAction>}
       {invoice.status === "Sent" && <MenuAction tone="success" disabled={busyId === invoice.id} onClick={() => onMarkPaid(invoice)}><Check size={15} />{busyId === invoice.id ? "Sending receipt…" : "Mark paid & email"}</MenuAction>}
       {invoice.status === "Paid" && <MenuAction tone="purple" disabled={busyId === invoice.id} onClick={() => onSend(invoice, "receipt")}><Mail size={15} />{busyId === invoice.id ? "Sending…" : "Resend receipt"}</MenuAction>}
       <MenuAction tone="danger" onClick={() => onDelete(invoice.id)}><Trash2 size={15} />Delete invoice</MenuAction>
