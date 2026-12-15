@@ -2,10 +2,198 @@ import type { Client, Invoice, Milestone, Proposal } from "@/app/aos/lib/types";
 import { currency } from "@/app/aos/components/AosUI";
 import milestoneInvoiceTemplate from "./templates/milestone.png";
 import proposalInvoiceTemplate from "./templates/proposal.png";
+import proposalDocumentTemplate from "./templates/proposal-document.jpg";
 
-export function proposalPdfLines(proposal: Proposal, client: Client | undefined, milestones: Milestone[]) {
-  const included = proposal.milestoneIds.map((id) => milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item));
-  return ["RELVO · SERVICE PROPOSAL", "", `Prepared for: ${client?.name ?? "Client"}`, `Contact: ${client?.contact || "—"}`, `Proposal: ${proposal.title}`, `Version: ${proposal.version || 1}`, "", "PROJECT MILESTONES", ...included.flatMap((milestone, index) => [`${index + 1}. ${milestone.name}`, `   Due: ${milestone.dueDate || "To be agreed"} · Amount: ${currency.format(Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0)}`]), `Total project commitment: ${currency.format(Number(proposal.amount) || 0)}`, "", `Valid until: ${proposal.validUntil || "—"}`, "", "SCOPE", proposal.scope || "No scope added.", "", "PAYMENT TERMS", proposal.terms || "Invoices are issued separately for each milestone.", "", "To accept, reply to this email. Thank you for considering Relvo."];
+export type ProposalPdfDetails = { client?: Client; projectName?: string; milestones: Milestone[] };
+
+function proposalDocumentNumber(proposal: Proposal) {
+  const id = proposal.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
+  return `PRO-${id || String(proposal.version || 1).padStart(8, "0")}`;
+}
+
+function proposalRows(proposal: Proposal, milestones: Milestone[]) {
+  return proposal.milestoneIds.map((id) => milestones.find((milestone) => milestone.id === id)).filter((item): item is Milestone => Boolean(item)).map((milestone) => ({
+    milestone,
+    amount: Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0,
+  }));
+}
+
+function drawProposalParagraph(ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, maxWidth: number, fontSize: number, lineHeight: number, weight = 400) {
+  ctx.font = `${weight} ${fontSize}px ${invoiceFontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  let y = baseline;
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(candidate).width > maxWidth) {
+        ctx.fillText(line, x, y);
+        y += lineHeight;
+        line = word;
+      } else line = candidate;
+    }
+    if (line) {
+      ctx.fillText(line, x, y);
+      y += lineHeight;
+    } else y += lineHeight;
+  }
+  return y;
+}
+
+function proposalDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
+}
+
+function proposalMilestoneDate(value: string) {
+  if (!value) return "To be agreed";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${String(date.getDate()).padStart(2, "0")} ${new Intl.DateTimeFormat("en-US", { month: "short" }).format(date)}, ${date.getFullYear()}`;
+}
+
+/** Builds a proposal using the supplied branded proposal artwork as its page template. */
+export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfDetails) {
+  const image = await loadImage(proposalDocumentTemplate.src);
+  await document.fonts.ready;
+  await document.fonts.load(`400 68px ${invoiceFontFamily}`);
+  await document.fonts.load(`600 68px ${invoiceFontFamily}`);
+  const canvas = document.createElement("canvas");
+  canvas.width = invoicePage.width;
+  canvas.height = invoicePage.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not render the proposal.");
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const white = "#ffffff";
+  const dark = "#111111";
+  const gray = "#444444";
+  const client = details.client;
+  const rows = proposalRows(proposal, details.milestones);
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const writeLabelValue = (label: string, value: string, y: number, weight = 600) => {
+    ctx.fillStyle = dark;
+    ctx.font = `400 68px ${invoiceFontFamily}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(label, 285, y);
+    const valueX = 285 + ctx.measureText(label).width + 10;
+    fitCanvasText(ctx, value, valueX, y, Math.max(24, 1800 - valueX), "left", weight, 68);
+  };
+
+  // Replace the reference page's sample client, project, date, and contact values.
+  ctx.fillStyle = white;
+  ctx.fillRect(280, 640, 3225, 550);
+  writeLabelValue("To:", client?.name || "Client Name", 735, 600);
+  writeLabelValue("Contact Person:", client?.contact || client?.name || "", 840, 400);
+  writeLabelValue("Email:", client?.email || "", 920, 400);
+  writeLabelValue("Contact Number:", client?.phone || "", 1000, 400);
+  writeLabelValue("Project Name:", details.projectName || proposal.title, 1095, 600);
+  ctx.fillStyle = dark;
+  fitCanvasText(ctx, `Date: ${proposalDate(proposal.createdAt)}`, 3485, 735, 1400, "right", 400, 68);
+
+  // Replace the reference paragraph containing its sample client and project names.
+  ctx.fillStyle = white;
+  ctx.fillRect(280, 1220, 3225, 590);
+  ctx.fillStyle = dark;
+  ctx.font = `400 68px ${invoiceFontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(`Dear ${client?.contact || client?.name || "Client"},`, 285, 1315);
+  const introduction = `Relvo Dev is pleased to submit this proposal for services to support ${client?.name || "your company"} in achieving its goals for improving customer satisfaction by providing ${details.projectName || proposal.title} for its new order entry and fulfillment system. We are committed to improving the customer experience through convenience, accuracy of orders, and timely delivery.`;
+  drawProposalParagraph(ctx, introduction, 285, 1405, 3220, 64, 86, 400);
+
+  // Keep the reference section title and table header; replace all sample rows and totals.
+  ctx.fillStyle = white;
+  ctx.fillRect(280, 2095, 3225, 2350);
+  const tableTop = 2110;
+  const rowHeight = Math.max(52, Math.min(162, 650 / Math.max(4, rows.length)));
+  const tableBottom = tableTop + rowHeight * rows.length;
+  rows.forEach(({ milestone, amount }, index) => {
+    const baseline = tableTop + rowHeight * (index + 0.55);
+    const fontSize = Math.max(28, Math.min(48, rowHeight * 0.31));
+    ctx.fillStyle = gray;
+    ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText(String(index + 1), 360, baseline);
+    fitCanvasText(ctx, milestone.name, 520, baseline, 1020, "left", 600, fontSize);
+    fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1660, baseline, 330, "center", 600, Math.min(fontSize, 42));
+    ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
+    ctx.textAlign = "right";
+    ctx.fillText(`USD ${amount.toFixed(2)}`, 2280, baseline);
+    ctx.textAlign = "center";
+    ctx.fillText("0%", 2580, baseline);
+    ctx.textAlign = "right";
+    ctx.fillText(`USD ${amount.toFixed(2)}`, 3485, baseline);
+    ctx.fillStyle = "#666666";
+    ctx.fillRect(285, tableTop + rowHeight * (index + 1) - 1.5, 3220, 2);
+  });
+
+  const subtotalY = tableBottom + 100;
+  const vatY = tableBottom + 220;
+  const totalY = tableBottom + 365;
+  ctx.fillStyle = "#e9e9e9";
+  ctx.fillRect(1960, totalY - 67, 1545, 139);
+  ctx.fillStyle = gray;
+  ctx.font = `600 48px ${invoiceFontFamily}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("Subtotal", 2020, subtotalY);
+  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3485, subtotalY, 460, "right", 600, 48);
+  ctx.textAlign = "left";
+  ctx.fillText("Total VAT (0%)", 2020, vatY);
+  fitCanvasText(ctx, "USD 0.00", 3485, vatY, 460, "right", 600, 48);
+  ctx.fillText("Total (USD)", 2020, totalY);
+  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3485, totalY, 460, "right", 600, 48);
+
+  let sectionY = totalY + 260;
+  ctx.fillStyle = gray;
+  ctx.font = `700 54px ${invoiceFontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("PROJECT SCOPE", 285, sectionY);
+  ctx.fillStyle = dark;
+  const scopeEnd = drawProposalParagraph(ctx, proposal.scope || "No project scope has been added.", 285, sectionY + 100, 3220, 52, 70, 400);
+  sectionY = Math.max(scopeEnd + 125, totalY + 430);
+  ctx.fillStyle = gray;
+  ctx.font = `700 54px ${invoiceFontFamily}`;
+  ctx.fillText("CONDITIONS NOTES", 285, sectionY);
+  ctx.fillStyle = dark;
+  const conditions = proposal.terms?.trim() || "If all things are going perfect. We can move forward to our project by your accept or confirmation.";
+  const conditionsEnd = drawProposalParagraph(ctx, conditions, 285, sectionY + 95, 3220, 48, 64, 600);
+  drawProposalParagraph(ctx, "To confirm us, please reply this mail with “Accepted” or “Confirmed”.", 285, conditionsEnd + 25, 3220, 48, 64, 600);
+
+  // The document number is the only dynamic content in the static footer area.
+  ctx.fillStyle = white;
+  ctx.fillRect(1260, 5090, 1280, 130);
+  ctx.fillStyle = "#666666";
+  ctx.font = `500 42px ${invoiceFontFamily}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`1 of 1 for Proposal #${proposalDocumentNumber(proposal)}`, 1894, 5165);
+
+  const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not encode the proposal page.")), "image/jpeg", 0.98));
+  return pdfFromJpeg(jpeg);
+}
+
+export async function previewProposalPdf(proposal: Proposal, details: ProposalPdfDetails) {
+  const tab = window.open("about:blank", "_blank");
+  const blob = await buildProposalPdf(proposal, details);
+  if (!tab) return;
+  tab.opener = null;
+  const url = URL.createObjectURL(blob);
+  tab.location.href = url;
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function downloadProposalPdf(filename: string, proposal: Proposal, details: ProposalPdfDetails) {
+  downloadBlobPdf(filename, await buildProposalPdf(proposal, details));
+}
+
+export async function makeProposalPdfAttachment(filename: string, proposal: Proposal, details: ProposalPdfDetails) {
+  return makeBlobPdfAttachment(filename, await buildProposalPdf(proposal, details));
 }
 
 export type InvoicePdfDetails = { client?: Client; projectName?: string; milestoneNames: string[]; milestones: Milestone[]; proposalTitle?: string; proposalTerms?: string };

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { makeInvoicePdfAttachment, makePdfAttachment, proposalPdfLines } from "@/app/aos/lib/pdf";
+import { makeInvoicePdfAttachment, makeProposalPdfAttachment } from "@/app/aos/lib/pdf";
 import { plusDays, today } from "@/app/aos/lib/date";
 import { singular, type EditorKind, type EditorState } from "@/app/aos/lib/editor";
 import { makeId, parseInvoiceServiceBreakdown, recordBase, syncProjectPaymentStatus, upsert } from "@/app/aos/lib/workspace";
@@ -180,7 +180,8 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     setEmailBusyId(proposal.id);
     setNotice("");
     try {
-      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, attachment: await makePdfAttachment(`Proposal-${proposal.title}`, proposalPdfLines(proposal, client, data.milestones)) }) });
+      const projectName = data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title;
+      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, attachment: await makeProposalPdfAttachment(`Proposal-${proposal.title}`, proposal, { client, projectName, milestones: data.milestones }) }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Proposal email could not be sent.");
       setData((current) => ({ ...current, proposals: current.proposals.map((item) => item.id === proposal.id ? { ...item, status: "Sent" } : item) }));
