@@ -123,8 +123,8 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   } else if (kind === "invoices") {
     fields.push(
       select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))),
+      input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
       <section key="invoice-breakdown" className="sm:col-span-2">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-semibold text-white">Categories</h3><p className="mt-1 text-sm font-semibold text-white/55">Add category names and allocate the milestone amount.</p></div>{selectedMilestone && <p className="text-sm font-semibold text-white/70">Milestone total <span className="ml-1 font-bold text-primary">{currency.format(Number(selectedMilestone.amount) || 0)}</span></p>}</div>
         <div className={AOS_TABLE_WRAP}>
           <table className="w-full min-w-[560px] text-left text-base">
             <thead className={AOS_TABLE_HEAD}><tr><th className="w-16 px-3 py-2 text-center">No.</th><th className="px-3 py-2 ps-5">Category Name</th><th className="w-40 px-3 py-2 ps-5">Amount</th><th className="w-20 px-3 py-2 text-center">Action</th></tr></thead>
@@ -137,10 +137,9 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
             <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton compact onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
           </table>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><p className="text-sm font-semibold text-white/75">Invoice total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+        <div className="mt-3 flex items-center justify-end gap-3 border-t border-white/10 pt-3"><p className="text-sm font-semibold text-white/75">Added total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
         {selectedMilestone && <p aria-live="polite" className={`mt-2 text-sm font-semibold ${invoiceLineMatchesMilestone ? "text-emerald-200" : "text-amber-100"}`}>{invoiceLineMatchesMilestone ? "Breakdown matches the agreed milestone amount." : `Adjust the allocation by ${currency.format(Math.abs(Number(selectedMilestone.amount) - invoiceLineTotal))} to match the milestone amount.`}</p>}
       </section>,
-      input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
     );
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "number", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
