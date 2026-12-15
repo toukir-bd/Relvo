@@ -78,17 +78,23 @@ export function BuyerRequestsPage({ query = "", onRequestsRead }: { query?: stri
             </tr>)}</tbody>
           </table></div> : <EmptyState title={query.trim() ? "No matching requests" : "No requests yet"} detail={query.trim() ? "Try another search term." : "New website contact form messages will appear here and be emailed to hello@relvodev.com."} />}
         </>}
-    {selectedRequest && <div className="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="buyer-request-dialog-title" className="my-auto flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#08120e]/95 shadow-2xl">
-        <header className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5 sm:px-8">
-          <div className="min-w-0"><h2 id="buyer-request-dialog-title" className="text-2xl font-light text-white">{selectedRequest.name}</h2><p className="mt-1 break-all text-sm text-white/55">{selectedRequest.email}</p></div>
-          <button type="button" onClick={() => setSelectedRequest(null)} aria-label="Close request details" className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15 text-red-300 transition hover:bg-red-400/25"><X size={19} /></button>
-        </header>
-        <div className="overflow-y-auto px-6 py-5 sm:px-8">
-          <div className="flex flex-wrap items-center gap-2"><Tag tone={selectedRequest.request_type === "AI Services" ? "green" : selectedRequest.request_type === "Question" ? "orange" : "lime"}>{selectedRequest.request_type}</Tag><span className="text-sm text-white/50">{formatDate(selectedRequest.created_at)}</span></div>
-          {selectedRequest.services.length > 0 && <p className="mt-4 text-sm text-white/65"><span className="font-semibold text-white/80">Interested in:</span> {selectedRequest.services.join(", ")}</p>}
-          <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.03] p-5 sm:p-6"><p className="mb-3 text-xs font-bold uppercase tracking-wider text-white/45">Full message</p><p className="whitespace-pre-wrap break-words text-base leading-7 text-white/85">{selectedRequest.message || "No message provided."}</p></div>
+    {selectedRequest && <div className="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: `linear-gradient(rgb(187 255 0 / 15%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 15%) 1px, transparent 1px)`, backgroundSize: "3px 3px" }} />
+      <section role="dialog" aria-modal="true" aria-labelledby="buyer-request-dialog-title" className="relative my-auto max-h-[92vh] w-full max-w-[700px] overflow-y-auto rounded-[26px] bg-black/45 p-5 backdrop-blur-[40px] sm:rounded-[42px] sm:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0"><h2 id="buyer-request-dialog-title" className="text-[36px] font-[300]">Request Details</h2><p className="mt-1 text-sm font-semibold text-white/55">{selectedRequest.name} · {formatDate(selectedRequest.created_at)}</p></div>
+          <button type="button" onClick={() => setSelectedRequest(null)} aria-label="Close request details" className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500"><X size={21} /></button>
         </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Buyer</span><div className="mt-2 min-h-11 rounded-full border border-white/10 bg-black/20 px-4 py-3 text-sm text-white">{selectedRequest.name}</div></label>
+          <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Request type</span><div className="mt-2 flex h-11 items-center rounded-full border border-white/10 bg-black/20 px-4"><Tag tone={selectedRequest.request_type === "AI Services" ? "green" : selectedRequest.request_type === "Question" ? "orange" : "lime"}>{selectedRequest.request_type}</Tag></div></label>
+          <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Email</span><a href={`mailto:${selectedRequest.email}`} className="mt-2 block min-h-11 break-all rounded-full border border-white/10 bg-black/20 px-4 py-3 text-sm text-white hover:text-primary">{selectedRequest.email}</a></label>
+          <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Phone</span><a href={`tel:${selectedRequest.phone}`} className="mt-2 block min-h-11 rounded-full border border-white/10 bg-black/20 px-4 py-3 text-sm text-white hover:text-primary">{selectedRequest.phone || "—"}</a></label>
+          {selectedRequest.country && <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Country</span><div className="mt-2 min-h-11 rounded-full border border-white/10 bg-black/20 px-4 py-3 text-sm text-white">{selectedRequest.country}</div></label>}
+          <label className="block min-w-0 text-sm font-semibold text-white/70"><span className="ms-4">Interested in</span><div className="mt-2 min-h-11 rounded-full border border-white/10 bg-black/20 px-4 py-3 text-sm text-white">{selectedRequest.services.join(", ") || "—"}</div></label>
+          <div className="sm:col-span-2"><p className="ms-4 text-sm font-semibold text-white/70">Full message</p><div className="mt-2 min-h-32 rounded-[24px] border border-white/10 bg-black/20 px-5 py-4"><p className="whitespace-pre-wrap break-words text-sm font-medium leading-6 text-white/85">{selectedRequest.message || "No message provided."}</p></div></div>
+        </div>
+        <div className="mt-6 flex justify-end border-t border-white/10 pt-5"><button type="button" onClick={() => setSelectedRequest(null)} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-red-400/10 ps-1 pe-6 text-base font-semibold text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15"><X size={17} /></span>Close</button></div>
       </section>
     </div>}
   </>;
