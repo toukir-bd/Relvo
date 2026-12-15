@@ -93,6 +93,7 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   writeLabelValue("Project Name:", details.projectName || proposal.title, 1095, 600);
   ctx.fillStyle = dark;
   fitCanvasText(ctx, `Date: ${proposalDate(proposal.createdAt)}`, 3485, 735, 1400, "right", 400, 68, fontFamily);
+  fitCanvasText(ctx, `Document Number: ${proposalDocumentNumber(proposal)}`, 3485, 835, 1900, "right", 400, 68, fontFamily);
 
   // Replace the reference paragraph containing its sample client and project names.
   ctx.fillStyle = white;
@@ -122,8 +123,8 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
     fitCanvasText(ctx, milestone.name, 520, baseline, 1020, "left", 600, fontSize, fontFamily);
     fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1690, baseline, 330, "center", 600, fontSize, fontFamily);
     ctx.font = `600 ${fontSize}px ${fontFamily}`;
-    ctx.textAlign = "right";
-    ctx.fillText(`USD ${amount.toFixed(2)}`, 2220, baseline);
+    ctx.textAlign = "center";
+    ctx.fillText(`USD ${amount.toFixed(2)}`, 2110, baseline);
     ctx.textAlign = "center";
     ctx.fillText("0%", 2480, baseline);
     ctx.textAlign = "right";
