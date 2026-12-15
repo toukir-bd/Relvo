@@ -182,7 +182,7 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
   ctx.fillStyle = "#666666";
   ctx.font = `500 42px ${invoiceFontFamily}`;
   ctx.textAlign = "center";
-  ctx.fillText(`1 of 1 for Invoice #${invoice.number}`, 1894, 5180);
+  ctx.fillText(`1 of 1 for Invoice #${formatInvoiceDocumentNumber(invoice.number)}`, 1894, 5180);
 
   const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not encode the invoice page.")), "image/jpeg", 0.98));
   return pdfFromJpeg(jpeg);

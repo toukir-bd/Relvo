@@ -80,17 +80,17 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
       return Math.max(highest, match ? Number(match[1]) : 0);
     }, 0);
     const newInvoices = proposals.flatMap((proposal) => {
-      if (proposal.status !== "Approved" || data.invoices.some((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal")) return [];
-      const includedMilestones = proposal.milestoneIds.map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is Milestone => Boolean(item));
+      if (proposal.status !== "Approved") return [];
+      const includedMilestones = proposal.milestoneIds.map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is Milestone => item !== undefined);
       const project = data.projects.find((item) => item.id === proposal.projectId);
       if (!includedMilestones.length || !project || !data.clients.some((client) => client.id === project.clientId)) return [];
-      if (includedMilestones.some((milestone) => data.invoices.some((invoice) => invoice.milestoneId === milestone.id || invoice.milestoneIds?.includes(milestone.id)))) return [];
-      sequence += 1;
+      const existing = data.invoices.find((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal");
+      if (!existing) sequence += 1;
       const amount = includedMilestones.reduce((sum, milestone) => sum + (Number(proposal.milestoneAmounts[milestone.id] ?? milestone.amount) || 0), 0).toFixed(2);
       const dueDates = includedMilestones.map((milestone) => milestone.dueDate).filter(Boolean).sort();
       return [{
-        ...recordBase(),
-        number: `REL-${invoiceYear}-${String(sequence).padStart(4, "0")}`,
+        ...recordBase(existing),
+        number: existing?.number ?? `REL-${invoiceYear}-${String(sequence).padStart(4, "0")}`,
         proposalId: proposal.id,
         projectId: project.id,
         milestoneId: includedMilestones[0].id,
@@ -99,26 +99,22 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
         clientId: project.clientId,
         amount,
         serviceBreakdown: [],
-        issueDate: today(),
-        dueDate: dueDates[0] || plusDays(14),
-        status: "Draft" as const,
-        paidDate: "",
-        invoiceSentAt: "",
-        receiptSentAt: "",
+        issueDate: existing?.issueDate || today(),
+        dueDate: dueDates[0] || existing?.dueDate || plusDays(14),
+        status: existing?.status ?? "Draft" as const,
+        paidDate: existing?.paidDate ?? "",
+        invoiceSentAt: existing?.invoiceSentAt ?? "",
+        receiptSentAt: existing?.receiptSentAt ?? "",
       } satisfies Invoice];
     });
 
     if (!newInvoices.length) {
-      setNotice("No approved proposals are ready for a combined invoice. Each proposal can be invoiced once, before any of its milestones are invoiced separately.");
+      setNotice("This project has no approved proposal milestones available for a proposal invoice.");
       return;
     }
 
-    setData((current) => {
-      const invoicedMilestones = new Set(current.invoices.flatMap((invoice) => invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]));
-      const invoicesToAdd = newInvoices.filter((invoice) => invoice.milestoneIds?.every((id) => !invoicedMilestones.has(id)));
-      return invoicesToAdd.length ? { ...current, invoices: [...current.invoices, ...invoicesToAdd] } : current;
-    });
-    setNotice(`${newInvoices.length} proposal invoice${newInvoices.length === 1 ? "" : "s"} saved with all included milestones.`);
+    setData((current) => ({ ...current, invoices: newInvoices.reduce((invoices, invoice) => upsert(invoices, invoice), current.invoices) }));
+    setNotice(`${newInvoices.length} full proposal invoice${newInvoices.length === 1 ? "" : "s"} generated with all approved milestones.`);
   }
 
   function saveProjectMilestones(projectId: string, rows: { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] }[]) {
@@ -262,5 +258,5 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     reader.readAsText(file);
   }
 
-  return { openEditor, saveRecord, saveProjectMilestones, createInvoicesForProposals, approveProposal, updateProposalStatus, sendProposalEmail, sendInvoiceEmail, markInvoicePaid, deleteRecord, downloadBackup, importBackup };
+  return { openEditor, saveRecord, saveProjectMilestones, approveProposal, updateProposalStatus, sendProposalEmail, sendInvoiceEmail, markInvoicePaid, deleteRecord, downloadBackup, importBackup };
 }

@@ -1,18 +1,19 @@
 "use client";
-import { Check, Download, Eye, ListPlus, Mail, Plus, Trash2 } from "lucide-react";
-import type { Invoice } from "@/app/aos/lib/types";
+import { Check, Download, Eye, FileText, ListPlus, Mail, Trash2 } from "lucide-react";
+import type { Invoice, Project } from "@/app/aos/lib/types";
 import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, currency, EmptyState, Panel, Tag, today } from "@/app/aos/components/AosUI";
 import { MenuAction, RowActionMenu } from "@/app/aos/components/shared/RowActionMenu";
 
-export function InvoicesPage({ rows, projectFilter, clientName, projectName, milestoneName, busyId, canCreateProposalInvoice, onCreateProposalInvoice, onSend, onMarkPaid, onDelete, onPreview, onDownload, onEditCategories }: {
+export function InvoicesPage({ rows, projects, projectFilter, clientName, projectName, milestoneName, busyId, onOpenProposalInvoice, onEmailProposalInvoice, onSend, onMarkPaid, onDelete, onPreview, onDownload, onEditCategories }: {
   rows: Invoice[];
+  projects: Project[];
   projectFilter: string;
   clientName: (id: string) => string;
   projectName: (id: string) => string;
   milestoneName: (id: string) => string;
   busyId: string;
-  canCreateProposalInvoice: (projectId: string) => boolean;
-  onCreateProposalInvoice: (projectId: string) => void;
+  onOpenProposalInvoice: (projectId: string) => void;
+  onEmailProposalInvoice: (projectId: string) => void;
   onSend: (invoice: Invoice, action: "invoice" | "receipt") => void;
   onMarkPaid: (invoice: Invoice) => void;
   onDelete: (id: string) => void;
@@ -20,16 +21,17 @@ export function InvoicesPage({ rows, projectFilter, clientName, projectName, mil
   onDownload: (invoice: Invoice) => void;
   onEditCategories: (invoice: Invoice) => void;
 }) {
-  const visibleRows = projectFilter ? rows.filter((invoice) => invoice.projectId === projectFilter) : rows;
-  const invoicesByProject = Array.from(visibleRows.reduce((groups, invoice) => {
-    const projectInvoices = groups.get(invoice.projectId) ?? [];
+  const visibleRows = rows.filter((invoice) => invoice.invoiceType !== "proposal" && (!projectFilter || invoice.projectId === projectFilter));
+  const groups = visibleRows.reduce((result, invoice) => {
+    const projectInvoices = result.get(invoice.projectId) ?? [];
     projectInvoices.push(invoice);
-    groups.set(invoice.projectId, projectInvoices);
-    return groups;
-  }, new Map<string, Invoice[]>()));
+    result.set(invoice.projectId, projectInvoices);
+    return result;
+  }, new Map<string, Invoice[]>());
+  const projectsWithInvoices = projects.filter((project) => !projectFilter || project.id === projectFilter).map((project) => [project, groups.get(project.id) ?? []] as const);
 
   return <Panel title="Invoices" showHeading={false}>
-    {visibleRows.length ? <div className={AOS_TABLE_WRAP}>
+    {projectsWithInvoices.length ? <div className={AOS_TABLE_WRAP}>
       <table className="w-full min-w-[900px] text-left">
         <thead className={AOS_TABLE_HEAD}>
           <tr>
@@ -42,17 +44,18 @@ export function InvoicesPage({ rows, projectFilter, clientName, projectName, mil
             <th className="w-20 px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
-        {invoicesByProject.map(([projectId, projectInvoices]) => {
-          const proposalLinkedGroup = projectInvoices.some((invoice) => Boolean(invoice.proposalId));
+        {projectsWithInvoices.map(([project, projectInvoices]) => {
+          const projectId = project.id;
           return <tbody key={projectId} className={AOS_TABLE_BODY}>
             <tr className="bg-[#bbff00]/[.045]">
               <th colSpan={7} className="px-4 py-3 text-left">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div><span className="text-[22px] font-[300] text-white">{projectName(projectId)}</span>
-                    <span className="ml-3 text-[16px] font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span>
+                    <span className="ml-3 text-[16px] font-semibold text-white/50">{clientName(project.clientId)}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3">
-                    {proposalLinkedGroup && <button type="button" onClick={() => onCreateProposalInvoice(projectId)} disabled={!canCreateProposalInvoice(projectId)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40"><Plus size={16} />Proposal Invoice</button>}
+                    <button type="button" onClick={() => onOpenProposalInvoice(projectId)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 ps-1 pe-5 text-sm font-semibold tracking-wide text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15"><FileText size={18} /></span>Proposal Invoice</button>
+                    <button type="button" disabled={busyId === `proposal-${projectId}`} onClick={() => onEmailProposalInvoice(projectId)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/10 ps-1 pe-5 text-sm font-semibold tracking-wide text-blue-300 transition-colors hover:bg-blue-400/20 hover:text-blue-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/15"><Mail size={18} /></span>{busyId === `proposal-${projectId}` ? "Sending…" : "Email Invoice"}</button>
                     <span className="text-[20px] font-[400] text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span>
                   </div>
                 </div>
@@ -62,7 +65,7 @@ export function InvoicesPage({ rows, projectFilter, clientName, projectName, mil
           </tbody>;
         })}
       </table>
-    </div> : <EmptyState title={projectFilter ? "No invoices for this project" : "No invoices yet"} detail="Create an individual milestone invoice or a proposal invoice from the page actions above." />}
+    </div> : <EmptyState title={projectFilter ? "Project not found" : "No projects yet"} detail="Create a project before generating an invoice." />}
   </Panel>;
 }
 
