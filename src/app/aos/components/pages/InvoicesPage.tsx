@@ -1,16 +1,18 @@
 "use client";
-import { Check, Download, Eye, ListPlus, Mail, Trash2 } from "lucide-react";
+import { Check, Download, Eye, ListPlus, Mail, Plus, Trash2 } from "lucide-react";
 import type { Invoice } from "@/app/aos/lib/types";
 import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, currency, EmptyState, Panel, Tag, today } from "@/app/aos/components/AosUI";
 import { MenuAction, RowActionMenu } from "@/app/aos/components/shared/RowActionMenu";
 
-export function InvoicesPage({ rows, projectFilter, clientName, projectName, milestoneName, busyId, onSend, onMarkPaid, onDelete, onPreview, onDownload, onEditCategories }: {
+export function InvoicesPage({ rows, projectFilter, clientName, projectName, milestoneName, busyId, canCreateProposalInvoice, onCreateProposalInvoice, onSend, onMarkPaid, onDelete, onPreview, onDownload, onEditCategories }: {
   rows: Invoice[];
   projectFilter: string;
   clientName: (id: string) => string;
   projectName: (id: string) => string;
   milestoneName: (id: string) => string;
   busyId: string;
+  canCreateProposalInvoice: (projectId: string) => boolean;
+  onCreateProposalInvoice: (projectId: string) => void;
   onSend: (invoice: Invoice, action: "invoice" | "receipt") => void;
   onMarkPaid: (invoice: Invoice) => void;
   onDelete: (id: string) => void;
@@ -50,7 +52,7 @@ export function InvoicesPage({ rows, projectFilter, clientName, projectName, mil
                     <span className="ml-3 text-[16px] font-semibold text-white/50">{clientName(projectInvoices[0]?.clientId ?? "")}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3">
-                    {proposalLinkedGroup && <Tag tone="green">Proposal Invoice</Tag>}
+                    {proposalLinkedGroup && <button type="button" onClick={() => onCreateProposalInvoice(projectId)} disabled={!canCreateProposalInvoice(projectId)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-40"><Plus size={16} />Proposal Invoice</button>}
                     <span className="text-[20px] font-[400] text-[#bbff00]">{projectInvoices.length} invoice{projectInvoices.length === 1 ? "" : "s"} · {currency.format(projectInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0))}</span>
                   </div>
                 </div>
