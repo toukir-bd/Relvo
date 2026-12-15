@@ -12,14 +12,14 @@ export type InvoicePdfDetails = { client?: Client; projectName?: string; milesto
 
 const invoicePage = { width: 3789, height: 5360, pdfWidth: 2480, pdfHeight: 3508.29 };
 
-type InvoiceRow = { description: string; amount: number };
+type InvoiceRow = { description: string; amount: number; dueDate?: string };
 
 function invoiceRows(invoice: Invoice, details: InvoicePdfDetails): InvoiceRow[] {
   const ids = invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId].filter(Boolean);
   if (invoice.invoiceType === "proposal") {
     const milestones = ids.map((id) => {
       const milestone = details.milestones.find((item) => item.id === id);
-      return { description: milestone?.name || "Project milestone", amount: Number(milestone?.amount ?? invoice.amount) || 0 };
+      return { description: milestone?.name || "Project milestone", amount: Number(milestone?.amount ?? invoice.amount) || 0, dueDate: milestone?.dueDate ?? "" };
     });
     return milestones.length ? milestones : [{ description: "Project milestone", amount: Number(invoice.amount) || 0 }];
   }
@@ -85,6 +85,18 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
   ctx.fillStyle = "#000000";
   ctx.textBaseline = "alphabetic";
 
+  if (isProposalInvoice) {
+    ctx.fillStyle = "#e9e9e9";
+    ctx.fillRect(1450, 1200, 420, 135);
+    ctx.fillStyle = "#444444";
+    ctx.font = `700 48px ${invoiceFontFamily}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText("DUE DATE", 1660, 1275);
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+  }
+
   const client = details.client;
   const rightText = (value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "right") => fitCanvasText(ctx, value, x, y, maxWidth, align);
   const leftLabelX = 285;
@@ -135,7 +147,7 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
     fitCanvasText(ctx, row.description, 520, baseline, 1050, "left", 600, fontSize);
     ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
     ctx.textAlign = "center";
-    ctx.fillText("1", 1660, baseline);
+    ctx.fillText(isProposalInvoice ? (row.dueDate ? formatInvoiceDate(row.dueDate) : "—") : "1", 1660, baseline);
     ctx.textAlign = "right";
     ctx.fillText(invoiceMoney(row.amount), 2280, baseline);
     ctx.textAlign = "right";
