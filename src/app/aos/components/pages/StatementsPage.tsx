@@ -16,7 +16,7 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
   const invoiceDate = (invoice: Invoice) => invoice.issueDate || invoice.createdAt.slice(0, 10);
   const allTransactionYears = [
     String(now.getFullYear()),
-    ...data.invoices.map((invoice) => (invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice)).slice(0, 4)),
+    ...data.invoices.filter((invoice) => invoice.status === "Paid").map((invoice) => (invoice.paidDate || invoiceDate(invoice)).slice(0, 4)),
     ...data.expenses.map((expense) => (expense.date || expense.createdAt.slice(0, 10)).slice(0, 4)),
   ];
   const statementYearOptions = Array.from(new Set(allTransactionYears.filter((year) => /^\d{4}$/.test(year))))
@@ -26,7 +26,7 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
   const periodEnd = statementRange === "year" ? `${statementYear}-12-31` : statementEnd;
   const validStatementRange = Boolean(periodStart && periodEnd && periodStart <= periodEnd);
   const chronologicalStatementRows = [
-    ...data.invoices.map((invoice) => {
+    ...data.invoices.filter((invoice) => invoice.status === "Paid").map((invoice) => {
       const client = data.clients.find((item) => item.id === invoice.clientId);
       const project = data.projects.find((item) => item.id === invoice.projectId);
       const date = invoice.status === "Paid" ? invoice.paidDate || invoiceDate(invoice) : invoiceDate(invoice);
@@ -40,7 +40,6 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
     return { ...row, balance: runningBalance };
   }).sort((first, second) => second.date.localeCompare(first.date));
   const statementPaid = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Paid").reduce((sum, row) => sum + row.amount, 0);
-  const statementAwaiting = statementRows.filter((row) => row.kind === "Invoice" && row.status === "Sent").reduce((sum, row) => sum + row.amount, 0);
   const statementExpenses = Math.abs(statementRows.filter((row) => row.kind === "Expense").reduce((sum, row) => sum + row.amount, 0));
   const statementPeriodLabel = statementRange === "year" ? statementYear : `${statementStart || "Start date"} to ${statementEnd || "End date"}`;
   const statementPdfLines = [
@@ -51,7 +50,6 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
     "SUMMARY",
     `Transactions: ${statementRows.length}`,
     `Paid invoices: ${currency.format(statementPaid)}`,
-    `Awaiting invoices: ${currency.format(statementAwaiting)}`,
     `Expenses: ${currency.format(statementExpenses)}`,
     `Net cash movement: ${currency.format(statementPaid - statementExpenses)}`,
     "",
@@ -88,10 +86,9 @@ export function StatementsPage({ data, onPreview, onDownload }: { data: AosData;
           <button type="button" disabled={!validStatementRange} onClick={() => onDownload(`Account-Statement-${statementPeriodLabel}`, statementPdfLines)} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200 disabled:cursor-not-allowed disabled:opacity-40"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><Download size={19} /></span>Download PDF</button>
       </div>}>
       {statementRange === "custom" && statementStart && statementEnd && statementStart > statementEnd && <p role="alert" className="mt-3 text-sm font-semibold text-orange-300">The start date must be on or before the end date.</p>}
-      <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl bg-white/[.025] p-4"><p className="text-sm font-semibold text-white/50">Transactions</p><p className="mt-2 text-xl font-semibold text-white">{statementRows.length}</p></div>
         <div className="rounded-2xl bg-emerald-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Paid invoices</p><p className="mt-2 text-xl font-semibold text-emerald-200">{currency.format(statementPaid)}</p></div>
-        <div className="rounded-2xl bg-orange-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Awaiting invoices</p><p className="mt-2 text-xl font-semibold text-orange-200">{currency.format(statementAwaiting)}</p></div>
         <div className="rounded-2xl bg-red-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Expenses</p><p className="mt-2 text-xl font-semibold text-red-200">{currency.format(statementExpenses)}</p></div>
         <div className="rounded-2xl bg-sky-400/[.06] p-4"><p className="text-sm font-semibold text-white/50">Net cash movement</p><p className="mt-2 text-xl font-semibold text-sky-200">{currency.format(statementPaid - statementExpenses)}</p></div>
       </div>
