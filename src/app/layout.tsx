@@ -10,7 +10,7 @@ import { Analytics } from "@vercel/analytics/next";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Relvo Dev | Web Design, Software Development & Digital Products",
+    default: "Relvo Dev | Web Design & Software Development Agency",
     template: "%s | Relvo Dev",
   },
   description: SITE_DESCRIPTION,
@@ -21,24 +21,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/favicon.ico", sizes: "16x16 32x32 48x48 64x64 128x128 192x192 256x256", type: "image/x-icon" }],
   },
-  keywords: [
-    "Relvo", "relvo", "RELVO", "Revlo", "Revol", "Relov", "Realvo", "Relvon", "Reelvo",
-    "RelvoDev", "relvoDev", "relvodev", "Relvodev",
-    "Relvo Dev", "relvo Dev", "relvo dev", "Relvo dev",
-    "Relvo Design",
-    "Relvo Development",
-    "Relvo Software",
-    "Relvo IT",
-    "Relvo Ltd",
-    "web design",
-    "web development",
-    "software development",
-    "UI UX design",
-    "website design and development",
-    "custom software development",
-    "digital product design",
-    "e-commerce development",
-  ],
   authors: [
     {
       name: SITE_NAME,
@@ -52,14 +34,14 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Relvo Dev | Web Design, Digital Products & Software Development",
+    title: "Relvo Dev | Web Design & Software Development Agency",
     description: SITE_DESCRIPTION,
     siteName: SITE_NAME,
     url: SITE_URL,
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Relvo Dev | Web Design, Digital Products & Software Development",
+    card: "summary",
+    title: "Relvo Dev | Web Design & Software Development Agency",
     description: SITE_DESCRIPTION,
   },
   category: "technology",
