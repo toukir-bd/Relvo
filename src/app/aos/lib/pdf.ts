@@ -18,8 +18,8 @@ function proposalRows(proposal: Proposal, milestones: Milestone[]) {
   }));
 }
 
-function drawProposalParagraph(ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, maxWidth: number, fontSize: number, lineHeight: number, weight = 400) {
-  ctx.font = `${weight} ${fontSize}px ${invoiceFontFamily}`;
+function drawProposalParagraph(ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, maxWidth: number, fontSize: number, lineHeight: number, fontFamily: string, weight = 400) {
+  ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   let y = baseline;
@@ -57,8 +57,9 @@ function proposalMilestoneDate(value: string) {
 export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfDetails) {
   const image = await loadImage(proposalDocumentTemplate.src);
   await document.fonts.ready;
-  await document.fonts.load(`400 68px ${invoiceFontFamily}`);
-  await document.fonts.load(`600 68px ${invoiceFontFamily}`);
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  await document.fonts.load(`400 68px ${fontFamily}`);
+  await document.fonts.load(`600 68px ${fontFamily}`);
   const canvas = document.createElement("canvas");
   canvas.width = invoicePage.width;
   canvas.height = invoicePage.height;
@@ -74,12 +75,12 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const writeLabelValue = (label: string, value: string, y: number, weight = 600) => {
     ctx.fillStyle = dark;
-    ctx.font = `400 68px ${invoiceFontFamily}`;
+    ctx.font = `400 68px ${fontFamily}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillText(label, 285, y);
     const valueX = 285 + ctx.measureText(label).width + 10;
-    fitCanvasText(ctx, value, valueX, y, Math.max(24, 1800 - valueX), "left", weight, 68);
+  fitCanvasText(ctx, value, valueX, y, Math.max(24, 1800 - valueX), "left", weight, 68, fontFamily);
   };
 
   // Replace the reference page's sample client, project, date, and contact values.
@@ -91,18 +92,18 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   writeLabelValue("Contact Number:", client?.phone || "", 1000, 400);
   writeLabelValue("Project Name:", details.projectName || proposal.title, 1095, 600);
   ctx.fillStyle = dark;
-  fitCanvasText(ctx, `Date: ${proposalDate(proposal.createdAt)}`, 3485, 735, 1400, "right", 400, 68);
+  fitCanvasText(ctx, `Date: ${proposalDate(proposal.createdAt)}`, 3485, 735, 1400, "right", 400, 68, fontFamily);
 
   // Replace the reference paragraph containing its sample client and project names.
   ctx.fillStyle = white;
   ctx.fillRect(280, 1220, 3225, 590);
   ctx.fillStyle = dark;
-  ctx.font = `400 68px ${invoiceFontFamily}`;
+  ctx.font = `400 68px ${fontFamily}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(`Dear ${client?.contact || client?.name || "Client"},`, 285, 1315);
   const introduction = `Relvo Dev is pleased to submit this proposal for services to support ${client?.name || "your company"} in achieving its goals for improving customer satisfaction by providing ${details.projectName || proposal.title} for its new order entry and fulfillment system. We are committed to improving the customer experience through convenience, accuracy of orders, and timely delivery.`;
-  drawProposalParagraph(ctx, introduction, 285, 1405, 3220, 64, 86, 400);
+  drawProposalParagraph(ctx, introduction, 285, 1405, 3220, 64, 86, fontFamily, 400);
 
   // Keep the reference section title and table header; replace all sample rows and totals.
   ctx.fillStyle = white;
@@ -114,19 +115,19 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
     const baseline = tableTop + rowHeight * (index + 0.55);
     const fontSize = Math.max(28, Math.min(48, rowHeight * 0.31));
     ctx.fillStyle = gray;
-    ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
+    ctx.font = `600 ${fontSize}px ${fontFamily}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    ctx.fillText(String(index + 1), 360, baseline);
-    fitCanvasText(ctx, milestone.name, 520, baseline, 1020, "left", 600, fontSize);
-    fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1660, baseline, 330, "center", 600, Math.min(fontSize, 42));
-    ctx.font = `600 ${fontSize}px ${invoiceFontFamily}`;
+    ctx.fillText(String(index + 1), 340, baseline);
+    fitCanvasText(ctx, milestone.name, 520, baseline, 1020, "left", 600, fontSize, fontFamily);
+    fitCanvasText(ctx, proposalMilestoneDate(milestone.dueDate), 1690, baseline, 330, "center", 600, Math.min(fontSize, 42), fontFamily);
+    ctx.font = `600 ${fontSize}px ${fontFamily}`;
     ctx.textAlign = "right";
-    ctx.fillText(`USD ${amount.toFixed(2)}`, 2280, baseline);
+    ctx.fillText(`USD ${amount.toFixed(2)}`, 2220, baseline);
     ctx.textAlign = "center";
-    ctx.fillText("0%", 2580, baseline);
+    ctx.fillText("0%", 2480, baseline);
     ctx.textAlign = "right";
-    ctx.fillText(`USD ${amount.toFixed(2)}`, 3485, baseline);
+    ctx.fillText(`USD ${amount.toFixed(2)}`, 3445, baseline);
     ctx.fillStyle = "#666666";
     ctx.fillRect(285, tableTop + rowHeight * (index + 1) - 1.5, 3220, 2);
   });
@@ -137,39 +138,39 @@ export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfD
   ctx.fillStyle = "#e9e9e9";
   ctx.fillRect(1960, totalY - 67, 1545, 139);
   ctx.fillStyle = gray;
-  ctx.font = `600 48px ${invoiceFontFamily}`;
+  ctx.font = `600 48px ${fontFamily}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillText("Subtotal", 2020, subtotalY);
-  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3485, subtotalY, 460, "right", 600, 48);
+  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3445, subtotalY, 460, "right", 600, 48, fontFamily);
   ctx.textAlign = "left";
   ctx.fillText("Total VAT (0%)", 2020, vatY);
-  fitCanvasText(ctx, "USD 0.00", 3485, vatY, 460, "right", 600, 48);
+  fitCanvasText(ctx, "USD 0.00", 3445, vatY, 460, "right", 600, 48, fontFamily);
   ctx.fillText("Total (USD)", 2020, totalY);
-  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3485, totalY, 460, "right", 600, 48);
+  fitCanvasText(ctx, `USD ${total.toFixed(2)}`, 3445, totalY, 460, "right", 600, 48, fontFamily);
 
   let sectionY = totalY + 260;
   ctx.fillStyle = gray;
-  ctx.font = `700 54px ${invoiceFontFamily}`;
+  ctx.font = `700 54px ${fontFamily}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillText("PROJECT SCOPE", 285, sectionY);
   ctx.fillStyle = dark;
-  const scopeEnd = drawProposalParagraph(ctx, proposal.scope || "No project scope has been added.", 285, sectionY + 100, 3220, 52, 70, 400);
+  const scopeEnd = drawProposalParagraph(ctx, proposal.scope || "No project scope has been added.", 285, sectionY + 100, 3220, 52, 70, fontFamily, 400);
   sectionY = Math.max(scopeEnd + 125, totalY + 430);
   ctx.fillStyle = gray;
-  ctx.font = `700 54px ${invoiceFontFamily}`;
+  ctx.font = `700 54px ${fontFamily}`;
   ctx.fillText("CONDITIONS NOTES", 285, sectionY);
   ctx.fillStyle = dark;
   const conditions = proposal.terms?.trim() || "If all things are going perfect. We can move forward to our project by your accept or confirmation.";
-  const conditionsEnd = drawProposalParagraph(ctx, conditions, 285, sectionY + 95, 3220, 48, 64, 600);
-  drawProposalParagraph(ctx, "To confirm us, please reply this mail with “Accepted” or “Confirmed”.", 285, conditionsEnd + 25, 3220, 48, 64, 600);
+  const conditionsEnd = drawProposalParagraph(ctx, conditions, 285, sectionY + 95, 3220, 48, 64, fontFamily, 600);
+  drawProposalParagraph(ctx, "To confirm us, please reply this mail with “Accepted” or “Confirmed”.", 285, conditionsEnd + 25, 3220, 48, 64, fontFamily, 600);
 
   // The document number is the only dynamic content in the static footer area.
   ctx.fillStyle = white;
   ctx.fillRect(1260, 5090, 1280, 130);
   ctx.fillStyle = "#666666";
-  ctx.font = `500 42px ${invoiceFontFamily}`;
+  ctx.font = `500 42px ${fontFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(`1 of 1 for Proposal #${proposalDocumentNumber(proposal)}`, 1894, 5165);
@@ -219,13 +220,13 @@ function invoiceRows(invoice: Invoice, details: InvoicePdfDetails): InvoiceRow[]
 
 const invoiceFontFamily = '"Inter Invoice", Arial, sans-serif';
 
-function fitCanvasText(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "left", weight = 600, baseSize = 48) {
+function fitCanvasText(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, maxWidth: number, align: CanvasTextAlign = "left", weight = 600, baseSize = 48, fontFamily = invoiceFontFamily) {
   ctx.textAlign = align;
   let size = baseSize;
-  ctx.font = `${weight} ${size}px ${invoiceFontFamily}`;
+  ctx.font = `${weight} ${size}px ${fontFamily}`;
   while (ctx.measureText(value).width > maxWidth && size > 24) {
     size -= 1;
-    ctx.font = `${weight} ${size}px ${invoiceFontFamily}`;
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
   }
   ctx.fillText(value, x, y);
 }
