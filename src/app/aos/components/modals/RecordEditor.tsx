@@ -137,7 +137,10 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
             <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton compact onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
           </table>
         </div>
-        <div className="mt-3 flex items-center justify-end gap-3 border-t border-white/10 pt-3"><p className="text-sm font-semibold text-white/75">Added total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Milestone total</p><p className="text-sm font-bold text-white">{currency.format(Number(selectedMilestone?.amount) || 0)}</p></div>
+          <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Added total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+        </div>
         {selectedMilestone && <p aria-live="polite" className={`mt-2 text-sm font-semibold ${invoiceLineMatchesMilestone ? "text-emerald-200" : "text-amber-100"}`}>{invoiceLineMatchesMilestone ? "Breakdown matches the agreed milestone amount." : `Adjust the allocation by ${currency.format(Math.abs(Number(selectedMilestone.amount) - invoiceLineTotal))} to match the milestone amount.`}</p>}
       </section>,
     );
