@@ -57,7 +57,7 @@ function proposalMilestoneDate(value: string) {
 export async function buildProposalPdf(proposal: Proposal, details: ProposalPdfDetails) {
   const image = await loadImage(proposalDocumentTemplate.src);
   await document.fonts.ready;
-  const fontFamily = getComputedStyle(document.body).fontFamily;
+  const fontFamily = invoiceFontFamily;
   await document.fonts.load(`400 68px ${fontFamily}`);
   await document.fonts.load(`600 68px ${fontFamily}`);
   const canvas = document.createElement("canvas");
