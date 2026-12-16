@@ -149,7 +149,7 @@ export default function AosApp() {
 
   return (
     <main id="aos-workspace" className="min-h-screen relative bg-secondary text-white bg-secondary">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40"
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-40"
         style={{
           backgroundImage: `linear-gradient(rgb(187 255 0 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 7%) 1px, transparent 1px)`,
           backgroundSize: "3px 3px",

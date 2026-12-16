@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import type { AosData, InvoiceServiceLine } from "@/app/aos/lib/types";
 import { AddButton, AOS_TABLE_HEAD, AOS_TABLE_WRAP, currency } from "@/app/aos/components/AosUI";
@@ -23,6 +24,30 @@ function countryFromPhone(phone: string) {
 }
 
 export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: EditorKind; id?: string; prefill?: Record<string, string>; data: AosData; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => setPortalReady(true), []);
+  useEffect(() => {
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const previousStyles = {
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+
+    return () => {
+      body.style.position = previousStyles.position;
+      body.style.top = previousStyles.top;
+      body.style.width = previousStyles.width;
+      body.style.overflow = previousStyles.overflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, []);
   const existing = id ? (data[kind].find((item) => item.id === id) as unknown as Record<string, string> | undefined) : undefined;
   const existingInvoiceLines = kind === "invoices" ? (existing as unknown as { serviceBreakdown?: InvoiceServiceLine[] } | undefined)?.serviceBreakdown : undefined;
   const hasExistingInvoiceCategories = Boolean(existingInvoiceLines?.length);
@@ -145,7 +170,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       </section>,
     );
   } else {
-    fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "number", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
+    fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "text", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -156,13 +181,18 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] flex min-h-full items-start justify-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px] sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  if (!portalReady) return null;
+
+  return createPortal(<div className="fixed inset-0 z-[100]">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-primary/1 backdrop-blur-[30px]" />
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25"
       style={{
         backgroundImage: `linear-gradient(rgb(187 255 0 / 15%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 15%) 1px, transparent 1px)`,
         backgroundSize: "3px 3px",
       }}
     />
+    <div className="absolute inset-0 overflow-y-auto overscroll-contain" onMouseDown={(event) => { if (!(event.target as HTMLElement).closest('[role="dialog"]')) onClose(); }}>
+    <div className="flex min-h-full items-start justify-center p-4">
     <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] shrink-0 rounded-[26px] bg-black/45 p-5 backdrop-blur-[40px] sm:rounded-[42px] sm:p-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
@@ -186,7 +216,9 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
         </div>
       </form>
     </section>
-  </div>;
+    </div>
+    </div>
+  </div>, document.body);
 }
 
 function editorDefaults(kind: EditorKind, data: AosData): Record<string, string> {
