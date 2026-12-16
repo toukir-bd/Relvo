@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
-import { SITE_URL } from "@/data/site";
+import { pageMetadata } from "@/data/site";
 import ServicesHero from "./sections/ServicesHero";
 import Services from "./sections/Services";
 
-export const metadata: Metadata = {
-  title: "Our Services",
-  description:
-    "Explore Relvo Dev’s UI/UX design, website development, e-commerce, branding, and custom software services for businesses worldwide.",
-  alternates: { canonical: `${SITE_URL}/services` },
-};
+export const metadata = pageMetadata(
+  "Web Design & Software Development Services",
+  "Explore Relvo Dev's UI/UX design, website and e-commerce development, branding, and custom software services for businesses worldwide.",
+  "/services",
+);
 
 export default function ServicesPage() {
   return (

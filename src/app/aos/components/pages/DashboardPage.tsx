@@ -148,7 +148,8 @@ export function DashboardPage({ data, collected, outstanding, costs, onNavigate 
           {recentInvoices.length ? <div className="mt-5 flex flex-col gap-2">
             {recentInvoices.map((invoice) => {
               const client = data.clients.find((item) => item.id === invoice.clientId)?.name || "Client not set";
-              const milestone = data.milestones.find((item) => item.id === invoice.milestoneId)?.name || "Milestone not set";
+              const milestoneIds = invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId];
+              const milestone = invoice.invoiceType === "proposal" ? `${milestoneIds.length} milestones · proposal invoice` : data.milestones.find((item) => item.id === invoice.milestoneId)?.name || "Milestone not set";
               return <article key={invoice.id} className="relative flex min-w-0 flex-col rounded-[36px] bg-white/.8 p-5 backdrop-blur-[.55px] sm:p-6">
                 <div className="min-w-0 space-y-1">
                   <p className="truncate text-[14px] font-[600] tracking-wide text-white/80">{projectName(invoice.projectId)}

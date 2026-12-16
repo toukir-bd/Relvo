@@ -18,12 +18,12 @@ import { BuyerRequestsPage } from "@/app/aos/components/pages/BuyerRequestsPage"
 import { useAosSession } from "@/app/aos/hooks/useAosSession";
 import { useAosActions } from "@/app/aos/hooks/useAosActions";
 import { AddButton } from "@/app/aos/components/AosUI";
-import { downloadPdf, invoicePdfLines, previewPdf, proposalPdfLines } from "@/app/aos/lib/pdf";
-import { plusDays } from "@/app/aos/lib/date";
+import { downloadInvoicePdf, downloadPdf, downloadProposalPdf, previewInvoicePdf, previewPdf, previewProposalPdf } from "@/app/aos/lib/pdf";
+import { plusDays, today } from "@/app/aos/lib/date";
 import type { EditorState } from "@/app/aos/lib/editor";
 import { canCreate, feedbackTone, feedbackToneClasses, saveWorkspaceData, total } from "@/app/aos/lib/workspace";
 import {
-  WORKFLOW_PAGES, type WorkflowPage,
+  WORKFLOW_PAGES, type Invoice, type WorkflowPage,
 } from "@/app/aos/lib/types";
 
 export default function AosApp() {
@@ -86,6 +86,37 @@ export default function AosApp() {
   const outstanding = total(data.invoices.filter((invoice) => invoice.status !== "Paid"));
   const totalCosts = total(data.expenses);
   const currentClient = (id: string) => data.clients.find((client) => client.id === id);
+  const proposalInvoiceForProject = (projectId: string): Invoice | undefined => {
+    const proposal = data.proposals.filter((item) => item.projectId === projectId && item.status === "Approved").sort((a, b) => b.version - a.version)[0];
+    if (!proposal) return undefined;
+    const milestones = proposal.milestoneIds.map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+    if (!milestones.length) return undefined;
+    const existing = data.invoices.find((invoice) => invoice.proposalId === proposal.id && invoice.invoiceType === "proposal");
+    const year = new Date().getFullYear();
+    const sequence = data.invoices.reduce((highest, invoice) => {
+      const match = invoice.number.match(new RegExp(`^REL-${year}-(\\d+)$`));
+      return Math.max(highest, match ? Number(match[1]) : 0);
+    }, 0) + 1;
+    return {
+      id: `proposal-${projectId}`,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      number: existing?.number ?? `REL-${year}-${String(sequence).padStart(4, "0")}`,
+      proposalId: proposal.id,
+      projectId,
+      milestoneId: milestones[0].id,
+      milestoneIds: milestones.map((item) => item.id),
+      invoiceType: "proposal",
+      clientId: proposal.clientId,
+      amount: milestones.reduce((sum, item) => sum + (Number(proposal.milestoneAmounts[item.id] ?? item.amount) || 0), 0).toFixed(2),
+      serviceBreakdown: [],
+      issueDate: existing?.issueDate || today(),
+      dueDate: milestones.map((item) => item.dueDate).filter(Boolean).sort()[0] || plusDays(14),
+      status: existing?.status ?? "Draft",
+      paidDate: existing?.paidDate ?? "",
+      invoiceSentAt: existing?.invoiceSentAt ?? "",
+      receiptSentAt: existing?.receiptSentAt ?? "",
+    };
+  };
 
   const filteredRecords = useMemo(() => {
     const key = query.trim().toLowerCase();
@@ -100,12 +131,10 @@ export default function AosApp() {
       projects: data.projects.filter((row) => matches(row, clientFor(row.clientId))),
       milestones: data.milestones.filter((row) => matches(row, projectFor(row.projectId), clientFor(projectFor(row.projectId)?.clientId ?? ""), proposalForMilestone(row.id))),
       proposals: data.proposals.filter((row) => matches(row, projectFor(row.projectId), clientFor(row.clientId), row.milestoneIds.map(milestoneFor))),
-      invoices: data.invoices.filter((row) => matches(row, projectFor(row.projectId), clientFor(row.clientId), milestoneFor(row.milestoneId), data.proposals.find((proposal) => proposal.id === row.proposalId))),
+      invoices: data.invoices.filter((row) => matches(row, projectFor(row.projectId), clientFor(row.clientId), row.milestoneIds?.map(milestoneFor) ?? milestoneFor(row.milestoneId), data.proposals.find((proposal) => proposal.id === row.proposalId))),
       expenses: data.expenses.filter((row) => matches(row)),
     };
   }, [data, query]);
-  const hasInvoiceReadyMilestones = data.milestones.some((milestone) => (!invoiceProjectFilter || milestone.projectId === invoiceProjectFilter) && !data.invoices.some((invoice) => invoice.milestoneId === milestone.id) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id)));
-
   async function signOut() {
     await signOutSession();
     setActivePage("dashboard");
@@ -161,7 +190,7 @@ export default function AosApp() {
           <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-14 lg:pb-24">
             {activePage !== "statements" && <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h4 className="text-[47px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
+                <h4 className="text-[45px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
                 <p className="max-w-5xl text-[20px] font-[400] leading-relaxed text-white/65 tracking-wide">{WORKFLOW_PAGES.find((page) => page.id === activePage)?.description}</p>
               </div>
               <div className="flex w-full flex-wrap items-end justify-end gap-3 sm:w-auto">
@@ -173,22 +202,29 @@ export default function AosApp() {
                 {activePage === "invoices" ?
                   <div className="flex h-12 w-full items-center justify-end gap-2 sm:w-auto">
                     <ProjectFilterMenu projects={data.projects} value={invoiceProjectFilter} onChange={setInvoiceProjectFilter} />
-                    <AddButton onClick={() => document.getElementById("aos-ready-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" })} disabled={!hasInvoiceReadyMilestones}>
-                      Create invoice
-                    </AddButton>
-                  </div> : <>{activePage === "clients" &&
-                    <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
-                      Add client
-                    </AddButton>}{activePage === "projects" &&
+                  </div> :
+                  <>
+                    {activePage === "clients" &&
+                      <AddButton onClick={() => openEditor("clients")} disabled={!canCreate("clients", data)}>
+                        Add client
+                      </AddButton>
+                    }
+                    {activePage === "projects" &&
                       <AddButton onClick={() => openEditor("projects")} disabled={!canCreate("projects", data)}>
                         New project
-                      </AddButton>}{activePage === "proposals" &&
-                        <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
-                          Create proposal
-                        </AddButton>}{activePage === "account" &&
-                          <AddButton onClick={() => openEditor("expenses")}>
-                            Add expense
-                          </AddButton>}</>
+                      </AddButton>
+                    }
+                    {activePage === "proposals" &&
+                      <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
+                        Create proposal
+                      </AddButton>
+                    }
+                    {activePage === "account" &&
+                      <AddButton onClick={() => openEditor("expenses")}>
+                        Add expense
+                      </AddButton>
+                    }
+                  </>
                 }
               </div>
             </div>}
@@ -213,13 +249,28 @@ export default function AosApp() {
               <ClientsPage clients={filtered?.clients ?? data.clients} onAddProject={(clientId) => { setActivePage("projects"); openEditor("projects", undefined, clientId ? { clientId } : undefined); }} onEdit={(id) => openEditor("clients", id)} onDelete={(id) => deleteRecord("clients", id)} onNext={() => setActivePage("projects")} />
             }
             {activePage === "projects" &&
-              <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} hasApprovedProposal={(id) => data.proposals.some((proposal) => proposal.projectId === id && proposal.status === "Approved")} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
+              <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} hasApprovedProposal={(id) => data.proposals.some((proposal) => proposal.projectId === id && proposal.status === "Approved")} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onViewProposal={(project) => { const proposal = data.proposals.filter((row) => row.projectId === project.id && row.status === "Approved").sort((a, b) => b.version - a.version)[0]; if (proposal) previewProposalPdf(proposal, { client: currentClient(proposal.clientId), projectName: project.name, milestones: data.milestones }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
             }
             {activePage === "proposals" &&
-              <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewPdf(proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onDownload={(proposal) => downloadPdf(`Proposal-${proposal.title}`, proposalPdfLines(proposal, currentClient(proposal.clientId), data.milestones))} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
+              <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewProposalPdf(proposal, { client: currentClient(proposal.clientId), projectName: data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title, milestones: data.milestones })} onDownload={(proposal) => downloadProposalPdf(`Proposal-${proposal.title}`, proposal, { client: currentClient(proposal.clientId), projectName: data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title, milestones: data.milestones })} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
             }
             {activePage === "invoices" &&
-              <InvoicesPage rows={filtered?.invoices ?? data.invoices} projectFilter={invoiceProjectFilter} milestones={data.milestones} proposals={data.proposals} invoiceFor={(id) => data.invoices.find((invoice) => invoice.milestoneId === id)} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onCreateInvoice={(milestone) => openEditor("invoices", undefined, { milestoneId: milestone.id, amount: milestone.amount, dueDate: milestone.dueDate || plusDays(14) })} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => previewPdf(invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} onDownload={(invoice) => downloadPdf(`Invoice-${invoice.number}`, invoicePdfLines(invoice, currentClient(invoice.clientId), data.projects.find((project) => project.id === invoice.projectId)?.name, data.milestones.find((milestone) => milestone.id === invoice.milestoneId)?.name, data.proposals.find((proposal) => proposal.id === invoice.proposalId)?.title))} />
+              <InvoicesPage rows={filtered?.invoices ?? data.invoices} projects={data.projects.filter((project) => data.proposals.some((proposal) => proposal.projectId === project.id && proposal.status === "Approved" && proposal.milestoneIds.some((id) => data.milestones.some((milestone) => milestone.id === id && milestone.projectId === project.id))))} projectFilter={invoiceProjectFilter} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} projectName={(id) => data.projects.find((project) => project.id === id)?.name ?? "Service"} milestoneName={(id) => data.milestones.find((milestone) => milestone.id === id)?.name ?? "—"} busyId={emailBusyId} onOpenProposalInvoice={(projectId) => {
+                const invoice = proposalInvoiceForProject(projectId);
+                const proposal = invoice && data.proposals.find((item) => item.id === invoice.proposalId);
+                if (!invoice || !proposal) return;
+                const milestones = invoice.milestoneIds?.map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item)) ?? [];
+                void previewInvoicePdf(invoice, { client: currentClient(invoice.clientId), projectName: data.projects.find((item) => item.id === projectId)?.name, milestones, milestoneNames: milestones.map((item) => item.name) });
+              }} onEmailProposalInvoice={(projectId) => {
+                const invoice = proposalInvoiceForProject(projectId);
+                if (invoice) void sendInvoiceEmail(invoice, "invoice");
+              }} onEditCategories={(invoice) => openEditor("invoices", invoice.id)} onSend={(invoice, action) => void sendInvoiceEmail(invoice, action)} onMarkPaid={markInvoicePaid} onDelete={(id) => deleteRecord("invoices", id)} onPreview={(invoice) => {
+                const invoiceMilestones = (invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]).map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+                previewInvoicePdf(invoice, { client: currentClient(invoice.clientId), projectName: data.projects.find((project) => project.id === invoice.projectId)?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name) });
+              }} onDownload={(invoice) => {
+                const invoiceMilestones = (invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]).map((id) => data.milestones.find((milestone) => milestone.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+                downloadInvoicePdf(`Invoice-${invoice.number}`, invoice, { client: currentClient(invoice.clientId), projectName: data.projects.find((project) => project.id === invoice.projectId)?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name) });
+              }} />
             }
             {activePage === "account" &&
               <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />

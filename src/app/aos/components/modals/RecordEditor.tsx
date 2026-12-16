@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { AosData, InvoiceServiceLine } from "@/app/aos/lib/types";
-import { currency } from "@/app/aos/components/AosUI";
+import { AddButton, AOS_TABLE_HEAD, AOS_TABLE_WRAP, currency } from "@/app/aos/components/AosUI";
 import { ModalDropdown } from "@/app/aos/components/shared/ModalDropdown";
 import { serviceOptions } from "@/data/services";
 import { today, plusDays } from "@/app/aos/lib/date";
@@ -24,6 +24,8 @@ function countryFromPhone(phone: string) {
 
 export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kind: EditorKind; id?: string; prefill?: Record<string, string>; data: AosData; onClose: () => void; onSave: (values: Record<string, string>) => void }) {
   const existing = id ? (data[kind].find((item) => item.id === id) as unknown as Record<string, string> | undefined) : undefined;
+  const existingInvoiceLines = kind === "invoices" ? (existing as unknown as { serviceBreakdown?: InvoiceServiceLine[] } | undefined)?.serviceBreakdown : undefined;
+  const hasExistingInvoiceCategories = Boolean(existingInvoiceLines?.length);
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial = { ...editorDefaults(kind, data), ...existing, ...prefill };
     if (kind === "proposals") {
@@ -62,7 +64,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   const invoiceLineTotal = invoiceLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
   const invoiceLineMatchesMilestone = Boolean(selectedMilestone) && Math.round(invoiceLineTotal * 100) === Math.round(Number(selectedMilestone?.amount) * 100);
   const invoiceCanSave = invoiceLineMatchesMilestone && invoiceLines.every((line) => line.category && Number.isFinite(Number(line.amount)) && Number(line.amount) >= 0);
-  const availableMilestones = data.milestones.filter((milestone) => !data.invoices.some((invoice) => invoice.milestoneId === milestone.id) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id)));
+  const availableMilestones = data.milestones.filter((milestone) => (id && milestone.id === existing?.milestoneId) || (!data.invoices.some((invoice) => invoice.milestoneId === milestone.id || invoice.milestoneIds?.includes(milestone.id)) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id))));
   const fields: ReactNode[] = [];
   const input = (key: string, label: string, options: { type?: string; required?: boolean; placeholder?: string; wide?: boolean } = {}) => <TextField key={key} label={label} type={options.type} required={options.required} placeholder={options.placeholder} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={options.wide} />;
   const select = (key: string, label: string, options: { value: string; label: string }[], required = true) => <SelectField key={key} label={label} value={values[key] ?? ""} options={options} required={required} onChange={(value) => {
@@ -121,18 +123,26 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   } else if (kind === "invoices") {
     fields.push(
       select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))),
-      <section key="invoice-breakdown" className="rounded-2xl border border-white/10 bg-black/15 p-4 sm:col-span-2 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-white">Service breakdown</h3><p className="mt-1 text-sm font-semibold text-white/55">Split this milestone invoice across service categories.</p></div>{selectedMilestone && <p className="text-sm font-semibold text-white/70">Milestone total <span className="ml-1 font-bold text-primary">{currency.format(Number(selectedMilestone.amount) || 0)}</span></p>}</div>
-        <div className="space-y-3">{invoiceLines.map((line, index) => <div key={`invoice-line-${index}`} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_40px] sm:items-end">
-          <label className="block text-sm font-semibold text-white/70"><span className="ms-4">Service category</span><div className="mt-2"><ModalDropdown ariaLabel="Service category" value={line.category} placeholder="Select a category" options={serviceOptions.map((service) => ({ value: service.name, label: service.name }))} onChange={(value) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: value } : item))} required /></div></label>
-          <label className="block text-sm font-semibold text-white/70"><span className="ms-4">Amount (USD)</span><input required type="number" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="mt-2 h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-semibold text-white outline-none focus:border-[#bbff00]/55" /></label>
-          <button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove service line ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="grid size-10 cursor-pointer place-items-center text-white/60 hover:bg-red-400/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"><X size={17} /></button>
-        </div>)}</div>
-        <button type="button" onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])} className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-2 bg-transparent px-1 text-sm font-bold text-primary hover:text-white"><Plus size={16} />Add service category</button>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4"><p className="text-sm font-bold text-white/75">Invoice total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+      input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
+      <section key="invoice-breakdown" className="sm:col-span-2">
+        <div className={AOS_TABLE_WRAP}>
+          <table className="w-full min-w-[560px] text-left text-base">
+            <thead className={AOS_TABLE_HEAD}><tr><th className="w-16 px-3 py-2 text-center">No.</th><th className="px-3 py-2 ps-5">Category Name</th><th className="w-40 px-3 py-2 ps-5">Amount</th><th className="w-20 px-3 py-2 text-center">Action</th></tr></thead>
+            <tbody className="bg-primary/1.5">{invoiceLines.map((line, index) => <tr key={`invoice-line-${index}`} className="border-t border-primary/5 bg-secondary/30 [&_td]:!py-1.5">
+              <td className="px-1 py-2 text-center text-sm font-medium text-white/55">{String(index + 1).padStart(2, "0")}</td>
+              <td className="px-1 py-2"><input required aria-label={`Category name ${index + 1}`} value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} placeholder="Category name" className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50" /></td>
+              <td className="px-1 py-2"><input required aria-label={`Amount for category ${index + 1}`} type="text" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50" /></td>
+              <td className="px-1 py-2 text-center"><button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove category ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="mx-auto grid size-8 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30"><X size={18} /></button></td>
+            </tr>)}</tbody>
+            <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton compact onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
+          </table>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Milestone total</p><p className="text-sm font-bold text-white">{currency.format(Number(selectedMilestone?.amount) || 0)}</p></div>
+          <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Added total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>
+        </div>
         {selectedMilestone && <p aria-live="polite" className={`mt-2 text-sm font-semibold ${invoiceLineMatchesMilestone ? "text-emerald-200" : "text-amber-100"}`}>{invoiceLineMatchesMilestone ? "Breakdown matches the agreed milestone amount." : `Adjust the allocation by ${currency.format(Math.abs(Number(selectedMilestone.amount) - invoiceLineTotal))} to match the milestone amount.`}</p>}
       </section>,
-      input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
     );
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "number", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
@@ -156,7 +166,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] shrink-0 rounded-[26px] bg-black/45 p-5 backdrop-blur-[40px] sm:rounded-[42px] sm:p-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
-          <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
+          <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{kind === "invoices" ? hasExistingInvoiceCategories ? "Edit Categories" : "Add Categories" : id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
           {kind === "clients" && !id && <div className="w-full min-w-[220px] sm:w-[300px]"><ModalDropdown ariaLabel="Optional request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select request (optional)"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
             setSelectedBuyerRequest(value);
             const request = buyerRequests.find((item) => item.id === value);

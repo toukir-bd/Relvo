@@ -53,6 +53,9 @@ export type Invoice = RecordBase & {
   proposalId: string;
   projectId: string;
   milestoneId: string;
+  /** All milestones covered by this invoice; milestoneId remains for older records. */
+  milestoneIds?: string[];
+  invoiceType?: "milestone" | "proposal";
   clientId: string;
   amount: string;
   serviceBreakdown: InvoiceServiceLine[];
@@ -119,7 +122,7 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },
-  { id: "invoices", label: "Invoices", description: "Create a separate invoice for each milestone after the proposal is approved." },
+  { id: "invoices", label: "Invoices", description: "Create one proposal invoice with every milestone or invoice milestones individually." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
   { id: "statements", label: "Statements", description: "Review and export invoice and expense activity by date range." },
 ];
@@ -180,6 +183,10 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
       proposalId: String(item.proposalId ?? proposals.find((proposal) => proposal.title === item.proposal)?.id ?? ""),
       projectId: String(item.projectId ?? projects.find((project) => project.name === item.project)?.id ?? ""),
       milestoneId: String(item.milestoneId ?? milestones.find((milestone) => milestone.name === item.milestone)?.id ?? ""),
+      milestoneIds: Array.isArray(item.milestoneIds)
+        ? item.milestoneIds.filter((id): id is string => typeof id === "string")
+        : [String(item.milestoneId ?? milestones.find((milestone) => milestone.name === item.milestone)?.id ?? "")].filter(Boolean),
+      invoiceType: item.invoiceType === "proposal" ? "proposal" as const : "milestone" as const,
       clientId, amount: String(item.amount ?? "0"), issueDate: String(item.issueDate ?? ""), dueDate: String(item.dueDate ?? ""),
       serviceBreakdown: Array.isArray(item.serviceBreakdown)
         ? item.serviceBreakdown.filter((line): line is Record<string, unknown> => Boolean(line) && typeof line === "object").map((line) => ({ category: String(line.category ?? ""), amount: String(line.amount ?? "0") }))
@@ -194,7 +201,7 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
   }));
   const syncedProjects = projects.map((project) => {
     const projectMilestones = milestones.filter((milestone) => milestone.projectId === project.id);
-    const fullyPaid = projectMilestones.length > 0 && projectMilestones.every((milestone) => invoices.some((invoice) => invoice.milestoneId === milestone.id && invoice.status === "Paid"));
+    const fullyPaid = projectMilestones.length > 0 && projectMilestones.every((milestone) => invoices.some((invoice) => (invoice.milestoneId === milestone.id || invoice.milestoneIds?.includes(milestone.id)) && invoice.status === "Paid"));
     const proposalApproved = proposals.some((proposal) => proposal.projectId === project.id && proposal.status === "Approved");
     const status: ProjectStatus = fullyPaid ? "Done" : proposalApproved || project.status === "Done" ? "In Progress" : project.status;
     return { ...project, status };

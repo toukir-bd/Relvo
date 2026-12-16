@@ -90,7 +90,7 @@ export function syncProjectPaymentStatus(projects: Project[], milestones: Milest
   return projects.map((project) => {
     if (!affected.has(project.id)) return project;
     const children = milestones.filter((milestone) => milestone.projectId === project.id);
-    const fullyPaid = children.length > 0 && children.every((milestone) => invoices.some((invoice) => invoice.milestoneId === milestone.id && invoice.status === "Paid"));
+    const fullyPaid = children.length > 0 && children.every((milestone) => invoices.some((invoice) => (invoice.milestoneId === milestone.id || invoice.milestoneIds?.includes(milestone.id)) && invoice.status === "Paid"));
     if (fullyPaid) return { ...project, status: "Done" };
     return project.status === "Done" ? { ...project, status: "In Progress" } : project;
   });

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { invoicePdfLines, makePdfAttachment, proposalPdfLines } from "@/app/aos/lib/pdf";
+import { makeInvoicePdfAttachment, makeProposalPdfAttachment } from "@/app/aos/lib/pdf";
 import { today } from "@/app/aos/lib/date";
 import { singular, type EditorKind, type EditorState } from "@/app/aos/lib/editor";
 import { makeId, parseInvoiceServiceBreakdown, recordBase, syncProjectPaymentStatus, upsert } from "@/app/aos/lib/workspace";
@@ -54,12 +54,13 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
           updated.milestones = updated.milestones.map((milestone) => proposal.milestoneIds.includes(milestone.id) ? { ...milestone, amount: proposal.milestoneAmounts[milestone.id] ?? milestone.amount } : milestone);
         }
       } else if (kind === "invoices") {
+        const prior = existing as Invoice | undefined;
         const milestone = current.milestones.find((item) => item.id === values.milestoneId);
         const project = current.projects.find((item) => item.id === milestone?.projectId);
         const approvedProposal = milestone && current.proposals.find((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id));
         if (!milestone || !project || !approvedProposal || !current.clients.some((client) => client.id === project.clientId)) return current;
-        if (current.invoices.some((item) => item.milestoneId === milestone.id)) return current;
-        const invoice: Invoice = { ...base, number: (values.number ?? "").trim() || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`, proposalId: "", projectId: project.id, milestoneId: milestone.id, clientId: project.clientId, amount: values.amount || milestone.amount || "0", serviceBreakdown: parseInvoiceServiceBreakdown(values.serviceBreakdown), issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "", status: (values.status || "Draft") as Invoice["status"], paidDate: "", invoiceSentAt: "", receiptSentAt: "" };
+        if (current.invoices.some((item) => item.id !== prior?.id && item.invoiceType !== "proposal" && (item.milestoneId === milestone.id || item.milestoneIds?.includes(milestone.id)))) return current;
+        const invoice: Invoice = { ...base, number: (values.number ?? "").trim() || prior?.number || `REL-${new Date().getFullYear()}-${String(current.invoices.length + 1).padStart(4, "0")}`, proposalId: approvedProposal.id, projectId: project.id, milestoneId: milestone.id, milestoneIds: [milestone.id], invoiceType: "milestone", clientId: project.clientId, amount: values.amount || milestone.amount || "0", serviceBreakdown: parseInvoiceServiceBreakdown(values.serviceBreakdown), issueDate: values.issueDate || today(), dueDate: values.dueDate ?? "", status: prior?.status ?? (values.status || "Draft") as Invoice["status"], paidDate: prior?.paidDate ?? "", invoiceSentAt: prior?.invoiceSentAt ?? "", receiptSentAt: prior?.receiptSentAt ?? "" };
         updated.invoices = upsert(current.invoices, invoice);
       } else {
         const expense: Expense = { ...base, name: (values.name ?? "").trim(), category: (values.category ?? "").trim(), amount: values.amount || "0", date: values.date || today(), notes: (values.notes ?? "").trim() };
@@ -89,7 +90,7 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
       if (!project || current.proposals.some((proposal) => proposal.projectId === projectId && proposal.status === "Approved")) return current;
       const existing = current.milestones.filter((item) => item.projectId === projectId);
       const invoices = current.invoices;
-      const milestoneIsLocked = (milestoneId: string) => invoices.some((invoice) => invoice.milestoneId === milestoneId) || current.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestoneId) || proposal.milestoneId === milestoneId));
+      const milestoneIsLocked = (milestoneId: string) => invoices.some((invoice) => invoice.milestoneId === milestoneId || invoice.milestoneIds?.includes(milestoneId)) || current.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestoneId) || proposal.milestoneId === milestoneId));
       const submittedIds = new Set(rows.flatMap((row) => row.id ? [row.id] : []));
       const retainedLinked = existing.filter((item) => milestoneIsLocked(item.id) && !submittedIds.has(item.id));
       const updatedRows = rows.map((row) => {
@@ -111,7 +112,7 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
       });
       return { ...current, milestones, proposals, projects: syncProjectPaymentStatus(current.projects, milestones, current.invoices, projectId) };
     });
-    setNotice(sentProposalNeedsReview ? "Milestones saved. The updated proposal is back in draft for review before sending again." : "Project milestones saved. Create the project proposal with the full schedule, then invoice each milestone separately.");
+    setNotice(sentProposalNeedsReview ? "Milestones saved. The updated proposal is back in draft for review before sending again." : "Project milestones saved. The proposal includes the full schedule. After approval, create one invoice for all milestones or invoice them individually.");
   }
 
   function approveProposal(proposal: Proposal) {
@@ -135,7 +136,8 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     setEmailBusyId(proposal.id);
     setNotice("");
     try {
-      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, attachment: await makePdfAttachment(`Proposal-${proposal.title}`, proposalPdfLines(proposal, client, data.milestones)) }) });
+      const projectName = data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title;
+      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "proposal", recipient: client.email, clientName: client.contact || client.name, title: proposal.title, version: proposal.version, amount: proposal.amount, scope: proposal.scope, terms: proposal.terms, validUntil: proposal.validUntil, attachment: await makeProposalPdfAttachment(`Proposal-${proposal.title}`, proposal, { client, projectName, milestones: data.milestones }) }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Proposal email could not be sent.");
       setData((current) => ({ ...current, proposals: current.proposals.map((item) => item.id === proposal.id ? { ...item, status: "Sent" } : item) }));
@@ -148,13 +150,14 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
     const client = currentClient(invoice.clientId);
     const proposal = data.proposals.find((item) => item.id === invoice.proposalId);
     const project = data.projects.find((item) => item.id === invoice.projectId);
-    const milestone = data.milestones.find((item) => item.id === invoice.milestoneId);
+    const invoiceMilestones = (invoice.milestoneIds?.length ? invoice.milestoneIds : [invoice.milestoneId]).map((id) => data.milestones.find((item) => item.id === id)).filter((item): item is Milestone => Boolean(item));
     if (!client?.email) { setNotice("Add an email address to this client before sending the invoice or receipt."); return; }
     setEmailBusyId(invoice.id);
     setNotice("");
     try {
-      const attachment = action === "invoice" ? await makePdfAttachment(`Invoice-${invoice.number}`, invoicePdfLines(invoice, client, project?.name, milestone?.name, proposal?.title)) : undefined;
-      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, recipient: client.email, clientName: client.contact || client.name, invoiceNumber: invoice.number, amount: invoice.amount, issueDate: invoice.issueDate, dueDate: invoice.dueDate, paidDate: invoice.paidDate || today(), projectName: project?.name ?? proposal?.title ?? "Service", milestoneName: milestone?.name ?? "Agreed scope", serviceBreakdown: invoice.serviceBreakdown, attachment }) });
+      const attachment = action === "invoice" ? await makeInvoicePdfAttachment(`Invoice-${invoice.number}`, invoice, { client, projectName: project?.name, milestones: invoiceMilestones, milestoneNames: invoiceMilestones.map((item) => item.name) }) : undefined;
+      const milestoneName = invoiceMilestones.map((item) => item.name).join(", ") || "Agreed scope";
+      const response = await fetch("/aos/api/invoices/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, recipient: client.email, clientName: client.contact || client.name, invoiceNumber: invoice.number, amount: invoice.amount, issueDate: invoice.issueDate, dueDate: invoice.dueDate, paidDate: invoice.paidDate || today(), projectName: project?.name ?? proposal?.title ?? "Service", milestoneName, serviceBreakdown: invoice.serviceBreakdown, attachment }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Email could not be sent.");
       const sentAt = new Date().toISOString();

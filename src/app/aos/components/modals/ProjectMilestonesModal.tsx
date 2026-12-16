@@ -20,7 +20,7 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
   const projectProposal = projectProposals.find((proposal) => proposal.status === "Approved") ?? projectProposals[0];
   const projectHasApprovedProposal = projectProposals.some((proposal) => proposal.status === "Approved");
   const milestoneIsLocked = (row: MilestoneDraft) => projectHasApprovedProposal || Boolean(row.id && (
-    data.invoices.some((invoice) => invoice.milestoneId === row.id)
+    data.invoices.some((invoice) => invoice.milestoneId === row.id || invoice.milestoneIds?.includes(row.id!))
     || data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(row.id!) || proposal.milestoneId === row.id))
   ));
   const hasActionColumn = drafts.some((row) => !milestoneIsLocked(row));
@@ -74,7 +74,7 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
           </thead>
           <tbody className="bg-primary/1.5">
           {drafts.map((row, index) => {
-          const invoice = row.id ? data.invoices.find((item) => item.milestoneId === row.id) : undefined;
+          const invoice = row.id ? data.invoices.find((item) => item.milestoneId === row.id || item.milestoneIds?.includes(row.id!)) : undefined;
           const locked = milestoneIsLocked(row);
           const nameInputId = `milestone-name-${index}`;
           return <tr className="border-t border-primary/5 font-[500] bg-secondary/30 [&_td]:!py-1.5" key={row.id ?? `new-${index}`}>
