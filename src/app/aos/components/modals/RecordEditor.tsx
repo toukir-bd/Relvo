@@ -146,14 +146,14 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
   }
 
-  return <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="fixed inset-0 z-[100] flex min-h-full items-start justify-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px] sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25"
       style={{
         backgroundImage: `linear-gradient(rgb(187 255 0 / 15%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 15%) 1px, transparent 1px)`,
         backgroundSize: "3px 3px",
       }}
     />
-    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] rounded-[26px] bg-black/45 backdrop-blur-[40px] p-5 sm:rounded-[42px] sm:p-10">
+    <section role="dialog" aria-modal="true" aria-labelledby="aos-editor-title" className="my-auto w-full max-w-[700px] shrink-0 rounded-[26px] bg-black/45 p-5 backdrop-blur-[40px] sm:rounded-[42px] sm:p-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
