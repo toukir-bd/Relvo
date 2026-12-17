@@ -40,7 +40,7 @@ export function Login({ configured, username, password, error, busy, setUsername
               <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-white outline-none focus:border-[#bbff00]/60" />
             </label>
             {error && <p role="alert" className="text-[18px] font-semibold text-red-300">{error}</p>}
-            <button disabled={busy} className="aos-button-text mt-6 flex w-full cursor-pointer items-center justify-center rounded-xl bg-primary/90 px-4 text-secondary disabled:opacity-60">
+            <button disabled={busy} className="aos-button aos-button--login aos-button--full mt-6">
               {busy ? "Signing In…" : "Enter Workspace"}
               <ArrowUpRight size={18} />
             </button>

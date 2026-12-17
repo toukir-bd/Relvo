@@ -116,15 +116,11 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
           <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-red-400/10 ps-1 text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15">
-              <X size={17} />
-            </span>Cancel
+          <button type="button" onClick={onClose} className="aos-button aos-button--danger">
+            <span className="aos-button__icon"><X size={17} /></span>Cancel
           </button>
-          <button type="submit" disabled={projectHasApprovedProposal} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-emerald-400/10 ps-1 text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15">
-              <Check size={17} />
-            </span>Save milestone plan
+          <button type="submit" disabled={projectHasApprovedProposal} className="aos-button aos-button--success">
+            <span className="aos-button__icon"><Check size={17} /></span>Save milestone plan
           </button>
         </div>
       </div>

@@ -162,8 +162,8 @@ export function SettingsPage({ onDownload, onImport }: { onDownload: () => void;
           <input required minLength={12} autoComplete="new-password" type="password" value={confirmPassword} disabled={securityBusy} onChange={(event) => setConfirmPassword(event.target.value)} className={inputClass}/>
         </label>
         <div className="flex items-center justify-end">
-          <button disabled={securityBusy} className="aos-button-text group inline-flex w-fit cursor-pointer items-center rounded-full bg-orange-400/10 ps-1 text-orange-200 hover:bg-orange-400/20 disabled:cursor-not-allowed disabled:opacity-50 md:col-span-3">
-            <span className="grid size-10 place-items-center rounded-full bg-orange-400/15">
+          <button disabled={securityBusy} className="aos-button aos-button--orange group md:col-span-3">
+            <span className="aos-button__icon">
               <KeyRound size={17} />
             </span>
             Change password
@@ -196,8 +196,8 @@ export function SettingsPage({ onDownload, onImport }: { onDownload: () => void;
           </span>
           {emailLocked ? <p className="text-sm leading-relaxed text-white/45">Sender details are controlled by deployment environment variables.</p> :
             <div className="flex items-center justify-end">
-              <button disabled={emailBusy} className="aos-button-text group inline-flex w-fit cursor-pointer items-center rounded-full bg-emerald-400/10 ps-1 text-emerald-200 hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-50">
-                <span className="grid size-10 place-items-center rounded-full bg-emerald-400/15">
+              <button disabled={emailBusy} className="aos-button aos-button--success group">
+                <span className="aos-button__icon">
                   <Check size={17} />
                 </span>
                 Save Sender Details
@@ -217,8 +217,8 @@ export function SettingsPage({ onDownload, onImport }: { onDownload: () => void;
           <input required type="email" value={testRecipient} disabled={emailBusy || !apiKeyConfigured} onChange={(event) => setTestRecipient(event.target.value)} placeholder="you@example.com" className={inputClass} />
         </label>
         <div className="flex items-center justify-end">
-          <button disabled={emailBusy || !apiKeyConfigured} className="aos-button-text group inline-flex w-fit cursor-pointer items-center rounded-full bg-blue-400/10 ps-1 text-blue-200 hover:bg-blue-400/20 disabled:cursor-not-allowed disabled:opacity-50">
-            <span className="grid size-10 place-items-center rounded-full bg-blue-400/15">
+          <button disabled={emailBusy || !apiKeyConfigured} className="aos-button aos-button--info group">
+            <span className="aos-button__icon">
               <Mail size={17} />
             </span>
             {emailBusy ? "Sending…" : "Send Test Email"}
@@ -262,8 +262,8 @@ export function SettingsPage({ onDownload, onImport }: { onDownload: () => void;
         <p className="mt-1 text-[16px] font-[500] text-white/50 tracking-wide">Manage your workspace backups.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button onClick={onDownload} className="aos-button-text group inline-flex cursor-pointer items-center rounded-full bg-green-400/15 ps-1 text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button>
-        <label className="aos-button-text group inline-flex cursor-pointer items-center rounded-full bg-blue-400/15 ps-1 text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label>
+        <button onClick={onDownload} className="aos-button aos-button--green group"><span className="aos-button__icon"><ArrowDownToLine size={19} /></span>Download backup</button>
+        <label className="aos-button aos-button--info group"><span className="aos-button__icon"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label>
       </div>
     </article>
   </section>;

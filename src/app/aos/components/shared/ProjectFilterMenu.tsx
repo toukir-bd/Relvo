@@ -52,12 +52,12 @@ export function ProjectFilterMenu({ projects, value, onChange }: { projects: Pro
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="aos-button-text flex w-full min-w-[176px] cursor-pointer items-center justify-between rounded-full bg-sky-400/15 px-4 text-left text-sky-100 transition-colors hover:bg-sky-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/50 sm:w-44">
+    }} className="aos-button aos-button--info aos-button--wide justify-between px-4 text-left sm:w-44">
       <span className="truncate">{selectedLabel}</span>
       <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-sky-300 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
     {open && typeof document !== "undefined" && createPortal(<div ref={menuRef} role="menu" aria-label="Filter invoices by project" style={{ position: "fixed", top: position.top, left: position.left, zIndex: 9999 }} className="flex max-h-[min(60vh,420px)] min-w-[230px] flex-col gap-1.5 overflow-y-auto rounded-[24px] border border-white/[.06] bg-secondary p-2 text-left shadow-xl shadow-black/40">
-      {options.map((option) => <button key={option.id || "all-projects"} type="button" role="menuitemradio" aria-checked={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} className={`aos-button-text flex w-full cursor-pointer items-center justify-between rounded-full px-4 text-left transition-colors ${value === option.id ? "bg-sky-400/15 text-sky-200" : "bg-white/[.035] text-white/75 hover:bg-white/[.09] hover:text-white"}`}>
+      {options.map((option) => <button key={option.id || "all-projects"} type="button" role="menuitemradio" aria-checked={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} className={`aos-button aos-button--menu-item justify-between px-4 ${value === option.id ? "aos-button--info" : "aos-button--neutral"}`}>
         <span className="truncate">{option.label}</span>{value === option.id && <Check size={15} className="shrink-0" />}
       </button>)}
     </div>, document.body)}

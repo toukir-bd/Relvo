@@ -215,9 +215,9 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       </div>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <button type="button" onClick={onClose} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-red-400/10 ps-1 text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15"><X size={17} /></span>Cancel</button>
-          <button disabled={kind === "invoices" && !invoiceCanSave} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-emerald-400/10 ps-1 text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15"><Check size={17} /></span>Save {singular[kind].toLowerCase()}
+          <button type="button" onClick={onClose} className="aos-button aos-button--danger"><span className="aos-button__icon"><X size={17} /></span>Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="aos-button aos-button--success">
+            <span className="aos-button__icon"><Check size={17} /></span>Save {singular[kind].toLowerCase()}
           </button>
         </div>
       </form>

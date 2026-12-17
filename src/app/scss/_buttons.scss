@@ -205,3 +205,191 @@ svg.mouse #wheel {
     transition: none !important;
   }
 }
+@mixin aos-button-severity($background, $text, $hover-background, $hover-text, $icon-background) {
+  background-color: $background;
+  color: $text;
+
+  &:hover:not(:disabled) {
+    background-color: $hover-background;
+    color: $hover-text;
+  }
+
+  .aos-button__icon {
+    background-color: $icon-background;
+    color: $text;
+  }
+}
+
+.aos-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.5rem 0 0.25rem;
+  border: 0;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  line-height: 1.25;
+  text-transform: capitalize;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(187 255 0 / 60%);
+    outline-offset: 2px;
+  }
+
+  .aos-button__icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 9999px;
+  }
+}
+
+.aos-button--orange {
+  @include aos-button-severity(rgb(251 146 60 / 15%), #fdba74, rgb(251 146 60 / 20%), #fb923c, rgb(251 146 60 / 20%));
+  backdrop-filter: blur(0.55px);
+}
+
+.aos-button--success {
+  @include aos-button-severity(rgb(52 211 153 / 10%), #6ee7b7, rgb(52 211 153 / 20%), #a7f3d0, rgb(52 211 153 / 15%));
+}
+
+.aos-button--danger {
+  @include aos-button-severity(rgb(248 113 113 / 10%), #fca5a5, rgb(248 113 113 / 20%), #fecaca, rgb(248 113 113 / 15%));
+}
+
+.aos-button--info {
+  @include aos-button-severity(rgb(96 165 250 / 12%), #93c5fd, rgb(96 165 250 / 20%), #bfdbfe, rgb(96 165 250 / 18%));
+}
+
+.aos-button--purple {
+  @include aos-button-severity(rgb(192 132 252 / 12%), #d8b4fe, rgb(192 132 252 / 20%), #e9d5ff, rgb(192 132 252 / 18%));
+}
+
+.aos-button--neutral {
+  @include aos-button-severity(rgb(255 255 255 / 4%), rgb(255 255 255 / 75%), rgb(255 255 255 / 9%), #fff, rgb(255 255 255 / 8%));
+}
+
+.aos-button--field {
+  border: 1px solid rgb(255 255 255 / 10%);
+  background-color: rgb(0 0 0 / 20%);
+  color: #fff;
+  padding-inline: 1rem;
+  text-align: left;
+
+  &:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 15%);
+    background-color: rgb(255 255 255 / 2.5%);
+  }
+
+  &:focus-visible {
+    border-color: rgb(187 255 0 / 45%);
+    box-shadow: 0 0 0 2px rgb(187 255 0 / 20%);
+  }
+}
+
+.aos-button--primary {
+  @include aos-button-severity(rgb(187 255 0 / 12%), #bbff00, rgb(187 255 0 / 20%), #d0ff55, rgb(187 255 0 / 18%));
+}
+
+.aos-button--login {
+  background-color: #bbff00;
+  color: #060f0f;
+
+  &:hover:not(:disabled) {
+    background-color: rgb(187 255 0 / 88%);
+    color: #060f0f;
+  }
+}
+
+.aos-button--green {
+  @include aos-button-severity(rgb(74 222 128 / 15%), #86efac, rgb(74 222 128 / 20%), #bbf7d0, rgb(74 222 128 / 20%));
+}
+
+.aos-button--nav {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 0.25rem;
+  background: transparent;
+  color: rgb(255 255 255 / 65%);
+
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 4%);
+    color: #fff;
+  }
+}
+
+.aos-button--nav-active {
+  background: rgb(187 255 0 / 10%);
+  color: #bbff00;
+
+  &:hover:not(:disabled) {
+    background: rgb(187 255 0 / 10%);
+    color: #bbff00;
+  }
+}
+
+.aos-button--sign-out {
+  background-color: transparent;
+  color: rgb(255 255 255 / 70%);
+
+  &:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 4%);
+    color: #f87171;
+  }
+
+  .aos-button__icon {
+    background-color: rgb(187 255 0 / 10%);
+    color: rgb(255 255 255 / 70%);
+  }
+
+  &:hover:not(:disabled) .aos-button__icon {
+    background-color: rgb(248 113 113 / 20%);
+    color: #f87171;
+  }
+}
+
+.aos-button--full {
+  width: 100%;
+  justify-content: center;
+}
+
+.aos-button--wide {
+  width: 100%;
+}
+
+.aos-button--pagination {
+  padding-inline: 0.75rem;
+}
+
+.aos-button--page {
+  min-width: 3rem;
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+.aos-button--next-step {
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: 1.5rem;
+  text-align: left;
+}
+
+.aos-button--menu-item {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 1rem;
+  text-align: left;
+}

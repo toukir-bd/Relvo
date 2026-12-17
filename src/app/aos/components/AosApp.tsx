@@ -144,7 +144,7 @@ export default function AosApp() {
 
   if (checkingSession) return <WorkspaceLoader message="Opening Private Workspace" />;
   if (!authenticated) return <Login configured={configured} username={username} password={password} error={loginError} busy={loginBusy} setUsername={setUsername} setPassword={setPassword} onSubmit={signIn} />;
-  if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => void retryConnection()} className="cursor-pointer rounded-xl bg-[#bbff00] px-4 py-3 text-sm font-semibold text-[#07100d]">Retry connection</button><button onClick={() => void signOut()} className="cursor-pointer rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/70">Sign out</button></div></div></main>;
+  if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => void retryConnection()} className="aos-button aos-button--primary">Retry connection</button><button onClick={() => void signOut()} className="aos-button aos-button--neutral">Sign out</button></div></div></main>;
   if (!dataReady) return <WorkspaceLoader message="Loading Private Workspace" />;
 
   const filtered = filteredRecords;
@@ -238,7 +238,7 @@ export default function AosApp() {
             {storageError &&
               <div role="alert" className={`mb-5 flex items-center justify-between gap-3 rounded-full px-4 pe-2 py-2 text-sm font-semibold ${feedbackToneClasses.error}`}>
                 <span className="min-w-0 flex-1">Cloud save failed: {storageError} Your latest changes are only in this open session until they save.</span>
-                <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="shrink-0 cursor-pointer rounded-full bg-red-400/10 px-3 py-1.5 text-sm font-semibold text-red-200 transition hover:bg-red-400/20">Retry save</button>
+                <button onClick={() => { const snapshot = data; setStorageError(""); void saveWorkspaceData(snapshot).catch((error: unknown) => setStorageError(error instanceof Error ? error.message : "Could not save the hosted workspace.")); }} className="aos-button aos-button--danger shrink-0">Retry save</button>
               </div>
             }
             {notice && (() => {
