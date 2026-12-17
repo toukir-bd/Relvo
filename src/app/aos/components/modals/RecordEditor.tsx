@@ -6,7 +6,6 @@ import { Check, X } from "lucide-react";
 import type { AosData, InvoiceServiceLine } from "@/app/aos/lib/types";
 import { AddButton, AOS_TABLE_HEAD, AOS_TABLE_WRAP, currency } from "@/app/aos/components/AosUI";
 import { ModalDropdown } from "@/app/aos/components/shared/ModalDropdown";
-import { serviceOptions } from "@/data/services";
 import { today, plusDays } from "@/app/aos/lib/date";
 import { TablePagination, useTablePagination } from "@/app/aos/components/shared/TablePagination";
 import { singular, type EditorKind } from "@/app/aos/lib/editor";
@@ -54,6 +53,13 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   const hasExistingInvoiceCategories = Boolean(existingInvoiceLines?.length);
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = { ...editorDefaults(kind, data), ...existing, ...(kind === "project-cases" && existing ? { type: existing.badge } : {}), ...prefill };
+    if (kind === "invoices" && !id && initial.milestoneId) {
+      const milestone = data.milestones.find((item) => item.id === initial.milestoneId);
+      if (milestone) {
+        initial.amount = milestone.amount;
+        initial.dueDate = milestone.dueDate || initial.dueDate;
+      }
+    }
     if (kind === "proposals") {
       const project = data.projects.find((item) => item.id === initial.projectId);
       const milestones = data.milestones.filter((item) => item.projectId === project?.id);
@@ -90,7 +96,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
   const selectedMilestone = data.milestones.find((milestone) => milestone.id === values.milestoneId);
   const invoiceLineTotal = invoiceLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
   const invoiceLineMatchesMilestone = Boolean(selectedMilestone) && Math.round(invoiceLineTotal * 100) === Math.round(Number(selectedMilestone?.amount) * 100);
-  const invoiceCanSave = invoiceLineMatchesMilestone && invoiceLines.every((line) => line.category && Number.isFinite(Number(line.amount)) && Number(line.amount) >= 0);
+  const invoiceCanSave = invoiceLineMatchesMilestone && invoiceLines.every((line) => Number.isFinite(Number(line.amount)) && Number(line.amount) >= 0);
   const availableMilestones = data.milestones.filter((milestone) => (id && milestone.id === existing?.milestoneId) || (!data.invoices.some((invoice) => invoice.milestoneId === milestone.id || invoice.milestoneIds?.includes(milestone.id)) && data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(milestone.id) || proposal.milestoneId === milestone.id))));
   const fields: ReactNode[] = [];
   const input = (key: string, label: string, options: { type?: string; required?: boolean; placeholder?: string; wide?: boolean } = {}) => <TextField key={key} label={label} type={options.type} required={options.required} placeholder={options.placeholder} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={options.wide} />;
@@ -102,10 +108,8 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       setValues((current) => ({ ...current, projectId: value, clientId: project?.clientId ?? "", ...Object.fromEntries(projectMilestones.map((milestone) => [`milestoneAmount:${milestone.id}`, current[`milestoneAmount:${milestone.id}`] ?? milestone.amount])) }));
     } else if (kind === "invoices" && key === "milestoneId") {
       const milestone = data.milestones.find((item) => item.id === value);
-      const project = data.projects.find((item) => item.id === milestone?.projectId);
-      const projectCategory = serviceOptions.find((service) => service.name === project?.service)?.name ?? "";
       setValues((current) => ({ ...current, milestoneId: value, amount: milestone?.amount ?? current.amount, dueDate: milestone?.dueDate || current.dueDate }));
-      setInvoiceLines([{ category: projectCategory, amount: milestone?.amount ?? "0" }]);
+      setInvoiceLines([{ category: "", amount: milestone?.amount ?? "0" }]);
     } else set(key, value);
   }} />;
   const area = (key: string, label: string, wide = true) => <TextArea key={key} label={label} value={values[key] ?? ""} onChange={(value) => set(key, value)} wide={wide} />;
@@ -149,7 +153,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     );
   } else if (kind === "invoices") {
     fields.push(
-      select("milestoneId", "Project milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: `${data.projects.find((project) => project.id === milestone.projectId)?.name ?? "Project"} · ${milestone.name}` }))),
+      select("milestoneId", "Milestone", availableMilestones.map((milestone) => ({ value: milestone.id, label: milestone.name }))),
       input("number", "Invoice number", { required: true }), input("issueDate", "Issue date", { type: "date", required: true }), input("dueDate", "Due date", { type: "date" }),
       <section key="invoice-breakdown" className="sm:col-span-2">
         <div className={AOS_TABLE_WRAP}>
@@ -157,7 +161,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
             <thead className={AOS_TABLE_HEAD}><tr><th className="w-16 px-3 py-2 text-center">No.</th><th className="px-3 py-2 ps-5">Category Name</th><th className="w-40 px-3 py-2 ps-5">Amount</th><th className="w-20 px-3 py-2 text-center">Action</th></tr></thead>
             <tbody className="bg-primary/1.5">{categoryPagination.pageRows.map((line, pageIndex) => { const index = (categoryPagination.page - 1) * 10 + pageIndex; return <tr key={`invoice-line-${index}`} className="border-t border-primary/5 bg-secondary/30 [&_td]:!py-1.5">
               <td className="px-1 py-2 text-center text-sm font-medium text-white/55">{String(index + 1).padStart(2, "0")}</td>
-              <td className="px-1 py-2"><input required aria-label={`Category name ${index + 1}`} value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} placeholder="Category name" className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50" /></td>
+              <td className="px-1 py-2"><input aria-label={`Category name ${index + 1}`} value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} placeholder="Optional - defaults to milestone name" className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50" /></td>
               <td className="px-1 py-2"><input required aria-label={`Amount for category ${index + 1}`} type="text" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50" /></td>
               <td className="px-1 py-2 text-center"><button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove category ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="mx-auto grid size-8 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30"><X size={18} /></button></td>
             </tr>; })}</tbody>
@@ -184,7 +188,15 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     if (kind === "projects" && !data.clients.some((client) => client.id === values.clientId)) return;
     if (kind === "proposals" && (!data.clients.some((client) => client.id === values.clientId) || !data.projects.some((project) => project.id === values.projectId) || !projectMilestones.length)) return;
     if (kind === "invoices" && (!selectedMilestone || !invoiceCanSave)) return;
-    onSave(kind === "invoices" ? { ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(invoiceLines) } : values);
+    if (kind === "invoices" && selectedMilestone) {
+      const hasNamedCategories = invoiceLines.some((line) => line.category.trim());
+      const serviceBreakdown = hasNamedCategories
+        ? invoiceLines.filter((line) => line.category.trim() || Number(line.amount) > 0).map((line) => ({ ...line, category: line.category.trim() || selectedMilestone.name }))
+        : [{ category: selectedMilestone.name, amount: selectedMilestone.amount }];
+      onSave({ ...values, amount: invoiceLineTotal.toFixed(2), serviceBreakdown: JSON.stringify(serviceBreakdown) });
+      return;
+    }
+    onSave(values);
   }
 
   if (!portalReady) return null;

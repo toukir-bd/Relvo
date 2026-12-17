@@ -23,7 +23,7 @@ export function Panel({ title, subtitle, action, actionAbsolute = false, childre
 }
 
 export function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button disabled={disabled} onClick={onClick} className="aos-button aos-button--orange group">
+  return <button type="button" disabled={disabled} onClick={onClick} className="aos-button aos-button--orange group">
     <span className="aos-button__icon"><Plus size={22} /></span>
     {children}
   </button>;

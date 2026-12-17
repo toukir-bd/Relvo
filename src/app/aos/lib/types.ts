@@ -128,7 +128,7 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
   { id: "project-cases", label: "Project Cases", description: "Manage the case studies shown on your public website." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },
-  { id: "invoices", label: "Invoices", description: "Create one proposal invoice with every milestone or invoice milestones individually." },
+  { id: "invoices", label: "Invoices", description: "Create and send a separate invoice for each approved milestone." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
   { id: "statements", label: "Statements", description: "Review and export invoice and expense activity by date range." },
   { id: "settings", label: "Settings", description: "Manage workspace backups and account data." },

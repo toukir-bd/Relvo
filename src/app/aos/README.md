@@ -16,7 +16,7 @@ The session uses a 12-hour HTTP-only, same-site cookie scoped to `/aos`. Do not 
 
 1. **Clients** — add the client you spoke with and their email address.
 2. **Proposals** — prepare the scope, fee, terms, and invoice due date. Download the PDF or email it with the PDF attached. If the client requests changes, edit it and resend the new version. The client accepts by replying outside the workspace; then mark the proposal **Approved**.
-3. **Invoices** — approval automatically creates a draft invoice with the proposal amount and due date. Download the invoice PDF or email it with the PDF attached. After payment arrives, mark it paid to record the date and email a receipt. Invoices past their due date appear as **Overdue**.
+3. **Invoices** — after a proposal is approved, create a separate draft invoice for each milestone as you are ready to bill it. Download or email each invoice on its own. After payment arrives, mark that invoice paid to record the date and email a receipt. Invoices past their due date appear as **Overdue**.
 4. **Account** — review collected/outstanding amounts and expenses, and import or export a workspace backup.
 
 Proposal and invoice PDFs are generated in the browser and downloaded directly.
