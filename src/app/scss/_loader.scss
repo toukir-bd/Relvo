@@ -12,8 +12,31 @@
   transform: translateX(100%);
 }
 
+.door-logo {
+  animation: door-logo-intro 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes door-logo-intro {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  55%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .door-panel {
+  .door-panel,
+  .door-logo {
     animation: none;
     transition: none;
   }
