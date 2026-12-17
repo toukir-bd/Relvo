@@ -19,11 +19,11 @@ const menuItems = [
   { id: "buyer-requests", label: "Requests", Icon: MessageSquareText },
   { id: "clients", label: "Clients", Icon: Users },
   { id: "projects", label: "Projects", Icon: FolderKanban },
-  { id: "project-cases", label: "Project Cases", Icon: Images },
   { id: "proposals", label: "Proposals", Icon: FileText },
   { id: "invoices", label: "Invoices", Icon: ReceiptText },
   { id: "account", label: "Account", Icon: CircleDollarSign },
   { id: "statements", label: "Statements", Icon: FileText },
+  { id: "project-cases", label: "Project Cases", Icon: Images },
   { id: "settings", label: "Settings", Icon: Settings },
 ] satisfies { id: WorkflowPage; label: string; Icon: LucideIcon }[];
 

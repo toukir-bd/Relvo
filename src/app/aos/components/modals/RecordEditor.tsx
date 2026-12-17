@@ -8,6 +8,7 @@ import { AddButton, AOS_TABLE_HEAD, AOS_TABLE_WRAP, currency } from "@/app/aos/c
 import { ModalDropdown } from "@/app/aos/components/shared/ModalDropdown";
 import { serviceOptions } from "@/data/services";
 import { today, plusDays } from "@/app/aos/lib/date";
+import { TablePagination, useTablePagination } from "@/app/aos/components/shared/TablePagination";
 import { singular, type EditorKind } from "@/app/aos/lib/editor";
 
 const callingCodeCountries: Record<string, string> = {
@@ -67,6 +68,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
     if (Array.isArray(saved) && saved.length) return saved.map((line) => ({ category: line.category ?? "", amount: String(line.amount ?? "0") }));
     return [{ category: "", amount: String(values.amount ?? "0") }];
   });
+  const categoryPagination = useTablePagination(invoiceLines);
   const [buyerRequests, setBuyerRequests] = useState<{ id: string; name: string; email: string; phone: string; country: string; request_type: string; created_at: string }[]>([]);
   const [selectedBuyerRequest, setSelectedBuyerRequest] = useState("");
   const [buyerRequestsLoading, setBuyerRequestsLoading] = useState(kind === "clients" && !id);
@@ -153,15 +155,16 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
         <div className={AOS_TABLE_WRAP}>
           <table className="w-full min-w-[560px] text-left text-base">
             <thead className={AOS_TABLE_HEAD}><tr><th className="w-16 px-3 py-2 text-center">No.</th><th className="px-3 py-2 ps-5">Category Name</th><th className="w-40 px-3 py-2 ps-5">Amount</th><th className="w-20 px-3 py-2 text-center">Action</th></tr></thead>
-            <tbody className="bg-primary/1.5">{invoiceLines.map((line, index) => <tr key={`invoice-line-${index}`} className="border-t border-primary/5 bg-secondary/30 [&_td]:!py-1.5">
+            <tbody className="bg-primary/1.5">{categoryPagination.pageRows.map((line, pageIndex) => { const index = (categoryPagination.page - 1) * 10 + pageIndex; return <tr key={`invoice-line-${index}`} className="border-t border-primary/5 bg-secondary/30 [&_td]:!py-1.5">
               <td className="px-1 py-2 text-center text-sm font-medium text-white/55">{String(index + 1).padStart(2, "0")}</td>
               <td className="px-1 py-2"><input required aria-label={`Category name ${index + 1}`} value={line.category} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, category: event.target.value } : item))} placeholder="Category name" className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-[#bbff00]/50" /></td>
               <td className="px-1 py-2"><input required aria-label={`Amount for category ${index + 1}`} type="text" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50" /></td>
               <td className="px-1 py-2 text-center"><button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove category ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="mx-auto grid size-8 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30"><X size={18} /></button></td>
-            </tr>)}</tbody>
+            </tr>; })}</tbody>
             <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton compact onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
           </table>
         </div>
+        <TablePagination page={categoryPagination.page} pageCount={categoryPagination.pageCount} total={categoryPagination.total} onPageChange={categoryPagination.setPage} />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
           <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Milestone total</p><p className="text-sm font-bold text-white">{currency.format(Number(selectedMilestone?.amount) || 0)}</p></div>
           <div className="flex items-center gap-3"><p className="text-sm font-semibold text-white/75">Added total</p><p className="text-sm font-bold text-white">{currency.format(invoiceLineTotal)}</p></div>

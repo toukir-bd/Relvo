@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
 import type { AosData, Milestone } from "@/app/aos/lib/types";
 import { AddButton, AOS_TABLE_HEAD, AOS_TABLE_WRAP, currency, Tag } from "@/app/aos/components/AosUI";
+import { TablePagination, useTablePagination } from "@/app/aos/components/shared/TablePagination";
 
 type MilestoneDraft = { id?: string; name: string; dueDate: string; amount: string; deliveryStatus: Milestone["deliveryStatus"] };
 
@@ -24,6 +25,7 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
     || data.proposals.some((proposal) => proposal.status === "Approved" && (proposal.milestoneIds.includes(row.id!) || proposal.milestoneId === row.id))
   ));
   const hasActionColumn = drafts.some((row) => !milestoneIsLocked(row));
+  const pagination = useTablePagination(drafts, projectId);
   const projectTotal = drafts.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
   const update = (index: number, key: keyof MilestoneDraft, value: string) => {
     setDrafts((current) => current.map((row, rowIndex) =>
@@ -73,7 +75,8 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
             </tr>
           </thead>
           <tbody className="bg-primary/1.5">
-          {drafts.map((row, index) => {
+          {pagination.pageRows.map((row, pageIndex) => {
+          const index = (pagination.page - 1) * 10 + pageIndex;
           const invoice = row.id ? data.invoices.find((item) => item.milestoneId === row.id || item.milestoneIds?.includes(row.id!)) : undefined;
           const locked = milestoneIsLocked(row);
           const nameInputId = `milestone-name-${index}`;
@@ -103,6 +106,7 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
           </tfoot>
         </table>
       </div>
+      <TablePagination page={pagination.page} pageCount={pagination.pageCount} total={pagination.total} onPageChange={pagination.setPage} />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
         <div className="flex items-end">
           <div className="flex flex-col items-start justify-start">

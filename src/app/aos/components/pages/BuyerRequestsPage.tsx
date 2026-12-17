@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, X } from "lucide-react";
 import { AOS_TABLE_BODY, AOS_TABLE_HEAD, AOS_TABLE_ROW, AOS_TABLE_WRAP, EmptyState, Tag } from "@/app/aos/components/AosUI";
+import { TablePagination, useTablePagination } from "@/app/aos/components/shared/TablePagination";
 
 type BuyerRequest = {
   id: string;
@@ -59,6 +60,7 @@ export function BuyerRequestsPage({ query = "", onRequestsRead }: { query?: stri
     const key = query.trim().toLowerCase();
     return key ? requests.filter((item) => [item.name, item.email, item.phone, item.request_type, item.services.join(" "), item.message].some((value) => value.toLowerCase().includes(key))) : requests;
   }, [query, requests]);
+  const pagination = useTablePagination(visibleRequests, query);
 
   return <>
     {loading ? <p className="py-10 text-center text-sm font-semibold text-white/55">Loading requests…</p>
@@ -67,7 +69,7 @@ export function BuyerRequestsPage({ query = "", onRequestsRead }: { query?: stri
           {readError && <div role="status" className="mb-4 rounded-2xl border border-orange-400/20 bg-orange-400/[.06] p-4 text-sm font-semibold text-orange-200">{readError}</div>}
           {visibleRequests.length ? <div className={AOS_TABLE_WRAP}><table className="w-full min-w-[1120px] text-left">
             <thead className={AOS_TABLE_HEAD}><tr><th className="px-4 py-3">Received</th><th className="px-4 py-3">Buyer</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Request</th><th className="px-4 py-3">Interested in</th><th className="w-[300px] px-4 py-3">Message</th><th className="w-28 px-4 py-3 text-center">Action</th></tr></thead>
-            <tbody className={AOS_TABLE_BODY}>{visibleRequests.map((request) => <tr key={request.id} className={AOS_TABLE_ROW}>
+            <tbody className={AOS_TABLE_BODY}>{pagination.pageRows.map((request) => <tr key={request.id} className={AOS_TABLE_ROW}>
               <td className="whitespace-nowrap px-4 py-4 text-white/55">{formatDate(request.created_at)}</td>
               <td className="px-4 py-4 font-semibold text-white">{request.name}</td>
               <td className="px-4 py-4"><a className="block text-white/75 hover:text-primary" href={`mailto:${request.email}`}>{request.email}</a><a className="mt-1 block text-sm text-white/50 hover:text-primary" href={`tel:${request.phone}`}>{request.phone}</a>{request.country && <span className="mt-1 block text-sm text-white/40">{request.country}</span>}</td>
@@ -77,6 +79,7 @@ export function BuyerRequestsPage({ query = "", onRequestsRead }: { query?: stri
               <td className="px-4 py-4 text-center"><button type="button" onClick={() => setSelectedRequest(request)} aria-label={`View full message from ${request.name}`} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-blue-400/10 ps-1 pe-4 text-sm font-semibold text-blue-300 transition-colors hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-8 place-items-center rounded-full bg-blue-400/15"><Eye size={16} /></span>View</button></td>
             </tr>)}</tbody>
           </table></div> : <EmptyState title={query.trim() ? "No matching requests" : "No requests yet"} detail={query.trim() ? "Try another search term." : "New website contact form messages will appear here and be emailed to hello@relvodev.com."} />}
+          <TablePagination page={pagination.page} pageCount={pagination.pageCount} total={pagination.total} onPageChange={pagination.setPage} />
         </>}
     {selectedRequest && <div className="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-primary/1 p-4 backdrop-blur-[30px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: `linear-gradient(rgb(187 255 0 / 15%) 1px, transparent 1px), linear-gradient(90deg, rgb(187 255 0 / 15%) 1px, transparent 1px)`, backgroundSize: "3px 3px" }} />
