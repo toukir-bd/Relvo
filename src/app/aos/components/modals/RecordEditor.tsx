@@ -173,7 +173,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       </section>,
     );
   } else if (kind === "project-cases") {
-    fields.push(input("slug", "Slug", { required: true, placeholder: "project-case-slug" }), input("title", "Title", { required: true }), input("type", "Type", { required: true }), input("image", "Image URL", { required: true, wide: true }), area("description", "Description"));
+    fields.push(input("slug", "Slug", { required: true, placeholder: "project-case-slug" }), input("type", "Type", { required: true }), input("title", "Title", { required: true, wide: true }), input("image", "Image URL", { required: true, wide: true }), area("description", "Description"));
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "text", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
   }
