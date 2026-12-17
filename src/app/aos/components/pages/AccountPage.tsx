@@ -1,8 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
 import type { AosData, Invoice, WorkflowPage } from "@/app/aos/lib/types";
-import { currency, DashboardCardAction, Panel, Tag } from "@/app/aos/components/AosUI";
+import { currency, DashboardCardAction, Tag } from "@/app/aos/components/AosUI";
 import { ModalDropdown } from "@/app/aos/components/shared/ModalDropdown";
 function AccountMetric({ title, amount, note, tone, page, onNavigate, control }: { title: string; amount: number; note: string; tone: "green" | "orange" | "red" | "lime"; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void; control?: ReactNode }) {
   return <article className="relative flex min-h-[180px] flex-col rounded-[36px] bg-white/3 backdrop-blur-[.55px] p-5 sm:p-8">
@@ -17,7 +16,7 @@ function AccountMetric({ title, amount, note, tone, page, onNavigate, control }:
     </div>
   </article>;
 }
-export function AccountPage({ data, collected, outstanding, costs, onDownload, onImport, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onDownload: () => void; onImport: (file?: File) => void; onNavigate: (page: WorkflowPage) => void }) {
+export function AccountPage({ data, collected, outstanding, costs, onNavigate }: { data: AosData; collected: number; outstanding: number; costs: number; onNavigate: (page: WorkflowPage) => void }) {
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1).padStart(2, "0"));
@@ -59,12 +58,5 @@ export function AccountPage({ data, collected, outstanding, costs, onDownload, o
       </div>
     </section>
 
-    <Panel title="Data & account" titleClassName="mt-5 text-[42px] leading-[60px] font-[200] capitalize tracking-wide" subtitle="Manage your workspace backups.">
-      <div className="flex flex-wrap gap-2">
-        <button onClick={onDownload} className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-green-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-green-300 transition hover:bg-green-400/20 hover:text-green-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-green-400/20 text-green-300"><ArrowDownToLine size={19} /></span>Download backup</button>
-        <label className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-blue-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide text-blue-300 transition hover:bg-blue-400/20 hover:text-blue-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-400/20 text-blue-300"><ArrowUpRight size={19} /></span>Import backup<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { onImport(event.target.files?.[0]); event.target.value = ""; }} /></label>
-      </div>
-      <p className="mt-4 text-base font-semibold leading-relaxed text-white/40">Profit shown here is cash collected minus recorded expenses, not an accounting or tax report.</p>
-    </Panel>
   </div>;
 }

@@ -23,6 +23,15 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
   }
 
   function saveRecord(kind: EditorKind, id: string | undefined, values: Record<string, string>) {
+    if (kind === "project-cases") {
+      const nextCase = { slug: (values.slug ?? "").trim(), title: (values.title ?? "").trim(), badge: (values.type ?? "").trim(), image: (values.image ?? "").trim(), description: (values.description ?? "").trim() };
+      if (!nextCase.slug || !nextCase.title || !nextCase.badge || !nextCase.image) { setNotice("Complete all project case fields before saving."); return; }
+      if (data.cases.some((item) => item.slug === nextCase.slug && item.slug !== id)) { setNotice("That slug is already used by another project case."); return; }
+      setData((current) => ({ ...current, cases: id ? current.cases.map((item) => item.slug === id ? nextCase : item) : [...current.cases, nextCase] }));
+      setEditor(null);
+      setNotice("Project case saved. The public website will use the updated case data.");
+      return;
+    }
     if (kind === "proposals" && id && data.proposals.some((proposal) => proposal.id === id && proposal.status === "Approved")) {
       setNotice("Approved proposals can’t be edited. Create a new project and proposal for additional work.");
       return;
@@ -178,6 +187,12 @@ export function useAosActions({ data, setData, setActivePage, setEditor, setMile
   }
 
   function deleteRecord(kind: EditorKind, id: string) {
+    if (kind === "project-cases") {
+      if (!window.confirm("Delete this project case from the public website?")) return;
+      setData((current) => ({ ...current, cases: current.cases.filter((item) => item.slug !== id) }));
+      setNotice("Project case deleted.");
+      return;
+    }
     const protectedByChild = kind === "clients" ? data.projects.some((item) => item.clientId === id) || data.proposals.some((item) => item.clientId === id) : kind === "projects" ? data.milestones.some((item) => item.projectId === id) : kind === "proposals" ? data.invoices.some((item) => item.proposalId === id) : false;
     if (protectedByChild) { setNotice(`This ${singular[kind].toLowerCase()} has linked records. Remove or move those records first.`); return; }
     if (!window.confirm(`Delete this ${singular[kind].toLowerCase()}? This cannot be undone.`)) return;

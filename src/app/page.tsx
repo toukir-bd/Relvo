@@ -7,13 +7,15 @@ import Marquee from '@/components/sections/Marquee'
 import Cases from '@/components/sections/Cases'
 import Faq from '@/components/sections/Faq'
 import StudioPartner from '@/components/sections/StudioPartner'
+import { getProjectCases } from '@/data/getProjectCases'
 
-export default function Home() {
+export default async function Home() {
+  const cases = await getProjectCases();
   return (
     <>
       <Splash/>
       <Story/>
-      <Cases/>
+      <Cases cases={cases}/>
       <Focus/>
       <Services/>
       <Marquee/>

@@ -48,11 +48,11 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       window.scrollTo(0, scrollY);
     };
   }, []);
-  const existing = id ? (data[kind].find((item) => item.id === id) as unknown as Record<string, string> | undefined) : undefined;
+  const existing = id ? (kind === "project-cases" ? data.cases.find((item) => item.slug === id) : data[kind].find((item) => item.id === id)) as unknown as Record<string, string> | undefined : undefined;
   const existingInvoiceLines = kind === "invoices" ? (existing as unknown as { serviceBreakdown?: InvoiceServiceLine[] } | undefined)?.serviceBreakdown : undefined;
   const hasExistingInvoiceCategories = Boolean(existingInvoiceLines?.length);
   const [values, setValues] = useState<Record<string, string>>(() => {
-    const initial = { ...editorDefaults(kind, data), ...existing, ...prefill };
+    const initial: Record<string, string> = { ...editorDefaults(kind, data), ...existing, ...(kind === "project-cases" && existing ? { type: existing.badge } : {}), ...prefill };
     if (kind === "proposals") {
       const project = data.projects.find((item) => item.id === initial.projectId);
       const milestones = data.milestones.filter((item) => item.projectId === project?.id);
@@ -169,12 +169,15 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
         {selectedMilestone && <p aria-live="polite" className={`mt-2 text-sm font-semibold ${invoiceLineMatchesMilestone ? "text-emerald-200" : "text-amber-100"}`}>{invoiceLineMatchesMilestone ? "Breakdown matches the agreed milestone amount." : `Adjust the allocation by ${currency.format(Math.abs(Number(selectedMilestone.amount) - invoiceLineTotal))} to match the milestone amount.`}</p>}
       </section>,
     );
+  } else if (kind === "project-cases") {
+    fields.push(input("slug", "Slug", { required: true, placeholder: "project-case-slug" }), input("title", "Title", { required: true }), input("type", "Type", { required: true }), input("image", "Image URL", { required: true, wide: true }), area("description", "Description"));
   } else {
     fields.push(input("name", "Expense name", { required: true }), input("category", "Category"), input("amount", "Amount (USD)", { type: "text", required: true }), input("date", "Date", { type: "date", required: true }), area("notes", "Notes"));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (kind === "project-cases" && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug.trim()) || data.cases.some((item) => item.slug === values.slug.trim() && item.slug !== id))) return;
     if (kind === "projects" && !data.clients.some((client) => client.id === values.clientId)) return;
     if (kind === "proposals" && (!data.clients.some((client) => client.id === values.clientId) || !data.projects.some((project) => project.id === values.projectId) || !projectMilestones.length)) return;
     if (kind === "invoices" && (!selectedMilestone || !invoiceCanSave)) return;
@@ -197,7 +200,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <h4 id="aos-editor-title" className="text-[36px] capitalize font-[300]">{kind === "invoices" ? hasExistingInvoiceCategories ? "Edit Categories" : "Add Categories" : id ? `Edit ${singular[kind].toLowerCase()}` : `Add ${singular[kind].toLowerCase()}`}</h4>
-          {kind === "clients" && !id && <div className="w-full min-w-[220px] sm:w-[300px]"><ModalDropdown ariaLabel="Optional request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select request (optional)"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
+    {kind === "clients" && !id && <div className="w-full min-w-[220px] sm:w-[300px]"><ModalDropdown ariaLabel="Optional request" value={selectedBuyerRequest} placeholder={buyerRequestsLoading ? "Loading requests…" : "Select request (optional)"} options={buyerRequests.map((request) => ({ value: request.id, label: `${request.name} · ${request.email} · ${request.request_type}` }))} onChange={(value) => {
             setSelectedBuyerRequest(value);
             const request = buyerRequests.find((item) => item.id === value);
             if (request) setValues((current) => ({ ...current, name: "", contact: request.name, email: request.email, phone: request.phone, country: request.country || countryFromPhone(request.phone) }));

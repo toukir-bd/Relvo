@@ -1,3 +1,5 @@
+import { caseStudies } from "@/data/cases";
+
 export type RecordBase = { id: string; createdAt: string };
 
 export type Client = RecordBase & {
@@ -75,6 +77,8 @@ export type Expense = RecordBase & {
   notes: string;
 };
 
+export type ProjectCase = { slug: string; title: string; description: string; badge: string; image: string };
+
 export type AosData = {
   clients: Client[];
   projects: Project[];
@@ -82,9 +86,10 @@ export type AosData = {
   proposals: Proposal[];
   invoices: Invoice[];
   expenses: Expense[];
+  cases: ProjectCase[];
 };
 
-export type WorkflowPage = "dashboard" | "buyer-requests" | "clients" | "projects" | "proposals" | "invoices" | "account" | "statements";
+export type WorkflowPage = "dashboard" | "buyer-requests" | "clients" | "projects" | "project-cases" | "proposals" | "invoices" | "account" | "statements" | "settings";
 
 function projectStatus(value: unknown): ProjectStatus {
   const normalized = String(value ?? "Planning").trim().toLowerCase();
@@ -121,13 +126,15 @@ export const WORKFLOW_PAGES: { id: WorkflowPage; label: string; description: str
   { id: "buyer-requests", label: "Requests", description: "Messages and project inquiries submitted through the website." },
   { id: "clients", label: "Clients", description: "Start with the people and companies you work with." },
   { id: "projects", label: "Projects", description: "Create and organize projects for each client." },
+  { id: "project-cases", label: "Project Cases", description: "Manage the case studies shown on your public website." },
   { id: "proposals", label: "Proposals", description: "Write, revise, download, and send proposal with milestones." },
   { id: "invoices", label: "Invoices", description: "Create one proposal invoice with every milestone or invoice milestones individually." },
   { id: "account", label: "Account", description: "Review cash flow, costs, and account backups." },
   { id: "statements", label: "Statements", description: "Review and export invoice and expense activity by date range." },
+  { id: "settings", label: "Settings", description: "Manage workspace backups and account data." },
 ];
 
-export const emptyAosData = (): AosData => ({ clients: [], projects: [], milestones: [], proposals: [], invoices: [], expenses: [] });
+export const emptyAosData = (): AosData => ({ clients: [], projects: [], milestones: [], proposals: [], invoices: [], expenses: [], cases: caseStudies.map((item) => ({ ...item })) });
 
 function list<T>(value: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
@@ -206,5 +213,8 @@ export function normalizeAosData(input?: Partial<AosData> | Record<string, unkno
     const status: ProjectStatus = fullyPaid ? "Done" : proposalApproved || project.status === "Done" ? "In Progress" : project.status;
     return { ...project, status };
   });
-  return { clients, projects: syncedProjects, milestones, proposals, invoices, expenses };
+  const cases = list<Record<string, unknown>>(raw.cases ?? caseStudies).filter((item) => item && typeof item === "object").map((item) => ({
+    slug: String(item.slug ?? ""), title: String(item.title ?? ""), description: String(item.description ?? ""), badge: String(item.badge ?? item.type ?? ""), image: String(item.image ?? ""),
+  }));
+  return { clients, projects: syncedProjects, milestones, proposals, invoices, expenses, cases };
 }

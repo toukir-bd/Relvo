@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import Clients from "@/components/sections/Clients";
 import ZoomablePreview from "@/components/props/ZoomablePreview";
-import { caseStudies } from "@/data/cases";
+import type { CaseStudy } from "@/data/cases";
+import { getProjectCases } from "@/data/getProjectCases";
 
 const partnerLogos: Record<string, string> = {
   "solutpro-legal-services-mobile-app": "/img/partners/p-13.webp",
@@ -29,7 +30,7 @@ const partnerLogos: Record<string, string> = {
   "crm-cashtracker-management": "/img/partners/p-3.webp"
 };
 
-type Project = (typeof caseStudies)[number];
+type Project = CaseStudy;
 
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   const logo = partnerLogos[project.slug];
@@ -44,6 +45,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
           priority={index < 2}
           quality={100}
           sizes="(max-width: 767px) calc(100vw - 2rem), (max-width: 1279px) 50vw, 46vw"
+          unoptimized
           className="object-cover"
         />
         <span className="absolute bottom-5 left-5 rounded-full bg-secondary/75 px-5 py-2 text-[13px] font-semibold uppercase tracking-[0.85px] text-white 
@@ -88,7 +90,8 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   );
 }
 
-export default function Projects() {
+export default async function Projects() {
+  const caseStudies = await getProjectCases();
   return (
     <>
       <section id="all-projects" className="px-4 py-10 sm:px-8 sm:py-16 lg:px-[4vw] lg:py-[4vw]">

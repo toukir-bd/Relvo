@@ -5,17 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { caseStudies } from "@/data/cases";
+import type { CaseStudy } from "@/data/cases";
 import ZoomablePreview from "@/components/props/ZoomablePreview";
-
-const featuredCases = caseStudies.slice(0, 4);
-const previewSlides = [
-  ...featuredCases.map((item) => ({
-    type: "case" as const,
-    item,
-  })),
-  { type: "cta" as const },
-];
 
 const MOVE_VH = 0.5;
 const HOLD_VH = 0.45;
@@ -26,7 +17,9 @@ const SCALE_MAX = 1;
 const ENTER_Y = 112;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-export default function Cases() {
+export default function Cases({ cases }: { cases: CaseStudy[] }) {
+  const featuredCases = cases.slice(0, 4);
+  const previewSlides = [...featuredCases.map((item) => ({ type: "case" as const, item })), { type: "cta" as const }];
   const sectionRef = useRef<HTMLElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const transitionScrollVh = Math.max(0, previewSlides.length - 1) * STEP_VH;
@@ -102,7 +95,7 @@ export default function Cases() {
         {featuredCases.map((item) => (
           <article key={item.slug} className="overflow-hidden rounded-[28px] border border-white/10 bg-secondary/70">
             <div className="relative aspect-[1.35/1] w-full overflow-hidden">
-              <Image src={item.image} alt={item.title} fill sizes="100vw" className="object-cover" />
+              <Image src={item.image} alt={item.title} fill sizes="100vw" unoptimized className="object-cover" />
               <div className="absolute right-3 top-3"><ZoomablePreview src={item.image} alt={item.title} /></div>
             </div>
             <div className="px-5 py-6 sm:px-7">
@@ -167,6 +160,7 @@ export default function Cases() {
                           priority={index === 0}
                           loading={index === 0 ? "eager" : "lazy"}
                           sizes="(max-width: 1023px) 100vw, 65vw"
+                          unoptimized
                           className="absolute inset-0 h-full w-full object-cover"
                         />
                       </div>

@@ -15,6 +15,8 @@ import { ProjectsPage } from "@/app/aos/components/pages/ProjectsPage";
 import { ProposalsPage } from "@/app/aos/components/pages/ProposalsPage";
 import { StatementsPage } from "@/app/aos/components/pages/StatementsPage";
 import { BuyerRequestsPage } from "@/app/aos/components/pages/BuyerRequestsPage";
+import { ProjectCasesPage } from "@/app/aos/components/pages/ProjectCasesPage";
+import { SettingsPage } from "@/app/aos/components/pages/SettingsPage";
 import { useAosSession } from "@/app/aos/hooks/useAosSession";
 import { useAosActions } from "@/app/aos/hooks/useAosActions";
 import { AddButton } from "@/app/aos/components/AosUI";
@@ -214,6 +216,11 @@ export default function AosApp() {
                         New project
                       </AddButton>
                     }
+                    {activePage === "project-cases" &&
+                      <AddButton onClick={() => openEditor("project-cases")}>
+                        Add project case
+                      </AddButton>
+                    }
                     {activePage === "proposals" &&
                       <AddButton onClick={() => openEditor("proposals")} disabled={!canCreate("proposals", data)}>
                         Create proposal
@@ -251,6 +258,9 @@ export default function AosApp() {
             {activePage === "projects" &&
               <ProjectsPage rows={filtered?.projects ?? data.projects} clientName={(id) => currentClient(id)?.name ?? "Unknown client"} milestoneCount={(id) => data.milestones.filter((milestone) => milestone.projectId === id).length} hasApprovedProposal={(id) => data.proposals.some((proposal) => proposal.projectId === id && proposal.status === "Approved")} onEdit={(id) => openEditor("projects", id)} onDelete={(id) => deleteRecord("projects", id)} onManageMilestones={(project) => setMilestoneProjectId(project.id)} onAddProposal={(project) => { setActivePage("proposals"); openEditor("proposals", undefined, { clientId: project.clientId, projectId: project.id, title: project.name }); }} onViewProposal={(project) => { const proposal = data.proposals.filter((row) => row.projectId === project.id && row.status === "Approved").sort((a, b) => b.version - a.version)[0]; if (proposal) previewProposalPdf(proposal, { client: currentClient(proposal.clientId), projectName: project.name, milestones: data.milestones }); }} onNext={() => { const project = data.projects[0]; if (project) setMilestoneProjectId(project.id); }} />
             }
+            {activePage === "project-cases" &&
+              <ProjectCasesPage rows={filtered ? data.cases.filter((item) => JSON.stringify(item).toLowerCase().includes(query.trim().toLowerCase())) : data.cases} onEdit={(slug) => openEditor("project-cases", slug)} onDelete={(slug) => deleteRecord("project-cases", slug)} />
+            }
             {activePage === "proposals" &&
               <ProposalsPage data={data} rows={filtered?.proposals ?? data.proposals} clientName={(proposal) => currentClient(proposal.clientId)?.name ?? "Unknown client"} busyId={emailBusyId} onSend={(proposal) => void sendProposalEmail(proposal)} onPreview={(proposal) => previewProposalPdf(proposal, { client: currentClient(proposal.clientId), projectName: data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title, milestones: data.milestones })} onDownload={(proposal) => downloadProposalPdf(`Proposal-${proposal.title}`, proposal, { client: currentClient(proposal.clientId), projectName: data.projects.find((project) => project.id === proposal.projectId)?.name || proposal.title, milestones: data.milestones })} onEdit={(id) => openEditor("proposals", id)} onDelete={(id) => deleteRecord("proposals", id)} onStatus={updateProposalStatus} />
             }
@@ -273,11 +283,12 @@ export default function AosApp() {
               }} />
             }
             {activePage === "account" &&
-              <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />
+              <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onNavigate={setActivePage} />
             }
             {activePage === "statements" &&
               <StatementsPage data={filtered ? { ...data, invoices: filtered.invoices, expenses: filtered.expenses } : data} onPreview={previewPdf} />
             }
+            {activePage === "settings" && <SettingsPage onDownload={downloadBackup} onImport={importBackup} />}
           </div>
         </div>
       </div>
@@ -307,4 +318,4 @@ function WorkspaceLoader({ message }: { message: string }) {
   );
 }
 
-const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", "buyer-requests": "Requests", clients: "Clients", projects: "Projects", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow", statements: "Statements" };
+const pageTitle: Record<WorkflowPage, string> = { dashboard: "Dashboard", "buyer-requests": "Requests", clients: "Clients", projects: "Projects", "project-cases": "Project Cases", proposals: "Proposals & Revisions", invoices: "Invoices & Payments", account: "Account & Cash Flow", statements: "Statements", settings: "Settings" };
