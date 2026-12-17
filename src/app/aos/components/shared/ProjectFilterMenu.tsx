@@ -52,7 +52,7 @@ export function ProjectFilterMenu({ projects, value, onChange }: { projects: Pro
         if (anchor) setPosition({ top: anchor.bottom + 8, left: Math.max(12, anchor.right - 230) });
       }
       setOpen((current) => !current);
-    }} className="aos-button aos-button--info aos-button--wide justify-between px-4 text-left sm:w-44">
+    }} className="aos-button aos-button--info aos-button--project-filter">
       <span className="truncate">{selectedLabel}</span>
       <ChevronDown aria-hidden="true" size={16} className={`shrink-0 text-sky-300 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>

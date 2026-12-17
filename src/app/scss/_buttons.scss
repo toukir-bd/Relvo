@@ -272,7 +272,8 @@ svg.mouse #wheel {
   backdrop-filter: blur(0.55px);
 }
 
-.aos-button--success {
+.aos-button--success,
+.aos-button--green {
   @include aos-button-severity(rgb(52 211 153 / 10%), #6ee7b7, rgb(52 211 153 / 20%), #a7f3d0, rgb(52 211 153 / 15%));
 }
 
@@ -324,10 +325,6 @@ svg.mouse #wheel {
   }
 }
 
-.aos-button--green {
-  @include aos-button-severity(rgb(74 222 128 / 15%), #86efac, rgb(74 222 128 / 20%), #bbf7d0, rgb(74 222 128 / 20%));
-}
-
 .aos-button--full {
   width: 100%;
   justify-content: center;
@@ -355,8 +352,26 @@ svg.mouse #wheel {
 }
 
 .aos-button--menu-item {
+  min-height: 2.625rem;
   width: 100%;
   justify-content: flex-start;
   padding-inline: 1rem;
   text-align: left;
+}
+
+.aos-button--dropdown-item {
+  min-height: 2.625rem;
+}
+
+.aos-button--project-filter {
+  width: 11rem;
+  min-width: min(11rem, 70vw);
+  justify-content: space-between;
+  padding-inline: 1rem;
+  text-align: left;
+
+  > span:first-child {
+    min-width: 0;
+    flex: 1;
+  }
 }
