@@ -61,9 +61,9 @@ export function StatementsPage({ data, onPreview }: { data: AosData; onPreview: 
   ];
 
   return <div className="space-y-12">
-    <Panel title="Account Statement" titleClassName="text-[47px] leading-[60px] font-[200] tracking-wide" subtitle="Statements and expense activity for a year or custom date range." action={<div className="flex flex-wrap items-end justify-end gap-2 self-end">
-        <div role="group" aria-label="Filter transactions" className="inline-flex h-11 items-center gap-1 rounded-full bg-white/6 p-1">
-          {([ ["all", "All"], ["income", "Income"], ["expense", "Expense"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={transactionFilter === value} onClick={() => setTransactionFilter(value)} className={`aos-button ${transactionFilter === value ? "aos-button--primary" : "aos-button--neutral"} px-5`}>{label}</button>)}
+    <Panel title="Account Statement" titleClassName="text-[47px] leading-[60px] font-[200] tracking-wide" subtitle="Statements and expense activity for a year or custom date range." action={<div className="flex flex-wrap items-end justify-end gap-1 self-end">
+        <div role="group" aria-label="Filter transactions" className="inline-flex h-12 items-center gap-1 rounded-full bg-white/6 p-1">
+          {([ ["all", "All"], ["income", "Income"], ["expense", "Expense"] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={transactionFilter === value} onClick={() => setTransactionFilter(value)} className={`!h-10 cursor-pointer flex items-center justify-center px-6 text-sm font-[600] tracking-wide ${transactionFilter === value ? "bg-primary/10 text-primary/100" : "bg-white/5 text-white/50 hover:text-white"}`}>{label}</button>)}
         </div>
         <label className="block w-[150px] text-sm font-semibold text-white/70"><span className="ms-4">Date Range</span><div className="mt-1"><ModalDropdown ariaLabel="Statement date range" value={statementRange} placeholder="Choose range" options={[{ value: "year", label: "Yearly" }, { value: "custom", label: "Custom dates" }]} onChange={setStatementRange} /></div></label>
         {statementRange === "year" ? <label className="block w-[130px] text-sm font-semibold text-white/70"><span className="ms-4">Year</span><div className="mt-1"><ModalDropdown ariaLabel="Statement year" value={statementYear} placeholder="Select year" options={statementYearOptions} onChange={setStatementYear} /></div></label> : <>

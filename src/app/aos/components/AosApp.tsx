@@ -157,7 +157,7 @@ export default function AosApp() {
           backgroundSize: "3px 3px",
         }}
       />
-      <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/3 sm:h-[420px] sm:blur-[140px]" />
+      <div aria-hidden="true" className="pointer-events-none fixed z-1 left-0 top-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]" />
       <div aria-hidden="true" className="pointer-events-none fixed z-1 left-auto right-0 bottom-0 h-[300px] w-[800px] rounded-full bg-primary/5 sm:h-[420px] sm:blur-[140px]" />
       <div className="relative flex min-h-screen">
         <WorkspaceSidebar
@@ -176,7 +176,7 @@ export default function AosApp() {
                 <p className="hidden truncate text-sm font-[600] tracking-[.35px] text-white/60 sm:block">Relvo · Private workspace</p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2">
               <button type="button" onClick={() => setActivePage("buyer-requests")} aria-label={`Requests${unreadRequestCount ? `, ${unreadRequestCount} unchecked` : ""}`} title="Requests" className="relative grid size-11 cursor-pointer place-items-center rounded-full bg-primary/8 text-white/75 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                 <Bell size={20} strokeWidth={1.7} />
                 {unreadRequestCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-secondary">{unreadRequestCount > 99 ? "99+" : unreadRequestCount}</span>}
@@ -189,7 +189,7 @@ export default function AosApp() {
               </label>
             </div>
           </header>
-          <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-14 lg:pb-24">
+          <div className="relative mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:pb-30 lg:pt-12">
             {activePage !== "statements" && <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h4 className="text-[45px] leading-[60px] font-[200] tracking-wide">{pageTitle[activePage]}</h4>
