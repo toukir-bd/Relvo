@@ -18,13 +18,15 @@ export default function DoorLoader() {
     initialized.current = true;
     if (isAosRoute) return;
 
-    let shouldShow = true;
+    const browserState = window as Window & { __relvoDoorLoaderPlayed?: boolean };
+    let shouldShow = !browserState.__relvoDoorLoaderPlayed;
     try {
-      shouldShow = window.sessionStorage.getItem("relvo-loader-played-v3") !== "true";
-      if (shouldShow) window.sessionStorage.setItem("relvo-loader-played-v3", "true");
+      shouldShow = shouldShow && window.sessionStorage.getItem("relvo-loader-played-v4") !== "true";
+      if (shouldShow) window.sessionStorage.setItem("relvo-loader-played-v4", "true");
     } catch {
-      shouldShow = true;
+      // The window guard still prevents remounts from replaying the loader.
     }
+    browserState.__relvoDoorLoaderPlayed = true;
     if (shouldShow) {
       setActive(true);
     } else {
@@ -95,8 +97,8 @@ export default function DoorLoader() {
     <div className="fixed inset-0 z-[99999] overflow-hidden">
       {stage === "loading" && <div aria-hidden="true" className="absolute inset-0 z-40 grid place-items-center bg-[#07100d]">
         <span className="relative grid size-16 place-items-center">
-          <span className="absolute inset-0 animate-spin rounded-full border-2 border-primary/15 border-t-primary motion-reduce:animate-none" />
-          <span className="size-3 animate-pulse rounded-full bg-primary shadow-[0_0_24px_rgba(187,255,0,0.8)] motion-reduce:animate-none" />
+          <span className="loader-spinner absolute inset-0 rounded-full border-2 border-primary/15 border-t-primary motion-reduce:animate-none" />
+          <span className="size-3 rounded-full bg-primary shadow-[0_0_24px_rgba(187,255,0,0.8)]" />
         </span>
       </div>}
       {/* Left door */}

@@ -4,6 +4,16 @@
   will-change: transform;
 }
 
+.loader-spinner {
+  animation: relvo-loader-spin 1s linear infinite;
+}
+
+@keyframes relvo-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .door-left-open {
   transform: translateX(-100%);
 }
@@ -36,7 +46,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .door-panel,
-  .door-logo {
+  .door-logo,
+  .loader-spinner {
     animation: none;
     transition: none;
   }
