@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { AOS_SESSION_COOKIE, verifyAosSessionToken } from "@/app/aos/lib/auth";
+import { AOS_SESSION_COOKIE, isAosSessionActive } from "@/app/aos/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ function json(body: unknown, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
-  if (!verifyAosSessionToken(request.cookies.get(AOS_SESSION_COOKIE)?.value)) return json({ error: "Unauthorized." }, 401);
+  if (!await isAosSessionActive(request.cookies.get(AOS_SESSION_COOKIE)?.value)) return json({ error: "Unauthorized." }, 401);
 
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!verifyAosSessionToken(request.cookies.get(AOS_SESSION_COOKIE)?.value)) return json({ error: "Unauthorized." }, 401);
+  if (!await isAosSessionActive(request.cookies.get(AOS_SESSION_COOKIE)?.value)) return json({ error: "Unauthorized." }, 401);
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return json({ error: "Hosted database is not configured." }, 503);

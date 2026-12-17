@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AOS_SESSION_COOKIE, verifyAosSessionToken } from "@/app/aos/lib/auth";
+import { AOS_SESSION_COOKIE, isAosSessionActive } from "@/app/aos/lib/auth";
+import { publicEmailSettings, readAosAuthState, writeAosAuthState } from "@/app/aos/lib/authStore";
 
 const robotsHeaders = { "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet" };
 
@@ -14,13 +15,18 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!verifyAosSessionToken(request.cookies.get(AOS_SESSION_COOKIE)?.value)) {
+  if (!await isAosSessionActive(request.cookies.get(AOS_SESSION_COOKIE)?.value)) {
     return NextResponse.json({ error: "Please sign in to the private workspace." }, { status: 401, headers: robotsHeaders });
   }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "Email is not configured yet. Add RESEND_API_KEY in Vercel." }, { status: 503, headers: robotsHeaders });
   }
+  let authState: Awaited<ReturnType<typeof readAosAuthState>>;
+  try { authState = await readAosAuthState(); }
+  catch { return NextResponse.json({ error: "Private email settings are unavailable." }, { status: 503, headers: robotsHeaders }); }
+  const emailSettings = publicEmailSettings(authState);
+  const fromName = emailSettings.fromName.replace(/[\r\n<>\"]/g, "").slice(0, 80);
 
   let body: Record<string, unknown>;
   try {
@@ -96,14 +102,19 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "Relvo Accounts <hello@relvodev.com>", to: [recipient], reply_to: "hello@relvodev.com", subject, text, html,
+        from: `${fromName} <${emailSettings.fromEmail}>`, to: [recipient], reply_to: emailSettings.replyTo, subject, text, html,
         ...(action === "receipt" ? {} : { attachments: [{ filename: attachmentName, content: attachmentContent }] }),
       }),
     });
     if (!response.ok) {
       console.error("Resend rejected AOS invoice email:", response.status, await response.text());
+      try { await writeAosAuthState({ ...authState, lastEmailAttempt: { status: "failed", at: new Date().toISOString(), recipient } }); }
+      catch (error) { console.error("Could not save AOS email delivery status:", error); }
       return NextResponse.json({ error: "Resend could not send the email. Check the sender domain and API key." }, { status: 502, headers: robotsHeaders });
     }
+    const providerResult = await response.json() as { id?: string };
+    try { await writeAosAuthState({ ...authState, lastEmailAttempt: { status: "accepted", at: new Date().toISOString(), recipient, ...(providerResult.id ? { providerId: providerResult.id } : {}) } }); }
+    catch (error) { console.error("Could not save AOS email delivery status:", error); }
     return NextResponse.json({ success: true }, { headers: robotsHeaders });
   } catch (error) {
     console.error("AOS invoice email request failed:", error);

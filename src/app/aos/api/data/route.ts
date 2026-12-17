@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { AOS_SESSION_COOKIE, verifyAosSessionToken } from "@/app/aos/lib/auth";
+import { AOS_SESSION_COOKIE, isAosSessionActive } from "@/app/aos/lib/auth";
 import { normalizeAosData } from "@/app/aos/lib/types";
 
 export const runtime = "nodejs";
@@ -10,8 +10,8 @@ function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function isAuthorized(request: NextRequest) {
-  return verifyAosSessionToken(request.cookies.get(AOS_SESSION_COOKIE)?.value);
+async function isAuthorized(request: NextRequest) {
+  return isAosSessionActive(request.cookies.get(AOS_SESSION_COOKIE)?.value);
 }
 
 function databaseConfig() {
@@ -29,7 +29,7 @@ function databaseHeaders(key: string) {
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAuthorized(request)) return json({ error: "Unauthorized." }, 401);
+  if (!await isAuthorized(request)) return json({ error: "Unauthorized." }, 401);
   const config = databaseConfig();
   if (!config) return json({ error: "Hosted database is not configured." }, 503);
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!isAuthorized(request)) return json({ error: "Unauthorized." }, 401);
+  if (!await isAuthorized(request)) return json({ error: "Unauthorized." }, 401);
   const config = databaseConfig();
   if (!config) return json({ error: "Hosted database is not configured." }, 503);
 
