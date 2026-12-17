@@ -56,6 +56,6 @@ export function RowActionMenu({ label, children }: { label: string; children: Re
 }
 
 export function MenuAction({ children, onClick, disabled = false, tone = "default" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "default" | "success" | "danger" | "info" | "orange" | "purple" }) {
-  const toneClass = tone === "danger" ? "aos-button--danger" : tone === "success" ? "aos-button--success" : tone === "info" ? "aos-button--info" : tone === "orange" ? "aos-button--orange" : tone === "purple" ? "aos-button--purple" : "aos-button--neutral";
-  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`aos-button ${toneClass} aos-button--menu-item`}>{children}</button>;
+  const toneClass = tone === "danger" ? "text-red-400 hover:bg-red-400/15" : tone === "success" ? "text-green-400 hover:bg-green-400/15" : tone === "info" ? "text-sky-400 hover:bg-sky-400/15" : tone === "orange" ? "text-orange-400 hover:bg-orange-400/15" : tone === "purple" ? "text-purple-400 hover:bg-purple-400/15" : "text-white/75 hover:bg-white/[.09] hover:text-white";
+  return <button type="button" role="menuitem" disabled={disabled} onClick={onClick} className={`aos-button-text flex w-full cursor-pointer items-center rounded-full bg-white/[.035] px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${toneClass}`}>{children}</button>;
 }

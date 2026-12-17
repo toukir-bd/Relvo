@@ -31,7 +31,7 @@ export function MainMenu({ activePage, onNavigate }: { activePage: WorkflowPage;
   return <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto">
     {menuItems.map(({ id, label, Icon }) => {
       const active = activePage === id;
-      return <button key={id} type="button" onClick={() => onNavigate(id)} aria-current={active ? "page" : undefined} className={`aos-button aos-button--nav ${active ? "aos-button--nav-active" : ""}`}>
+      return <button key={id} type="button" onClick={() => onNavigate(id)} aria-current={active ? "page" : undefined} className={`aos-button-text group flex w-full cursor-pointer items-center px-1 text-left transition ${active ? "bg-[#bbff00]/10 text-[#bbff00]" : "text-white/65 bg-secondary hover:bg-secondary/65 hover:text-white"}`}>
         <span className={`grid size-10 shrink-0 place-items-center rounded-full ${active ? "bg-primary/20 text-primary" : "bg-primary/10 text-white/60 group-hover:text-white"}`}>
           <Icon size={18} strokeWidth={1.65} />
         </span>

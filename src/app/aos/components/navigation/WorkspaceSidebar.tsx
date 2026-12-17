@@ -26,7 +26,7 @@ export function WorkspaceSidebar({ activePage, mobileOpen, onNavigate, onClose, 
       </div>
       <MainMenu activePage={activePage} onNavigate={onNavigate} />
       <div className="mt-5 pt-4"><p className="px-3 text-sm font-semibold text-white/30 text-center tracking-wide">Owner Workspace</p>
-        <button onClick={onSignOut} className="aos-button aos-button--sign-out aos-button--wide group mt-2"><span className="aos-button__icon"><LogOut size={17} /></span>Sign Out</button></div>
+        <button onClick={onSignOut} className="aos-button-text group mt-2 flex w-full cursor-pointer items-center bg-secondary px-1 text-white/70 transition-all duration-200 ease-in-out hover:bg-secondary/75 hover:text-red-500"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-white/70 group-hover:text-red-500 group-hover:bg-red-500/20 transition-all duration-200 ease-in-out"><LogOut size={17} /></span>Sign Out</button></div>
     </aside>
   </>;
 }
