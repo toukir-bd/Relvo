@@ -18,7 +18,7 @@ import { BuyerRequestsPage } from "@/app/aos/components/pages/BuyerRequestsPage"
 import { useAosSession } from "@/app/aos/hooks/useAosSession";
 import { useAosActions } from "@/app/aos/hooks/useAosActions";
 import { AddButton } from "@/app/aos/components/AosUI";
-import { downloadInvoicePdf, downloadPdf, downloadProposalPdf, previewInvoicePdf, previewPdf, previewProposalPdf } from "@/app/aos/lib/pdf";
+import { downloadInvoicePdf, downloadProposalPdf, previewInvoicePdf, previewPdf, previewProposalPdf } from "@/app/aos/lib/pdf";
 import { plusDays, today } from "@/app/aos/lib/date";
 import type { EditorState } from "@/app/aos/lib/editor";
 import { canCreate, feedbackTone, feedbackToneClasses, saveWorkspaceData, total } from "@/app/aos/lib/workspace";
@@ -276,7 +276,7 @@ export default function AosApp() {
               <AccountPage data={data} collected={collected} outstanding={outstanding} costs={totalCosts} onDownload={downloadBackup} onImport={importBackup} onNavigate={setActivePage} />
             }
             {activePage === "statements" &&
-              <StatementsPage data={filtered ? { ...data, invoices: filtered.invoices, expenses: filtered.expenses } : data} onPreview={previewPdf} onDownload={downloadPdf} />
+              <StatementsPage data={filtered ? { ...data, invoices: filtered.invoices, expenses: filtered.expenses } : data} onPreview={previewPdf} />
             }
           </div>
         </div>

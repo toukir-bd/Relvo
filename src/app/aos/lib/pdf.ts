@@ -480,15 +480,6 @@ function buildPdf(contentLines: string[]) {
   return new Blob([pdf], { type: "application/pdf" });
 }
 
-export function downloadPdf(filename: string, contentLines: string[]) {
-  const url = URL.createObjectURL(buildPdf(contentLines));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `${filename.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "") || "relvo-document"}.pdf`;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export function previewPdf(contentLines: string[]) {
   const url = URL.createObjectURL(buildPdf(contentLines));
   window.open(url, "_blank", "noopener,noreferrer");
