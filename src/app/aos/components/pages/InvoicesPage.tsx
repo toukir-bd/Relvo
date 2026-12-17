@@ -104,7 +104,7 @@ function InvoiceTableRow({ invoice, milestoneName, busyId, onSend, onMarkPaid, o
   const isEditableIndividualInvoice = invoice.status !== "Paid" && invoice.invoiceType !== "proposal" && (invoice.milestoneIds?.length ?? 1) <= 1;
   return <tr className={AOS_TABLE_ROW}>
     <td className="px-4 py-4 font-semibold text-white">{invoice.number}</td>
-    <td className="px-4 py-4 text-white/65"><p>{invoice.milestoneIds?.length && invoice.milestoneIds.length > 1 ? `${invoice.milestoneIds.length} milestones · ${invoice.invoiceType === "proposal" ? "Proposal invoice" : "Combined invoice"}` : milestoneName(invoice.milestoneId)}</p>{invoice.serviceBreakdown?.length > 0 && <p className="mt-1 max-w-[260px] text-sm font-semibold text-white/45">{invoice.serviceBreakdown.map((line) => line.category).filter(Boolean).join(" · ")}</p>}</td>
+    <td className="px-4 py-4 text-white/65"><p>{invoice.milestoneIds?.length && invoice.milestoneIds.length > 1 ? `${invoice.milestoneIds.length} milestones · ${invoice.invoiceType === "proposal" ? "Proposal invoice" : "Combined invoice"}` : milestoneName(invoice.milestoneId)}</p></td>
     <td className="px-4 py-4 text-white/55">{invoice.issueDate || "—"}</td>
     <td className="px-4 py-4 text-white/55">{invoice.dueDate || "—"}</td>
     <td className="px-4 py-4 font-semibold text-white">{currency.format(Number(invoice.amount) || 0)}</td>
