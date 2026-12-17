@@ -20,8 +20,8 @@ export default function DoorLoader() {
 
     let shouldShow = true;
     try {
-      shouldShow = window.sessionStorage.getItem("relvo-loader-played") !== "true";
-      if (shouldShow) window.sessionStorage.setItem("relvo-loader-played", "true");
+      shouldShow = window.sessionStorage.getItem("relvo-loader-played-v2") !== "true";
+      if (shouldShow) window.sessionStorage.setItem("relvo-loader-played-v2", "true");
     } catch {
       shouldShow = true;
     }

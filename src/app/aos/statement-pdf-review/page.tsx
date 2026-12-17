@@ -6,6 +6,7 @@ const sample: StatementPdfData = {
   periodStart: "2026-01-20",
   periodEnd: "2026-12-10",
   generated: "2026-12-17",
+  transactionFilter: "all",
   transactionCount: 2,
   paidInvoices: 0,
   expenses: 1250,

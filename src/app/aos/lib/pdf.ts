@@ -8,6 +8,7 @@ export type StatementPdfData = {
   periodStart: string;
   periodEnd: string;
   generated: string;
+  transactionFilter: "all" | "income" | "expense";
   transactionCount: number;
   paidInvoices: number;
   expenses: number;
@@ -530,14 +531,14 @@ function drawStatementPage(ctx: CanvasRenderingContext2D, data: StatementPdfData
   const generated = statementDate(data.generated, true);
   const drawRightLabelValue = (label: string, value: string, baseline: number) => {
     ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "right";
-    ctx.font = `400 58px ${invoiceFontFamily}`;
-    const valueWidth = ctx.measureText(value).width;
-    ctx.fillStyle = "#666666";
-    ctx.fillText(value, right, baseline);
+    const labelRight = 2600;
+    const valueX = 2670;
     ctx.font = `600 58px ${invoiceFontFamily}`;
     ctx.fillStyle = "#111111";
-    ctx.fillText(label, right - valueWidth - ctx.measureText(label).width - 14, baseline);
+    ctx.textAlign = "right";
+    ctx.fillText(label, labelRight, baseline);
+    ctx.fillStyle = "#666666";
+    fitCanvasText(ctx, value, valueX, baseline, right - valueX, "left", 400, 58, invoiceFontFamily);
   };
   drawRightLabelValue("Period:", period, 735);
   drawRightLabelValue("Generated:", generated, 830);
@@ -546,7 +547,12 @@ function drawStatementPage(ctx: CanvasRenderingContext2D, data: StatementPdfData
   ctx.font = `700 54px ${invoiceFontFamily}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("TRANSACTIONS/INCOME/EXPENSE DETAILS", 285, 1195);
+  const detailsHeading = data.transactionFilter === "expense"
+    ? "EXPENSES DETAILS"
+    : data.transactionFilter === "income"
+      ? "INCOMES DETAILS"
+      : "TRANSACTIONS DETAILS";
+  ctx.fillText(detailsHeading, 285, 1195);
 
   const tableX = 285;
   const tableRight = 3505;
