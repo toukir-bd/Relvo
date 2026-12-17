@@ -140,10 +140,10 @@ export default function AosApp() {
     setActivePage("dashboard");
   }
 
-  if (checkingSession) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[600] text-primary/95 tracking-wider">Opening private workspace…</h4>;
+  if (checkingSession) return <WorkspaceLoader message="Opening Private Workspace" />;
   if (!authenticated) return <Login configured={configured} username={username} password={password} error={loginError} busy={loginBusy} setUsername={setUsername} setPassword={setPassword} onSubmit={signIn} />;
   if (!dataReady && storageError) return <main className="grid min-h-screen place-items-center bg-[#07100d] px-5 text-white"><div className="max-w-xl rounded-3xl border border-red-400/20 bg-white/[.03] p-7"><h1 className="text-2xl font-semibold">Private storage isn’t connected</h1><p className="mt-3 text-base leading-relaxed text-white/65">AOS can’t open your hosted database yet, so it has stopped before showing or saving workspace data.</p><p role="alert" className="mt-4 text-sm text-red-300">{storageError}</p><div className="mt-6 flex gap-3"><button onClick={() => void retryConnection()} className="cursor-pointer rounded-xl bg-[#bbff00] px-4 py-3 text-sm font-semibold text-[#07100d]">Retry connection</button><button onClick={() => void signOut()} className="cursor-pointer rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/70">Sign out</button></div></div></main>;
-  if (!dataReady) return <h4 className="grid min-h-screen place-items-center bg-[#07100d] text-base font-[600] text-primary/95 tracking-wider">Loading private workspace…</h4>;
+  if (!dataReady) return <WorkspaceLoader message="Loading Private Workspace" />;
 
   const filtered = filteredRecords;
 
@@ -287,6 +287,23 @@ export default function AosApp() {
       {milestoneProjectId &&
         <ProjectMilestonesModal key={milestoneProjectId} data={data} projectId={milestoneProjectId} onClose={() => setMilestoneProjectId("")} onSave={(projectId, rows) => { saveProjectMilestones(projectId, rows); setMilestoneProjectId(""); }} />
       }
+    </main>
+  );
+}
+
+function WorkspaceLoader({ message }: { message: string }) {
+  return (
+    <main aria-busy="true" className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07100d] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgb(187 255 0 / 10%) .7px, transparent 1px)", backgroundSize: "4px 4px" }} />
+      <div aria-hidden="true" className="pointer-events-none absolute size-[28rem] rounded-full bg-primary/[0.06] blur-[110px]" />
+      <div role="status" aria-live="polite" className="relative flex flex-col items-center gap-5">
+        <span className="sr-only">{message}</span>
+        <span aria-hidden="true" className="relative grid size-16 place-items-center">
+          <span className="absolute inset-0 rounded-full border-2 border-primary/15 border-t-primary animate-spin motion-reduce:animate-none" />
+          <span className="size-3 rounded-full bg-primary shadow-[0_0_24px_rgba(187,255,0,0.8)] animate-pulse motion-reduce:animate-none" />
+        </span>
+        <p aria-hidden="true" className="text-sm font-[600] tracking-[.18em] text-primary/85">{message}</p>
+      </div>
     </main>
   );
 }
