@@ -4,6 +4,16 @@ import proposalInvoiceTemplate from "./templates/proposal.png";
 import proposalDocumentTemplate from "./templates/proposal-document.jpg";
 
 export type ProposalPdfDetails = { client?: Client; projectName?: string; milestones: Milestone[] };
+export type StatementPdfData = {
+  periodStart: string;
+  periodEnd: string;
+  generated: string;
+  transactionCount: number;
+  paidInvoices: number;
+  expenses: number;
+  netCashMovement: number;
+  rows: Array<{ date: string; transaction: string; clientPurpose: string; type: "Income" | "Expense"; amount: number; balance: number }>;
+};
 
 function proposalDocumentNumber(proposal: Proposal) {
   const id = proposal.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
@@ -391,31 +401,42 @@ export async function buildInvoicePdf(invoice: Invoice, details: InvoicePdfDetai
 }
 
 async function pdfFromJpeg(jpeg: Blob) {
-  const imageBytes = new Uint8Array(await jpeg.arrayBuffer());
+  return pdfFromJpegs([jpeg]);
+}
+
+async function pdfFromJpegs(jpegs: Blob[]) {
+  const images = await Promise.all(jpegs.map(async (jpeg) => new Uint8Array(await jpeg.arrayBuffer())));
   const encoder = new TextEncoder();
   const parts: Uint8Array[] = [];
   let byteLength = 0;
   const append = (part: Uint8Array) => { parts.push(part); byteLength += part.length; };
   const appendText = (value: string) => append(encoder.encode(value));
-  const offsets: number[] = [0];
+  const objectCount = 2 + images.length * 3;
+  const offsets: number[] = Array(objectCount + 1).fill(0);
   appendText("%PDF-1.4\n");
   const object = (id: number, content: string) => {
     offsets[id] = byteLength;
     appendText(`${id} 0 obj\n${content}\nendobj\n`);
   };
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${invoicePage.pdfWidth} ${invoicePage.pdfHeight}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  offsets[4] = byteLength;
-  appendText(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${invoicePage.width} /Height ${invoicePage.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
-  append(imageBytes);
-  appendText("\nendstream\nendobj\n");
-  const stream = `q\n${invoicePage.pdfWidth} 0 0 ${invoicePage.pdfHeight} 0 0 cm\n/Im0 Do\nQ`;
-  object(5, `<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+  const pageIds = images.map((_, index) => 3 + index * 3);
+  object(2, `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`);
+  images.forEach((imageBytes, index) => {
+    const pageId = pageIds[index];
+    const imageId = pageId + 1;
+    const contentId = pageId + 2;
+    object(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${invoicePage.pdfWidth} ${invoicePage.pdfHeight}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    offsets[imageId] = byteLength;
+    appendText(`${imageId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${invoicePage.width} /Height ${invoicePage.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+    append(imageBytes);
+    appendText("\nendstream\nendobj\n");
+    const stream = `q\n${invoicePage.pdfWidth} 0 0 ${invoicePage.pdfHeight} 0 0 cm\n/Im0 Do\nQ`;
+    object(contentId, `<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+  });
   const xrefOffset = byteLength;
-  appendText("xref\n0 6\n0000000000 65535 f \n");
-  for (let id = 1; id <= 5; id += 1) appendText(`${String(offsets[id]).padStart(10, "0")} 00000 n \n`);
-  appendText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  appendText(`xref\n0 ${objectCount + 1}\n0000000000 65535 f \n`);
+  for (let id = 1; id <= objectCount; id += 1) appendText(`${String(offsets[id]).padStart(10, "0")} 00000 n \n`);
+  appendText(`trailer\n<< /Size ${objectCount + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
   return new Blob(parts as BlobPart[], { type: "application/pdf" });
 }
 
@@ -453,48 +474,154 @@ async function makeBlobPdfAttachment(filename: string, blob: Blob) {
   return { filename: `${filename}.pdf`, content: btoa(binary) };
 }
 
-function buildPdf(contentLines: string[]) {
-  const normalized = contentLines.flatMap((line) => wrapPdfLine(line));
-  const pages: string[][] = [];
-  for (let index = 0; index < normalized.length; index += 45) pages.push(normalized.slice(index, index + 45));
-  const safe = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
-  const objects: string[] = ["", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
-  const pageRefs: number[] = [];
-  pages.forEach((lines) => {
-    const pageObject = objects.length + 1;
-    const streamObject = pageObject + 1;
-    pageRefs.push(pageObject);
-    const commands = ["BT", "/F1 11 Tf", "56 790 Td", "16 TL", ...lines.flatMap((line, index) => [index ? "T*" : "", `(${safe(line)}) Tj`]).filter(Boolean), "ET"].join("\n");
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamObject} 0 R >>`);
-    objects.push(`<< /Length ${commands.length} >>\nstream\n${commands}\nendstream`);
+function statementDate(value: string, monthFirst = false) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value || "—";
+  const [, year, month, day] = match;
+  const monthName = new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date(Number(year), Number(month) - 1, Number(day))).toUpperCase();
+  return monthFirst ? `${monthName} ${day}, ${year}` : `${day} ${monthName}, ${year}`;
+}
+
+function statementMoney(value: number) {
+  const amount = Math.abs(Number.isFinite(value) ? value : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${value < 0 ? "-" : ""}USD ${amount}`;
+}
+
+function drawStatementLabel(ctx: CanvasRenderingContext2D, label: string, value: string, x: number, baseline: number, fontSize: number) {
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#111111";
+  ctx.font = `400 ${fontSize}px ${invoiceFontFamily}`;
+  ctx.fillText(label, x, baseline);
+  const valueX = x + ctx.measureText(label).width + 8;
+  fitCanvasText(ctx, value, valueX, baseline, 1600 - valueX, "left", 600, fontSize, invoiceFontFamily);
+}
+
+function drawStatementPage(ctx: CanvasRenderingContext2D, data: StatementPdfData, rows: StatementPdfData["rows"], pageNumber: number, pageCount: number) {
+  const width = invoicePage.width;
+  const right = 3505;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 635, width, 4035);
+  ctx.fillRect(1880, 390, 1650, 245);
+  ctx.fillRect(1260, 5080, 1280, 150);
+
+  ctx.fillStyle = "#050505";
+  ctx.font = `300 220px ${invoiceFontFamily}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "alphabetic";
+  fitCanvasText(ctx, "STATEMENT", right, 610, 1530, "right", 300, 220, invoiceFontFamily);
+
+  drawStatementLabel(ctx, "To:", "Relvo Accounts", 285, 735, 62);
+  const summary = [
+    `Transactions: ${data.transactionCount}`,
+    `Paid invoices: ${statementMoney(data.paidInvoices)}`,
+    `Expenses: ${statementMoney(data.expenses)}`,
+    `Net cash movement: ${statementMoney(data.netCashMovement)}`,
+  ];
+  summary.forEach((line, index) => {
+    ctx.fillStyle = "#111111";
+    ctx.font = `400 58px ${invoiceFontFamily}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    fitCanvasText(ctx, line, 285, 822 + index * 82, 1500, "left", 400, 58, invoiceFontFamily);
   });
-  objects[0] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objects[1] = `<< /Type /Pages /Kids [${pageRefs.map((ref) => `${ref} 0 R`).join(" ")}] /Count ${pageRefs.length} >>`;
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((object, index) => { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, "0")} 00000 n \n`; });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return new Blob([pdf], { type: "application/pdf" });
+
+  const period = `${statementDate(data.periodStart, true)} to ${statementDate(data.periodEnd, true)}`;
+  const generated = statementDate(data.generated, true);
+  const drawRightLabelValue = (label: string, value: string, baseline: number) => {
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "right";
+    ctx.font = `400 58px ${invoiceFontFamily}`;
+    const valueWidth = ctx.measureText(value).width;
+    ctx.fillStyle = "#666666";
+    ctx.fillText(value, right, baseline);
+    ctx.font = `600 58px ${invoiceFontFamily}`;
+    ctx.fillStyle = "#111111";
+    ctx.fillText(label, right - valueWidth - ctx.measureText(label).width - 14, baseline);
+  };
+  drawRightLabelValue("Period:", period, 735);
+  drawRightLabelValue("Generated:", generated, 830);
+
+  ctx.fillStyle = "#444444";
+  ctx.font = `700 54px ${invoiceFontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("TRANSACTIONS/INCOME/EXPENSE DETAILS", 285, 1195);
+
+  const tableX = 285;
+  const tableRight = 3505;
+  const tableTop = 1252;
+  const headerHeight = 153;
+  const rowHeight = 153;
+  const tableFont = 50;
+  ctx.fillStyle = "#e9e9e9";
+  ctx.fillRect(tableX, tableTop, tableRight - tableX, headerHeight);
+  const headers = [
+    { text: "DATE", x: 345, align: "left" as const, max: 350 },
+    { text: "TRANSACTION", x: 745, align: "left" as const, max: 660 },
+    { text: "CLIENT/PURPOSE", x: 1465, align: "left" as const, max: 600 },
+    { text: "TYPE", x: 2120, align: "left" as const, max: 300 },
+    { text: "AMOUNT (USD)", x: 2535, align: "left" as const, max: 420 },
+    { text: "BALANCE (USD)", x: 3470, align: "right" as const, max: 510 },
+  ];
+  headers.forEach(({ text, x, align, max }) => {
+    ctx.fillStyle = "#444444";
+    ctx.font = `600 ${tableFont}px ${invoiceFontFamily}`;
+    ctx.textBaseline = "middle";
+    fitCanvasText(ctx, text, x, tableTop + headerHeight / 2, max, align, 600, tableFont, invoiceFontFamily);
+  });
+
+  const visibleRows = rows.length ? rows : [{ date: "", transaction: "No transactions found for this period.", clientPurpose: "", type: "Income" as const, amount: 0, balance: 0 }];
+  visibleRows.forEach((row, index) => {
+    const baseline = tableTop + headerHeight + rowHeight * (index + 0.5);
+    ctx.fillStyle = "#444444";
+    ctx.font = `600 ${tableFont}px ${invoiceFontFamily}`;
+    ctx.textBaseline = "middle";
+    fitCanvasText(ctx, statementDate(row.date), 345, baseline, 350, "left", 600, tableFont, invoiceFontFamily);
+    fitCanvasText(ctx, row.transaction, 745, baseline, 660, "left", 600, tableFont, invoiceFontFamily);
+    fitCanvasText(ctx, row.clientPurpose, 1465, baseline, 600, "left", 600, tableFont, invoiceFontFamily);
+    fitCanvasText(ctx, row.type, 2120, baseline, 300, "left", 600, tableFont, invoiceFontFamily);
+    fitCanvasText(ctx, statementMoney(row.amount), 2535, baseline, 420, "left", 600, tableFont, invoiceFontFamily);
+    fitCanvasText(ctx, statementMoney(row.balance), 3470, baseline, 510, "right", 600, tableFont, invoiceFontFamily);
+    ctx.fillStyle = index === visibleRows.length - 1 ? "#777777" : "#aaaaaa";
+    ctx.fillRect(tableX, tableTop + headerHeight + rowHeight * (index + 1) - 2, tableRight - tableX, 3);
+  });
+
+  ctx.fillStyle = "#666666";
+  ctx.font = `500 42px ${invoiceFontFamily}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${pageNumber} of ${pageCount} for STATEMENT`, 1894, 5175);
 }
 
-export function previewPdf(contentLines: string[]) {
-  const url = URL.createObjectURL(buildPdf(contentLines));
-  window.open(url, "_blank", "noopener,noreferrer");
+async function buildStatementPdf(data: StatementPdfData) {
+  const image = await loadImage(proposalDocumentTemplate.src);
+  await document.fonts.ready;
+  await Promise.all([document.fonts.load(`300 220px ${invoiceFontFamily}`), document.fonts.load(`400 62px ${invoiceFontFamily}`), document.fonts.load(`600 62px ${invoiceFontFamily}`), document.fonts.load(`700 54px ${invoiceFontFamily}`)]);
+
+  const pageCapacity = 20;
+  const pageCount = Math.max(1, Math.ceil(data.rows.length / pageCapacity));
+  const pageImages = await Promise.all(Array.from({ length: pageCount }, async (_, index) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = invoicePage.width;
+    canvas.height = invoicePage.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not render the statement.");
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pageRows = data.rows.slice(index * pageCapacity, (index + 1) * pageCapacity);
+    drawStatementPage(ctx, data, pageRows, index + 1, pageCount);
+    return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not encode the statement page.")), "image/jpeg", 0.98));
+  }));
+  return pdfFromJpegs(pageImages);
+}
+
+export async function previewStatementPdf(data: StatementPdfData) {
+  const tab = window.open("about:blank", "_blank");
+  const blob = await buildStatementPdf(data);
+  if (!tab) return;
+  tab.opener = null;
+  const url = URL.createObjectURL(blob);
+  tab.location.href = url;
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-function wrapPdfLine(line: string) {
-  const words = line.split(/\s+/);
-  const wrapped: string[] = [];
-  let current = "";
-  for (const word of words) {
-    if ((current + " " + word).trim().length > 88 && current) { wrapped.push(current); current = word; }
-    else current = (current + " " + word).trim();
-  }
-  wrapped.push(current);
-  return wrapped;
 }
 
