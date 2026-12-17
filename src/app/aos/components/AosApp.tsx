@@ -302,7 +302,6 @@ function WorkspaceLoader({ message }: { message: string }) {
           <span className="absolute inset-0 rounded-full border-2 border-primary/15 border-t-primary animate-spin motion-reduce:animate-none" />
           <span className="size-3 rounded-full bg-primary shadow-[0_0_24px_rgba(187,255,0,0.8)] animate-pulse motion-reduce:animate-none" />
         </span>
-        <p aria-hidden="true" className="text-sm font-[600] tracking-[.18em] text-primary/85">{message}</p>
       </div>
     </main>
   );
