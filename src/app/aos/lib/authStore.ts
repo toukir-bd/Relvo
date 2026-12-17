@@ -27,10 +27,11 @@ function headers(key: string) {
 export async function readAosAuthState(): Promise<AosAuthState> {
   const config = databaseConfig();
   if (!config) throw new Error("Hosted database is not configured.");
-  const response = await fetch(`${config.url}/rest/v1/aos_workspace_data?select=data&id=eq.auth&limit=1`, { headers: headers(config.key), cache: "no-store" });
+  const response = await fetch(`${config.url}/rest/v1/aos_workspace_data?select=data&id=eq.owner&limit=1`, { headers: headers(config.key), cache: "no-store" });
   if (!response.ok) throw new Error("Could not load private security settings.");
   const rows = await response.json() as { data?: unknown }[];
-  const data = rows[0]?.data;
+  const ownerData = rows[0]?.data;
+  const data = ownerData && typeof ownerData === "object" && !Array.isArray(ownerData) ? (ownerData as Record<string, unknown>).__aosAuth : undefined;
   if (!data || typeof data !== "object" || Array.isArray(data)) return emptyState();
   const raw = data as Record<string, unknown>;
   const email = raw.emailSettings && typeof raw.emailSettings === "object" ? raw.emailSettings as Record<string, unknown> : {};
@@ -51,10 +52,15 @@ export async function readAosAuthState(): Promise<AosAuthState> {
 export async function writeAosAuthState(state: AosAuthState) {
   const config = databaseConfig();
   if (!config) throw new Error("Hosted database is not configured.");
+  const existingResponse = await fetch(`${config.url}/rest/v1/aos_workspace_data?select=data&id=eq.owner&limit=1`, { headers: headers(config.key), cache: "no-store" });
+  if (!existingResponse.ok) throw new Error("Could not load private workspace data to save security settings.");
+  const existingRows = await existingResponse.json() as { data?: unknown }[];
+  const existingData = existingRows[0]?.data;
+  const currentData = existingData && typeof existingData === "object" && !Array.isArray(existingData) ? existingData as Record<string, unknown> : {};
   const response = await fetch(`${config.url}/rest/v1/aos_workspace_data?on_conflict=id`, {
     method: "POST",
     headers: { ...headers(config.key), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ id: "auth", data: state, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ id: "owner", data: { ...currentData, __aosAuth: state }, updated_at: new Date().toISOString() }),
     cache: "no-store",
   });
   if (!response.ok) throw new Error("Could not save private security settings.");
