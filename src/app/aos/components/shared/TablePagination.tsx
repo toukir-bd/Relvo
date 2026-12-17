@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export const TABLE_PAGE_SIZE = 10;
 
@@ -20,9 +21,9 @@ export function TablePagination({ page, pageCount, total, onPageChange }: { page
   return <nav aria-label="Table pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[.025] px-4 py-3 text-sm font-semibold text-white/60">
     <span>Showing {first}–{last} of {total}</span>
     <div className="flex items-center gap-1">
-      <button type="button" disabled={page === 1} onClick={() => onPageChange(page - 1)} className="aos-button aos-button--neutral aos-button--pagination">Previous</button>
+      <button type="button" aria-label="Previous page" title="Previous page" disabled={page === 1} onClick={() => onPageChange(page - 1)} className="aos-button aos-button--neutral aos-button--icon"><ChevronLeft aria-hidden="true" size={18} /></button>
       {pages.map((number, index) => <span key={number} className="flex items-center gap-1">{index > 0 && pages[index - 1] < number - 1 && <span aria-hidden="true" className="px-1 text-white/35">…</span>}<button type="button" aria-label={`Page ${number}`} aria-current={page === number ? "page" : undefined} onClick={() => onPageChange(number)} className={`aos-button aos-button--page ${page === number ? "aos-button--primary" : "aos-button--neutral"}`}>{number}</button></span>)}
-      <button type="button" disabled={page === pageCount} onClick={() => onPageChange(page + 1)} className="aos-button aos-button--neutral aos-button--pagination">Next</button>
+      <button type="button" aria-label="Next page" title="Next page" disabled={page === pageCount} onClick={() => onPageChange(page + 1)} className="aos-button aos-button--neutral aos-button--icon"><ChevronRight aria-hidden="true" size={18} /></button>
     </div>
   </nav>;
 }
