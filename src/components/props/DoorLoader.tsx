@@ -9,7 +9,7 @@ type Stage = "logo" | "doors" | "done";
 export default function DoorLoader() {
   const pathname = usePathname();
   const isAosRoute = pathname === "/aos" || pathname.startsWith("/aos/");
-  const [stage, setStage] = useState<Stage>("done");
+  const [stage, setStage] = useState<Stage>(isAosRoute ? "done" : "logo");
   const [active, setActive] = useState(false);
   const initialized = useRef(false);
 
