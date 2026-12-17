@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Stage = "logo" | "doors" | "done";
 
@@ -10,9 +10,23 @@ export default function DoorLoader() {
   const pathname = usePathname();
   const isAosRoute = pathname === "/aos" || pathname.startsWith("/aos/");
   const [stage, setStage] = useState<Stage>(isAosRoute ? "done" : "logo");
+  const shouldShowLoader = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (isAosRoute) return;
+    if (shouldShowLoader.current === null) {
+      try {
+        shouldShowLoader.current = window.sessionStorage.getItem("relvo-loader-played") !== "true";
+        if (shouldShowLoader.current) window.sessionStorage.setItem("relvo-loader-played", "true");
+      } catch {
+        shouldShowLoader.current = true;
+      }
+    }
+    if (!shouldShowLoader.current) {
+      setStage("done");
+      return;
+    }
+
     const openDoors = window.setTimeout(() => {
       setStage("doors");
     }, 400);
