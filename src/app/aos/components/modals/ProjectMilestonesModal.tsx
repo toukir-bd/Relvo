@@ -100,7 +100,7 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
           <tfoot className="border-t border-primary/5 font-[500] bg-secondary/30">
             <tr>
               <td colSpan={hasActionColumn ? 6 : 5} className="px-3 py-2">
-                {projectHasApprovedProposal ? <p className="rounded-full border border-orange-400/15 bg-orange-400/10 px-4 py-2 text-sm font-semibold text-orange-200">An approved proposal locks this project’s milestone plan. Create a new project for additional work.</p> : <AddButton compact onClick={addMilestone}>Add More Milestone</AddButton>}
+                {projectHasApprovedProposal ? <p className="rounded-full border border-orange-400/15 bg-orange-400/10 px-4 py-2 text-sm font-semibold text-orange-200">An approved proposal locks this project’s milestone plan. Create a new project for additional work.</p> : <AddButton onClick={addMilestone}>Add More Milestone</AddButton>}
               </td>
             </tr>
           </tfoot>
@@ -116,12 +116,12 @@ export function ProjectMilestonesModal({ data, projectId, onClose, onSave }: { d
           <span className="ml-3 text-xl text-[#bbff00]">{currency.format(projectTotal)}</span>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-red-400/10 ps-1 pe-6 text-base font-semibold capitalize text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200">
+          <button type="button" onClick={onClose} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-red-400/10 ps-1 text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15">
               <X size={17} />
             </span>Cancel
           </button>
-          <button type="submit" disabled={projectHasApprovedProposal} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 ps-1 pe-6 text-base font-semibold capitalize text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="submit" disabled={projectHasApprovedProposal} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-emerald-400/10 ps-1 text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15">
               <Check size={17} />
             </span>Save milestone plan

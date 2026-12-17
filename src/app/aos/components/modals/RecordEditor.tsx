@@ -161,7 +161,7 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
               <td className="px-1 py-2"><input required aria-label={`Amount for category ${index + 1}`} type="text" min="0" step="0.01" value={line.amount} onChange={(event) => setInvoiceLines((current) => current.map((item, row) => row === index ? { ...item, amount: event.target.value } : item))} className="h-11 w-full rounded-full border border-white/10 bg-black/20 px-4 text-right text-sm font-medium text-white outline-none focus:border-[#bbff00]/50" /></td>
               <td className="px-1 py-2 text-center"><button type="button" disabled={invoiceLines.length < 2} aria-label={`Remove category ${index + 1}`} onClick={() => setInvoiceLines((current) => current.filter((_, row) => row !== index))} className="mx-auto grid size-8 cursor-pointer place-items-center rounded-full bg-red-400/20 text-red-400/70 transition-colors hover:bg-red-400/30 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30"><X size={18} /></button></td>
             </tr>; })}</tbody>
-            <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton compact onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
+            <tfoot className="border-t border-primary/5 bg-secondary/30"><tr><td colSpan={4} className="px-3 py-2"><AddButton onClick={() => setInvoiceLines((current) => [...current, { category: "", amount: "0" }])}>Add More Category</AddButton></td></tr></tfoot>
           </table>
         </div>
         <TablePagination page={categoryPagination.page} pageCount={categoryPagination.pageCount} total={categoryPagination.total} onPageChange={categoryPagination.setPage} />
@@ -215,8 +215,8 @@ export function RecordEditor({ kind, id, prefill, data, onClose, onSave }: { kin
       </div>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">{fields}
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <button type="button" onClick={onClose} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-red-400/10 ps-1 pe-6 text-base font-semibold capitalize text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15"><X size={17} /></span>Cancel</button>
-          <button disabled={kind === "invoices" && !invoiceCanSave} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-emerald-400/10 ps-1 pe-6 text-base font-semibold capitalize text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={onClose} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-red-400/10 ps-1 text-red-300 transition-colors hover:bg-red-400/20 hover:text-red-200"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-400/15"><X size={17} /></span>Cancel</button>
+          <button disabled={kind === "invoices" && !invoiceCanSave} className="aos-button-text inline-flex cursor-pointer items-center rounded-full bg-emerald-400/10 ps-1 text-emerald-300 transition-colors hover:bg-emerald-400/20 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-40">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15"><Check size={17} /></span>Save {singular[kind].toLowerCase()}
           </button>
         </div>

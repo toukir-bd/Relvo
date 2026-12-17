@@ -22,9 +22,9 @@ export function Panel({ title, subtitle, action, actionAbsolute = false, childre
   );
 }
 
-export function AddButton({ children, onClick, disabled = false, compact = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; compact?: boolean }) {
-  return <button disabled={disabled} onClick={onClick} className={`group flex cursor-pointer items-center rounded-full bg-orange-400/15 backdrop-blur-[.55px] ps-1 font-[600] tracking-wide capitalize text-orange-300 transition-colors hover:text-orange-400 hover:bg-orange-400/20 disabled:cursor-not-allowed disabled:opacity-40 ${compact ? "min-h-9 gap-1 pe-3 text-[12px]" : "min-h-12 gap-2 pe-6 text-[14px]"}`}>
-    <span className={`grid shrink-0 place-items-center rounded-full bg-orange-400/20 text-orange-300 group-hover:text-orange-400 ${compact ? "size-7" : "size-10"}`}><Plus size={compact ? 14 : 22} /></span>
+export function AddButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+  return <button disabled={disabled} onClick={onClick} className="group flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-orange-400/15 ps-1 pe-6 text-[14px] font-[600] tracking-wide capitalize text-orange-300 backdrop-blur-[.55px] transition-colors hover:bg-orange-400/20 hover:text-orange-400 disabled:cursor-not-allowed disabled:opacity-40">
+    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-orange-400/20 text-orange-300 group-hover:text-orange-400"><Plus size={22} /></span>
     {children}
   </button>;
 }
@@ -55,7 +55,7 @@ export const AOS_TABLE_BODY = "divide-y divide-primary/5";
 export const AOS_TABLE_ROW = "transition-colors font-[500] tracking-wider hover:bg-white/1.5 backdrop-blur-[.55px] [&_td]:!py-2";
 
 export function NextStep({ text, onClick }: { text: string; onClick: () => void }) {
-  return <button onClick={onClick} className="mt-5 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-blue-400/10 px-6 text-left text-[14px] capitalize font-[600] tracking-wide text-blue-400/90 transition hover:text-blue-500 hover:bg-blue-500/15"><span>{text}</span><ArrowRight size={16} className="shrink-0 text-blue-300/80" /></button>;
+  return <button onClick={onClick} className="aos-button-text mt-5 flex w-full cursor-pointer items-center justify-between rounded-full bg-blue-400/10 px-6 text-left text-blue-400/90 transition hover:bg-blue-500/15 hover:text-blue-500"><span>{text}</span><ArrowRight size={16} className="shrink-0 text-blue-300/80" /></button>;
 }
 
 export function DashboardCardAction({ label, page, onNavigate }: { label: string; page: WorkflowPage; onNavigate: (page: WorkflowPage) => void }) {
